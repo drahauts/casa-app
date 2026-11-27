@@ -177,7 +177,7 @@ Navigazione con una barra in basso: Home · Spese · Attività · Storico. Il pu
 9. **2FA con codici TOTP**, che l'app Password di iPhone può conservare e compilare. *Facoltativa.*
 10. **Documenti e garanzie:** una terza entità per contratti, garanzie e manuali. *Futura.*
 
-Durante le fasi 2–5 l'app si prova soprattutto in **Chrome** sul PC. Alla fine di ogni fase si crea un `.ipa` nuovo e la si prova anche sull'iPhone.
+Durante lo sviluppo l'app si prova soprattutto in **Chrome** sul PC (ed eventualmente sull'emulatore Android). **Le build per i telefoni (APK e `.ipa`) e le release si fanno solo quando lo sviluppatore lo chiede**, non alla fine di ogni fase *(decisione dello sviluppatore, 27/11: rallentavano troppo lo sviluppo)*. I workflow restano pronti: `ios.yml` parte solo a mano o con un tag `v*`.
 
 ## 8. Lasciato a chi costruisce
 
