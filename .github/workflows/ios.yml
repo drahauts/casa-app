@@ -1,0 +1,64 @@
+name: iOS
+
+# Parte solo a mano (scheda Actions → "Run workflow") o quando si crea un tag vX.Y.Z:
+# i minuti macOS sono preziosi, non serve a ogni push.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write # solo per allegare l'.ipa alla release del tag
+
+jobs:
+  ipa:
+    name: Crea l'.ipa (non firmato)
+    runs-on: macos-15
+    steps:
+      - name: Scarica il codice
+        uses: actions/checkout@v5
+
+      - name: Installa Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.5
+          channel: stable
+          cache: true
+
+      - name: Scarica i pacchetti
+        run: flutter pub get
+
+      - name: Configurazione Supabase
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Variabili Supabase mancanti (SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY)"
+            exit 1
+          fi
+          jq -n --arg url "$SUPABASE_URL" --arg key "$SUPABASE_PUBLISHABLE_KEY" \
+            '{SUPABASE_URL: $url, SUPABASE_PUBLISHABLE_KEY: $key}' > env/ci.json
+
+      - name: Compila per iPhone (senza firma)
+        run: flutter build ios --release --no-codesign --dart-define-from-file=env/ci.json
+
+      - name: Impacchetta l'.ipa
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: //; s/+.*//')
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry "casa-$VERSION.ipa" Payload
+          echo "IPA=casa-$VERSION.ipa" >> "$GITHUB_ENV"
+
+      - name: Salva l'.ipa come artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: casa-ipa
+          path: ${{ env.IPA }}
+
+      - name: Allega l'.ipa alla release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.ref_name }}" "$IPA" --clobber
