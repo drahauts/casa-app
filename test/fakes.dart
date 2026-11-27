@@ -12,7 +12,7 @@ import 'package:casa/profile/profile_repository.dart';
 /// Ogni fake:
 /// * parte da uno stato iniziale scelto dal test;
 /// * conta le chiamate;
-/// * lancia [errore] se impostato;
+/// * lancia [errore] se impostato (scritture) e [erroreLettura] nelle letture;
 /// * aspetta [attesa] se impostata (per simulare una richiesta lenta).
 
 class FakeAuthRepository implements AuthRepository {
@@ -62,6 +62,7 @@ class FakeProfileRepository implements ProfileRepository {
 
   Profile? profilo;
   Object? errore;
+  Object? erroreLettura;
 
   int saveMineChiamate = 0;
   String? ultimoNome;
@@ -70,7 +71,7 @@ class FakeProfileRepository implements ProfileRepository {
 
   @override
   Future<Profile?> getMine() async {
-    if (errore != null) throw errore!;
+    if (erroreLettura != null) throw erroreLettura!;
     return profilo;
   }
 
@@ -104,8 +105,10 @@ class FakeHomeRepository implements HomeRepository {
 
   Home? casa;
   Object? errore;
+  Object? erroreLettura;
   Completer<void>? attesa;
 
+  int getMineChiamate = 0;
   int createChiamate = 0;
   int joinChiamate = 0;
   String? ultimoNome;
@@ -118,7 +121,8 @@ class FakeHomeRepository implements HomeRepository {
 
   @override
   Future<Home?> getMine() async {
-    if (errore != null) throw errore!;
+    getMineChiamate++;
+    if (erroreLettura != null) throw erroreLettura!;
     return casa;
   }
 

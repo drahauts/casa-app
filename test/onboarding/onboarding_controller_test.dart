@@ -70,7 +70,7 @@ void main() {
     'avvia con errore di rete → errore impostato e occupato false',
     () async {
       auth.userId = 'u1';
-      profiles.errore = AppException.nessunaConnessione;
+      profiles.erroreLettura = AppException.nessunaConnessione;
       final c = crea();
       await c.avvia();
       expect(c.errore, 'Nessuna connessione');
@@ -229,6 +229,71 @@ void main() {
     homes.errore = null;
     await c.entraConCodice('ABCD2345');
     expect(c.errore, isNull);
+  });
+
+  group('dopo una scrittura riuscita non si resta bloccati se la rilettura fallisce', () {
+    test(
+      'creaCasa ok, rete persa subito dopo → completato con la casa creata',
+      () async {
+        auth.userId = 'u1';
+        profiles.profilo = danila;
+        final c = crea();
+        await c.avvia();
+        homes.erroreLettura = AppException.nessunaConnessione;
+
+        await c.creaCasa('Casa Rossi');
+
+        expect(c.errore, isNull);
+        expect(c.step, OnboardingStep.completato);
+        expect(c.casa?.nome, 'Casa Rossi');
+      },
+    );
+
+    test('entraConCodice ok, rete persa subito dopo → completato', () async {
+      auth.userId = 'u1';
+      profiles.profilo = danila;
+      final c = crea();
+      await c.avvia();
+      homes.erroreLettura = AppException.nessunaConnessione;
+
+      await c.entraConCodice('ABCD2345');
+
+      expect(c.errore, isNull);
+      expect(c.step, OnboardingStep.completato);
+      expect(c.casa?.codiceInvito, 'ABCD2345');
+    });
+
+    test('registrati ok, rete persa subito dopo → nome', () async {
+      final c = crea();
+      await c.avvia();
+      c.vaiAdAccount();
+      profiles.erroreLettura = AppException.nessunaConnessione;
+
+      await c.registrati('a@b.it', 'password1');
+
+      expect(c.errore, isNull);
+      expect(c.step, OnboardingStep.nome);
+    });
+
+    test(
+      '"Fai già parte di una casa" sul passo casa → ricarica e va alla Home',
+      () async {
+        // La casa è stata creata, ma la risposta si è persa: il tentativo
+        // successivo riceve HAI_GIA_UNA_CASA.
+        auth.userId = 'u1';
+        profiles.profilo = danila;
+        final c = crea();
+        await c.avvia();
+        homes.casa = casaRossi;
+        homes.errore = AppException.giaInUnaCasa;
+
+        await c.creaCasa('Casa Rossi');
+
+        expect(c.errore, isNull);
+        expect(c.step, OnboardingStep.completato);
+        expect(c.casa?.nome, 'Casa Rossi');
+      },
+    );
   });
 
   test('esci → benvenuto, profilo e casa null', () async {

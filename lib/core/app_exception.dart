@@ -10,6 +10,7 @@ class AppException implements Exception {
 
   static const nessunaConnessione = AppException('Nessuna connessione');
   static const generico = AppException('Qualcosa è andato storto, riprova');
+  static const giaInUnaCasa = AppException('Fai già parte di una casa');
 
   /// Traduce il codice di errore di Supabase Auth (`AuthException.code`).
   factory AppException.fromAuthCode(String? code) {
@@ -32,7 +33,7 @@ class AppException implements Exception {
       case 'CODICE_NON_VALIDO':
         return const AppException('Codice non valido');
       case 'HAI_GIA_UNA_CASA':
-        return const AppException('Fai già parte di una casa');
+        return giaInUnaCasa;
       case 'NOME_CASA_NON_VALIDO':
         return const AppException('Inserisci il nome della casa');
       default:

@@ -160,13 +160,13 @@ void main() {
       tester,
     ) async {
       auth.userId = 'u1';
-      profiles.errore = AppException.nessunaConnessione;
+      profiles.erroreLettura = AppException.nessunaConnessione;
       await controller.avvia();
       await mostra(tester);
 
       expect(find.text('Nessuna connessione'), findsOneWidget);
 
-      profiles.errore = null;
+      profiles.erroreLettura = null;
       await tester.tap(find.text('Riprova'));
       await tester.pumpAndSettle();
 

@@ -60,7 +60,16 @@ class OnboardingController extends ChangeNotifier {
 
   Future<void> registrati(String email, String password) => _esegui(() async {
     await _auth.signUp(email: email, password: password);
-    await _ricalcola();
+    if (_auth.currentUserId == null) {
+      // Nessuna sessione (per esempio se la conferma email fosse attiva).
+      await _ricalcola();
+      return;
+    }
+    // Un account nuovo non ha ancora profilo né casa: niente da rileggere.
+    // Così, se la rete cade subito dopo, non si resta bloccati qui.
+    _profilo = null;
+    _casa = null;
+    _step = OnboardingStep.nome;
   });
 
   Future<void> accedi(String email, String password) => _esegui(() async {
@@ -92,15 +101,26 @@ class OnboardingController extends ChangeNotifier {
         await _ricalcola();
       });
 
-  Future<void> creaCasa(String nome) => _esegui(() async {
-    await _homes.create(nome);
-    await _ricalcola();
-  });
+  Future<void> creaCasa(String nome) =>
+      _esegui(() => _entraInCasa(() => _homes.create(nome)));
 
-  Future<void> entraConCodice(String codice) => _esegui(() async {
-    await _homes.join(codice);
-    await _ricalcola();
-  });
+  Future<void> entraConCodice(String codice) =>
+      _esegui(() => _entraInCasa(() => _homes.join(codice)));
+
+  /// Usa la casa restituita dalla RPC, senza rileggerla: se la rete cade
+  /// subito dopo, l'utente arriva comunque alla Home.
+  /// Se il server dice "Fai già parte di una casa" (per esempio la risposta
+  /// di un tentativo precedente si è persa), si ricarica lo stato.
+  Future<void> _entraInCasa(Future<Home> Function() azione) async {
+    try {
+      _casa = await azione();
+      _step = OnboardingStep.completato;
+    } on AppException catch (e) {
+      if (e.messaggio != AppException.giaInUnaCasa.messaggio) rethrow;
+      await _ricalcola();
+      if (_casa == null) rethrow;
+    }
+  }
 
   Future<void> esci() => _esegui(() async {
     await _auth.signOut();
