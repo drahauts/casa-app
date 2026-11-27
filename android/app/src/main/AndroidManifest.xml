@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Serve all'app installata per parlare con Supabase. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Casa"
         android:name="${applicationName}"

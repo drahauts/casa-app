@@ -16,6 +16,16 @@ Un assistente digitale per la vita di casa, scritto in **Flutter**: spese (affit
    flutter run -d chrome --dart-define-from-file=env/dev.json
    ```
 
+## Android (APK)
+
+```bash
+flutter build apk --release --dart-define-from-file=env/dev.json
+```
+
+Il file si trova in `build/app/outputs/flutter-apk/app-release.apk`. Si installa mandando il file al telefono, dopo aver permesso l'installazione da "origini sconosciute".
+
+> ⚠️ L'APK è firmato con la chiave di debug **di questo PC**. Gli aggiornamenti vanno compilati **sempre dallo stesso PC**: con un'altra chiave Android rifiuta l'aggiornamento, e bisogna disinstallare e reinstallare l'app. Una chiave di rilascio vera servirà quando l'app andrà sul Play Store.
+
 ## Test
 
 ```bash
