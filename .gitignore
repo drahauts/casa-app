@@ -48,7 +48,9 @@ app.*.map.json
 .widget_preview/
 
 # Configurazione locale (chiavi Supabase): mai su GitHub
-env/*.json
+env/*
+.env
+*.env
 !env/*.example.json
 
 # Note di lavoro locali di Claude

@@ -18,7 +18,7 @@
 - Piattaforme Flutter: **`ios,web,android`**, senza desktop. (Android aggiunto il 27/11 per il padre dello sviluppatore.)
 - Versione Flutter in CI: **3.47.5**, canale `stable`, la stessa del PC.
 - **Nessun segreto e nessun dato personale nella repo.** `env/dev.json` è in `.gitignore`. La password del database Supabase non va mai in un file del progetto.
-- Nell'app vanno solo `SUPABASE_URL` e `SUPABASE_ANON_KEY`, che sono pubbliche per natura.
+- Nell'app vanno solo `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY`, che sono pubbliche per natura.
 - Lingua dell'interfaccia: italiano.
 - Org iOS: `io.github.<login>`, con il login GitHub scritto in minuscolo e senza trattini (`-`) né altri caratteri diversi da lettere e numeri.
 
@@ -173,7 +173,7 @@
 - Consuma: `CasaApp` dal Task 2.
 - Produce: `abstract final class SupabaseConfig` in `lib/config/supabase_config.dart`, con:
   - `static const String url = String.fromEnvironment('SUPABASE_URL');`
-  - `static const String anonKey = String.fromEnvironment('SUPABASE_ANON_KEY');`
+  - `static const String publishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');`
   - `static bool get isConfigured` (vero se tutti e due non sono vuoti)
 
   Le fasi successive leggeranno Supabase con `Supabase.instance.client`.
@@ -185,11 +185,11 @@
   - regione **Central EU (Frankfurt)**
   - **password del database generata e salvata nell'app Password di iPhone**, mai in un file del progetto.
 
-  Poi, da Project Settings → API, copia `Project URL` e la chiave `anon` `public`.
+  Poi, da Project Settings → API, copia `Project URL` e la chiave *publishable* (`sb_publishable_…`).
 
 - [ ] **Passo 2: file di configurazione**
 
-  - `env/dev.example.json`: `{"SUPABASE_URL": "https://TUO-PROGETTO.supabase.co", "SUPABASE_ANON_KEY": "la-tua-anon-key"}`. Va nel commit.
+  - `env/dev.example.json`: `{"SUPABASE_URL": "https://TUO-PROGETTO.supabase.co", "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_LA-TUA-CHIAVE"}`. Va nel commit.
   - `env/dev.json`: gli stessi campi con i valori veri. Lo crea 👤 lo sviluppatore, oppure Claude con i valori che lo sviluppatore incolla in chat (sono pubblici, ma il file resta comunque fuori da git). Verifica: `git check-ignore env/dev.json` stampa il percorso.
 
 - [ ] **Passo 3: scrivere i test che falliscono**

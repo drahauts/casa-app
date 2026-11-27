@@ -5,6 +5,14 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+# Un nuovo push annulla la CI ancora in corso sullo stesso ramo.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: Analisi e test
@@ -12,9 +20,11 @@ jobs:
     steps:
       - name: Scarica il codice
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Installa Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: 3.47.5
           channel: stable

@@ -24,7 +24,27 @@ flutter build apk --release --dart-define-from-file=env/dev.json
 
 Il file si trova in `build/app/outputs/flutter-apk/app-release.apk`. Si installa mandando il file al telefono, dopo aver permesso l'installazione da "origini sconosciute".
 
-> ⚠️ L'APK è firmato con la chiave di debug **di questo PC**. Gli aggiornamenti vanno compilati **sempre dallo stesso PC**: con un'altra chiave Android rifiuta l'aggiornamento, e bisogna disinstallare e reinstallare l'app. Una chiave di rilascio vera servirà quando l'app andrà sul Play Store.
+> ⚠️ L'APK è firmato con la chiave di debug di questo PC, cioè il file `%USERPROFILE%\.android\debug.keystore`. Gli aggiornamenti vanno firmati **con lo stesso file**: con un'altra chiave Android rifiuta l'aggiornamento, e bisogna disinstallare e reinstallare l'app. **Fai un backup di quel file** (per esempio su una chiavetta): se cambi PC, copialo nella stessa cartella. Una chiave di rilascio vera servirà quando l'app andrà sul Play Store.
+
+## iPhone (.ipa)
+
+L'`.ipa` lo crea GitHub Actions su un Mac nel cloud, senza firma.
+
+1. Avvia la build: scheda **Actions → iOS → Run workflow**, oppure
+
+   ```bash
+   gh workflow run ios.yml
+   ```
+
+2. Quando è verde, scarica il file:
+
+   ```bash
+   gh run download -n casa-ipa
+   ```
+
+3. Installalo sull'iPhone con [Sideloadly](https://sideloadly.io) e un Apple ID. La prima volta, sull'iPhone attiva **Modalità sviluppatore** e autorizza lo sviluppatore in *Impostazioni → Generali → VPN e gestione dispositivi*.
+
+Con un Apple ID gratuito l'app **scade dopo 7 giorni**: per rinnovarla ripeti il punto 3, senza perdere i dati. Ogni tag `vX.Y.Z` allega l'`.ipa` alla release in automatico.
 
 ## Test
 

@@ -7,8 +7,9 @@ on:
   push:
     tags: ['v*']
 
+# Di base solo lettura: il permesso di scrittura serve solo al job "release".
 permissions:
-  contents: write # solo per allegare l'.ipa alla release del tag
+  contents: read
 
 jobs:
   ipa:
@@ -17,9 +18,11 @@ jobs:
     steps:
       - name: Scarica il codice
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Installa Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: 3.47.5
           channel: stable
@@ -27,6 +30,17 @@ jobs:
 
       - name: Scarica i pacchetti
         run: flutter pub get
+
+      - name: Controlla che versione e tag coincidano
+        if: github.ref_type == 'tag'
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: //; s/+.*//')
+          if [ "v$VERSION" != "$REF_NAME" ]; then
+            echo "::error::Il tag $REF_NAME non coincide con la versione v$VERSION di pubspec.yaml"
+            exit 1
+          fi
 
       - name: Configurazione Supabase
         env:
@@ -54,8 +68,22 @@ jobs:
           name: casa-ipa
           path: ${{ env.IPA }}
 
-      - name: Allega l'.ipa alla release
-        if: github.ref_type == 'tag'
+  release:
+    name: Allega l'.ipa alla release
+    needs: ipa
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Scarica l'.ipa
+        uses: actions/download-artifact@v8
+        with:
+          name: casa-ipa
+
+      - name: Carica nella release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.ref_name }}" "$IPA" --clobber
+          REF_NAME: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: gh release upload "$REF_NAME" casa-*.ipa --clobber --repo "$REPO"

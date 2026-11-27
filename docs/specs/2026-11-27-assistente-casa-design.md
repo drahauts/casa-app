@@ -37,7 +37,7 @@ Data: 27/11/2026 · Versione: 2 · Stato: bozza da approvare
 ## 4. Cosa sarebbe un fallimento (anche se l'app "funziona")
 
 - **Dati personali nella repo pubblica:** spese, nomi, foto e ricevute devono stare solo su Supabase, mai nel codice o nella repo.
-- **Segreti nella repo:** nessuna password o chiave privata. Nell'app va solo la chiave *anon* di Supabase, che è pubblica per natura.
+- **Segreti nella repo:** nessuna password o chiave privata. Nell'app va solo la chiave *publishable* di Supabase, che è pubblica per natura.
 - **Dati visibili ad altri:** ognuno deve vedere **solo** i dati della propria casa. Lo garantiscono le regole Row Level Security (RLS) su ogni tabella e sullo storage.
 - **Codice che lo sviluppatore non capisce:** il codice si scrive **un pezzo alla volta**, con una spiegazione per ogni pezzo e una conferma dello sviluppatore prima di andare avanti.
 
