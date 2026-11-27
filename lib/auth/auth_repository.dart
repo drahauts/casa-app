@@ -30,7 +30,10 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> signIn({required String email, required String password}) {
     return traduciErrori(
-      () => _client.auth.signInWithPassword(email: email.trim(), password: password),
+      () => _client.auth.signInWithPassword(
+        email: email.trim(),
+        password: password,
+      ),
     );
   }
 

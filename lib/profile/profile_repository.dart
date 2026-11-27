@@ -45,7 +45,11 @@ class SupabaseProfileRepository implements ProfileRepository {
     return traduciErrori(() async {
       final id = _client.auth.currentUser?.id;
       if (id == null) return null;
-      final riga = await _client.from('profiles').select().eq('id', id).maybeSingle();
+      final riga = await _client
+          .from('profiles')
+          .select()
+          .eq('id', id)
+          .maybeSingle();
       return riga == null ? null : Profile.fromJson(riga);
     });
   }
@@ -65,7 +69,9 @@ class SupabaseProfileRepository implements ProfileRepository {
         final tipo = _tipi[estensione];
         if (tipo == null) throw AppException.generico;
         fotoPath = '$uid/avatar.$estensione';
-        await _client.storage.from(_bucket).uploadBinary(
+        await _client.storage
+            .from(_bucket)
+            .uploadBinary(
               fotoPath,
               foto,
               fileOptions: FileOptions(upsert: true, contentType: tipo),
@@ -73,11 +79,7 @@ class SupabaseProfileRepository implements ProfileRepository {
       }
       final riga = await _client
           .from('profiles')
-          .upsert({
-            'id': uid,
-            'nome': nome.trim(),
-            'foto_path': ?fotoPath,
-          })
+          .upsert({'id': uid, 'nome': nome.trim(), 'foto_path': ?fotoPath})
           .select()
           .single();
       return Profile.fromJson(riga);

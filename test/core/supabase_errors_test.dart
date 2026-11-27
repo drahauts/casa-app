@@ -20,13 +20,18 @@ void main() {
 
   test('AuthException usa il codice', () async {
     expect(
-      await messaggioDi(const AuthApiException('x', code: 'invalid_credentials')),
+      await messaggioDi(
+        const AuthApiException('x', code: 'invalid_credentials'),
+      ),
       'Email o password non corretti',
     );
   });
 
   test('AuthRetryableFetchException → Nessuna connessione', () async {
-    expect(await messaggioDi(AuthRetryableFetchException()), 'Nessuna connessione');
+    expect(
+      await messaggioDi(AuthRetryableFetchException()),
+      'Nessuna connessione',
+    );
   });
 
   test('errore delle RPC (P0001) usa il messaggio', () async {
@@ -53,7 +58,10 @@ void main() {
   });
 
   test('ClientException (rete) → Nessuna connessione', () async {
-    expect(await messaggioDi(ClientException('offline')), 'Nessuna connessione');
+    expect(
+      await messaggioDi(ClientException('offline')),
+      'Nessuna connessione',
+    );
   });
 
   test("AppException passa così com'è", () async {

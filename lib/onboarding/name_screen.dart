@@ -42,7 +42,10 @@ class _NameScreenState extends State<NameScreen> {
               children: [
                 TextFormField(
                   controller: _nome,
-                  decoration: const InputDecoration(labelText: 'Il tuo nome'),
+                  decoration: const InputDecoration(
+                    labelText: 'Il tuo nome',
+                    errorMaxLines: 2,
+                  ),
                   textCapitalization: TextCapitalization.words,
                   autofillHints: const [AutofillHints.givenName],
                   textInputAction: TextInputAction.done,

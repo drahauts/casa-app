@@ -62,11 +62,13 @@ class _HomeChoiceScreenState extends State<HomeChoiceScreen> {
                 children: [
                   _Scheda(
                     form: _formCrea,
-                    spiegazione:
-                        'Crea la casa e poi invita le altre persone con il codice.',
+                    spiegazione: 'Crea la casa e poi invita le altre persone con il codice.',
                     campo: TextFormField(
                       controller: _nomeCasa,
-                      decoration: const InputDecoration(labelText: 'Nome della casa'),
+                      decoration: const InputDecoration(
+                        labelText: 'Nome della casa',
+                        errorMaxLines: 2,
+                      ),
                       textCapitalization: TextCapitalization.sentences,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) {
@@ -88,7 +90,10 @@ class _HomeChoiceScreenState extends State<HomeChoiceScreen> {
                     spiegazione: 'Chiedi il codice di 8 caratteri a chi ha creato la casa.',
                     campo: TextFormField(
                       controller: _codice,
-                      decoration: const InputDecoration(labelText: 'Codice'),
+                      decoration: const InputDecoration(
+                        labelText: 'Codice',
+                        errorMaxLines: 2,
+                      ),
                       maxLength: 8,
                       autocorrect: false,
                       textCapitalization: TextCapitalization.characters,

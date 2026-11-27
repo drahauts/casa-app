@@ -95,7 +95,8 @@ class FakeProfileRepository implements ProfileRepository {
   }
 
   @override
-  Future<String?> fotoUrl(String fotoPath) async => 'https://foto.test/$fotoPath';
+  Future<String?> fotoUrl(String fotoPath) async =>
+      'https://foto.test/$fotoPath';
 }
 
 class FakeHomeRepository implements HomeRepository {

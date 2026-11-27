@@ -17,7 +17,11 @@ class WelcomeScreen extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.home_rounded, size: 72, color: tema.colorScheme.primary),
+                Icon(
+                  Icons.home_rounded,
+                  size: 72,
+                  color: tema.colorScheme.primary,
+                ),
                 const SizedBox(height: 16),
                 Text(
                   'Benvenuto in Casa',

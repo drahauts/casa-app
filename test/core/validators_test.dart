@@ -23,7 +23,10 @@ void main() {
 
   group('validaPassword', () {
     test('7 caratteri → messaggio', () {
-      expect(validaPassword('1234567'), 'La password deve avere almeno 8 caratteri');
+      expect(
+        validaPassword('1234567'),
+        'La password deve avere almeno 8 caratteri',
+      );
       expect(validaPassword(null), 'La password deve avere almeno 8 caratteri');
     });
 

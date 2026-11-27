@@ -15,13 +15,14 @@ void main() {
   late FakeHomeRepository homes;
 
   const danila = Profile(id: 'u1', nome: 'Danila');
-  const casaRossi = Home(id: 'h1', nome: 'Casa Rossi', codiceInvito: 'ABCD2345');
+  const casaRossi = Home(
+    id: 'h1',
+    nome: 'Casa Rossi',
+    codiceInvito: 'ABCD2345',
+  );
 
-  OnboardingController crea() => OnboardingController(
-        auth: auth,
-        profiles: profiles,
-        homes: homes,
-      );
+  OnboardingController crea() =>
+      OnboardingController(auth: auth, profiles: profiles, homes: homes);
 
   setUp(() {
     auth = FakeAuthRepository();
@@ -65,14 +66,17 @@ void main() {
     expect(c.casa?.codiceInvito, 'ABCD2345');
   });
 
-  test('avvia con errore di rete → errore impostato e occupato false', () async {
-    auth.userId = 'u1';
-    profiles.errore = AppException.nessunaConnessione;
-    final c = crea();
-    await c.avvia();
-    expect(c.errore, 'Nessuna connessione');
-    expect(c.occupato, isFalse);
-  });
+  test(
+    'avvia con errore di rete → errore impostato e occupato false',
+    () async {
+      auth.userId = 'u1';
+      profiles.errore = AppException.nessunaConnessione;
+      final c = crea();
+      await c.avvia();
+      expect(c.errore, 'Nessuna connessione');
+      expect(c.occupato, isFalse);
+    },
+  );
 
   test('vaiAdAccount → account', () async {
     final c = crea();
@@ -101,27 +105,34 @@ void main() {
     expect(c.step, OnboardingStep.completato);
   });
 
-  test('registrati con errore → errore impostato, passo invariato, occupato false',
-      () async {
-    auth.errore = const AppException('Esiste già un account con questa email');
-    final c = crea();
-    await c.avvia();
-    c.vaiAdAccount();
-    await c.registrati('a@b.it', 'password1');
-    expect(c.errore, 'Esiste già un account con questa email');
-    expect(c.step, OnboardingStep.account);
-    expect(c.occupato, isFalse);
-  });
+  test(
+    'registrati con errore → errore impostato, passo invariato, occupato false',
+    () async {
+      auth.errore = const AppException(
+        'Esiste già un account con questa email',
+      );
+      final c = crea();
+      await c.avvia();
+      c.vaiAdAccount();
+      await c.registrati('a@b.it', 'password1');
+      expect(c.errore, 'Esiste già un account con questa email');
+      expect(c.step, OnboardingStep.account);
+      expect(c.occupato, isFalse);
+    },
+  );
 
-  test('un errore che non è AppException mostra il messaggio generico', () async {
-    auth.errore = StateError('boom');
-    final c = crea();
-    await c.avvia();
-    c.vaiAdAccount();
-    await c.accedi('a@b.it', 'password1');
-    expect(c.errore, 'Qualcosa è andato storto, riprova');
-    expect(c.step, OnboardingStep.account);
-  });
+  test(
+    'un errore che non è AppException mostra il messaggio generico',
+    () async {
+      auth.errore = StateError('boom');
+      final c = crea();
+      await c.avvia();
+      c.vaiAdAccount();
+      await c.accedi('a@b.it', 'password1');
+      expect(c.errore, 'Qualcosa è andato storto, riprova');
+      expect(c.step, OnboardingStep.account);
+    },
+  );
 
   test('mentre la richiesta è in corso occupato è true', () async {
     final c = crea();
@@ -145,21 +156,23 @@ void main() {
     expect(profiles.saveMineChiamate, 0);
   });
 
-  test('salvaProfilo → casa, saveMine chiamato una volta con il nome in bozza',
-      () async {
-    auth.userId = 'u1';
-    final c = crea();
-    await c.avvia();
-    c.impostaNome('Danila');
-    final foto = Uint8List.fromList([1, 2, 3]);
-    await c.salvaProfilo(foto: foto, estensioneFoto: 'jpg');
-    expect(profiles.saveMineChiamate, 1);
-    expect(profiles.ultimoNome, 'Danila');
-    expect(profiles.ultimaFoto, foto);
-    expect(profiles.ultimaEstensione, 'jpg');
-    expect(c.step, OnboardingStep.casa);
-    expect(c.profilo?.nome, 'Danila');
-  });
+  test(
+    'salvaProfilo → casa, saveMine chiamato una volta con il nome in bozza',
+    () async {
+      auth.userId = 'u1';
+      final c = crea();
+      await c.avvia();
+      c.impostaNome('Danila');
+      final foto = Uint8List.fromList([1, 2, 3]);
+      await c.salvaProfilo(foto: foto, estensioneFoto: 'jpg');
+      expect(profiles.saveMineChiamate, 1);
+      expect(profiles.ultimoNome, 'Danila');
+      expect(profiles.ultimaFoto, foto);
+      expect(profiles.ultimaEstensione, 'jpg');
+      expect(c.step, OnboardingStep.casa);
+      expect(c.profilo?.nome, 'Danila');
+    },
+  );
 
   test('creaCasa → completato con la casa nuova', () async {
     auth.userId = 'u1';
@@ -172,18 +185,19 @@ void main() {
     expect(c.casa?.nome, 'Casa Rossi');
   });
 
-  test('creaCasa chiamato due volte di seguito → una sola chiamata al repository',
-      () async {
-    auth.userId = 'u1';
-    profiles.profilo = danila;
-    final c = crea();
-    await c.avvia();
-    await Future.wait([c.creaCasa('Casa Rossi'), c.creaCasa('Casa Rossi')]);
-    expect(homes.createChiamate, 1);
-  });
+  test(
+    'creaCasa chiamato due volte di seguito → una sola chiamata al repository',
+    () async {
+      auth.userId = 'u1';
+      profiles.profilo = danila;
+      final c = crea();
+      await c.avvia();
+      await Future.wait([c.creaCasa('Casa Rossi'), c.creaCasa('Casa Rossi')]);
+      expect(homes.createChiamate, 1);
+    },
+  );
 
-  test('entraConCodice con AppException(Codice non valido) → errore, resta su casa',
-      () async {
+  test('entraConCodice con AppException(Codice non valido) → errore, resta su casa', () async {
     auth.userId = 'u1';
     profiles.profilo = danila;
     final c = crea();

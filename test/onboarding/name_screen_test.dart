@@ -19,13 +19,14 @@ void main() {
     await controller.avvia();
   });
 
-  Future<void> mostra(WidgetTester tester) => tester.pumpWidget(
-        MaterialApp(home: NameScreen(controller: controller)),
-      );
+  Future<void> mostra(WidgetTester tester) =>
+      tester.pumpWidget(MaterialApp(home: NameScreen(controller: controller)));
 
   final campo = find.widgetWithText(TextFormField, 'Il tuo nome');
 
-  testWidgets('con il nome vuoto compare "Inserisci il tuo nome"', (tester) async {
+  testWidgets('con il nome vuoto compare "Inserisci il tuo nome"', (
+    tester,
+  ) async {
     await mostra(tester);
 
     await tester.tap(find.text('Avanti'));

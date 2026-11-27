@@ -8,7 +8,15 @@ import '../profile/profile.dart';
 import '../profile/profile_repository.dart';
 
 /// I passi dell'onboarding, nell'ordine in cui si incontrano.
-enum OnboardingStep { caricamento, benvenuto, account, nome, foto, casa, completato }
+enum OnboardingStep {
+  caricamento,
+  benvenuto,
+  account,
+  nome,
+  foto,
+  casa,
+  completato,
+}
 
 /// Decide quale schermata mostrare e fa le operazioni dell'onboarding.
 ///
@@ -51,14 +59,14 @@ class OnboardingController extends ChangeNotifier {
   }
 
   Future<void> registrati(String email, String password) => _esegui(() async {
-        await _auth.signUp(email: email, password: password);
-        await _ricalcola();
-      });
+    await _auth.signUp(email: email, password: password);
+    await _ricalcola();
+  });
 
   Future<void> accedi(String email, String password) => _esegui(() async {
-        await _auth.signIn(email: email, password: password);
-        await _ricalcola();
-      });
+    await _auth.signIn(email: email, password: password);
+    await _ricalcola();
+  });
 
   /// Il nome resta solo in memoria: si salva insieme alla foto.
   void impostaNome(String nome) {
@@ -85,22 +93,22 @@ class OnboardingController extends ChangeNotifier {
       });
 
   Future<void> creaCasa(String nome) => _esegui(() async {
-        await _homes.create(nome);
-        await _ricalcola();
-      });
+    await _homes.create(nome);
+    await _ricalcola();
+  });
 
   Future<void> entraConCodice(String codice) => _esegui(() async {
-        await _homes.join(codice);
-        await _ricalcola();
-      });
+    await _homes.join(codice);
+    await _ricalcola();
+  });
 
   Future<void> esci() => _esegui(() async {
-        await _auth.signOut();
-        _profilo = null;
-        _casa = null;
-        _nomeInBozza = null;
-        _step = OnboardingStep.benvenuto;
-      });
+    await _auth.signOut();
+    _profilo = null;
+    _casa = null;
+    _nomeInBozza = null;
+    _step = OnboardingStep.benvenuto;
+  });
 
   /// Calcola il passo dallo stato salvato su Supabase.
   Future<void> _ricalcola() async {

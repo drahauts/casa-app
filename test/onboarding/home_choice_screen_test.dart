@@ -17,15 +17,17 @@ void main() {
     homes = FakeHomeRepository();
     controller = OnboardingController(
       auth: FakeAuthRepository(userId: 'u1'),
-      profiles: FakeProfileRepository(profilo: const Profile(id: 'u1', nome: 'Danila')),
+      profiles: FakeProfileRepository(
+        profilo: const Profile(id: 'u1', nome: 'Danila'),
+      ),
       homes: homes,
     );
     await controller.avvia();
   });
 
   Future<void> mostra(WidgetTester tester) => tester.pumpWidget(
-        MaterialApp(home: HomeChoiceScreen(controller: controller)),
-      );
+    MaterialApp(home: HomeChoiceScreen(controller: controller)),
+  );
 
   final crea = find.byKey(const Key('casa-crea'));
   final entra = find.byKey(const Key('casa-entra'));
@@ -35,7 +37,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('"Crea casa" con il nome vuoto mostra il messaggio', (tester) async {
+  testWidgets('"Crea casa" con il nome vuoto mostra il messaggio', (
+    tester,
+  ) async {
     await mostra(tester);
 
     await tester.tap(crea);
@@ -59,12 +63,16 @@ void main() {
     expect(homes.ultimoNome, 'Casa Rossi');
   });
 
-  testWidgets('il codice "abcd2345" viene inviato come join("ABCD2345")',
-      (tester) async {
+  testWidgets('il codice "abcd2345" viene inviato come join("ABCD2345")', (
+    tester,
+  ) async {
     await mostra(tester);
     await vaiAlCodice(tester);
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Codice'), 'abcd2345');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Codice'),
+      'abcd2345',
+    );
     await tester.tap(entra);
     await tester.pumpAndSettle();
 
@@ -72,21 +80,27 @@ void main() {
     expect(homes.ultimoCodice, 'ABCD2345');
   });
 
-  testWidgets('un codice con lo 0 mostra "Codice non valido" senza chiamare join',
-      (tester) async {
-    await mostra(tester);
-    await vaiAlCodice(tester);
+  testWidgets(
+    'un codice con lo 0 mostra "Codice non valido" senza chiamare join',
+    (tester) async {
+      await mostra(tester);
+      await vaiAlCodice(tester);
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Codice'), 'ABCD0345');
-    await tester.tap(entra);
-    await tester.pump();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Codice'),
+        'ABCD0345',
+      );
+      await tester.tap(entra);
+      await tester.pump();
 
-    expect(find.text('Codice non valido'), findsOneWidget);
-    expect(homes.joinChiamate, 0);
-  });
+      expect(find.text('Codice non valido'), findsOneWidget);
+      expect(homes.joinChiamate, 0);
+    },
+  );
 
-  testWidgets('un tocco doppio veloce su "Crea casa" fa una sola chiamata',
-      (tester) async {
+  testWidgets('un tocco doppio veloce su "Crea casa" fa una sola chiamata', (
+    tester,
+  ) async {
     homes.attesa = Completer<void>();
     await mostra(tester);
 
@@ -110,7 +124,10 @@ void main() {
     await mostra(tester);
     await vaiAlCodice(tester);
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Codice'), 'ABCD2345');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Codice'),
+      'ABCD2345',
+    );
     await tester.tap(entra);
     await tester.pumpAndSettle();
 

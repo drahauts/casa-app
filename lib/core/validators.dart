@@ -33,7 +33,8 @@ String? _validaTesto(String? v, String seVuoto) {
 
 String? validaNome(String? v) => _validaTesto(v, 'Inserisci il tuo nome');
 
-String? validaNomeCasa(String? v) => _validaTesto(v, 'Inserisci il nome della casa');
+String? validaNomeCasa(String? v) =>
+    _validaTesto(v, 'Inserisci il nome della casa');
 
 String normalizzaCodice(String v) => v.trim().toUpperCase();
 

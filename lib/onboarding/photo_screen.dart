@@ -38,7 +38,9 @@ class _PhotoScreenState extends State<PhotoScreen> {
       final punto = nome.lastIndexOf('.');
       setState(() {
         _byte = byte;
-        _estensione = punto == -1 ? 'jpg' : nome.substring(punto + 1).toLowerCase();
+        _estensione = punto == -1
+            ? 'jpg'
+            : nome.substring(punto + 1).toLowerCase();
         _erroreScelta = null;
       });
     } catch (_) {
@@ -89,7 +91,9 @@ class _PhotoScreenState extends State<PhotoScreen> {
                   OutlinedButton.icon(
                     onPressed: occupato ? null : _scegli,
                     icon: const Icon(Icons.photo_library_outlined),
-                    label: Text(byte == null ? 'Scegli una foto' : 'Cambia foto'),
+                    label: Text(
+                      byte == null ? 'Scegli una foto' : 'Cambia foto',
+                    ),
                   ),
                   const SizedBox(height: 16),
                   MessaggioErrore(_erroreScelta ?? controller.errore),
@@ -99,15 +103,17 @@ class _PhotoScreenState extends State<PhotoScreen> {
                       onPressed: occupato
                           ? null
                           : () => controller.salvaProfilo(
-                                foto: byte,
-                                estensioneFoto: _estensione,
-                              ),
+                              foto: byte,
+                              estensioneFoto: _estensione,
+                            ),
                       child: occupato
                           ? const IndicatoreNelPulsante()
                           : const Text('Continua'),
                     ),
                   TextButton(
-                    onPressed: occupato ? null : () => controller.salvaProfilo(),
+                    onPressed: occupato
+                        ? null
+                        : () => controller.salvaProfilo(),
                     child: const Text('Salta'),
                   ),
                 ],

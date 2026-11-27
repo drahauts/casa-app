@@ -30,11 +30,13 @@ void main() {
     );
   }
 
-  Finder campo(String etichetta) => find.widgetWithText(TextFormField, etichetta);
+  Finder campo(String etichetta) =>
+      find.widgetWithText(TextFormField, etichetta);
   final invia = find.byKey(const Key('account-invia'));
 
-  testWidgets('WelcomeScreen mostra il titolo e "Inizia" chiama onInizia',
-      (tester) async {
+  testWidgets('WelcomeScreen mostra il titolo e "Inizia" chiama onInizia', (
+    tester,
+  ) async {
     var iniziato = false;
     await tester.pumpWidget(
       MaterialApp(home: WelcomeScreen(onInizia: () => iniziato = true)),
@@ -45,19 +47,22 @@ void main() {
     expect(iniziato, isTrue);
   });
 
-  testWidgets('con email vuota "Registrati" mostra l\'errore e non chiama signUp',
-      (tester) async {
-    await mostra(tester);
+  testWidgets(
+    'con email vuota "Registrati" mostra l\'errore e non chiama signUp',
+    (tester) async {
+      await mostra(tester);
 
-    await tester.tap(invia);
-    await tester.pump();
+      await tester.tap(invia);
+      await tester.pump();
 
-    expect(find.text("Inserisci un'email valida"), findsOneWidget);
-    expect(auth.signUpChiamate, 0);
-  });
+      expect(find.text("Inserisci un'email valida"), findsOneWidget);
+      expect(auth.signUpChiamate, 0);
+    },
+  );
 
-  testWidgets('con password corta mostra il messaggio della password',
-      (tester) async {
+  testWidgets('con password corta mostra il messaggio della password', (
+    tester,
+  ) async {
     await mostra(tester);
 
     await tester.enterText(campo('Email'), 'danila@example.com');
@@ -65,11 +70,16 @@ void main() {
     await tester.tap(invia);
     await tester.pump();
 
-    expect(find.text('La password deve avere almeno 8 caratteri'), findsOneWidget);
+    expect(
+      find.text('La password deve avere almeno 8 caratteri'),
+      findsOneWidget,
+    );
     expect(auth.signUpChiamate, 0);
   });
 
-  testWidgets('con dati validi signUp viene chiamato una volta', (tester) async {
+  testWidgets('con dati validi signUp viene chiamato una volta', (
+    tester,
+  ) async {
     await mostra(tester);
 
     expect(find.text('Registrati'), findsOneWidget);
@@ -105,6 +115,23 @@ void main() {
     expect(testo.obscureText, isTrue);
   });
 
+  testWidgets(
+    'gli errori dei campi possono andare su due righe (schermi stretti)',
+    (tester) async {
+      await mostra(tester);
+
+      for (final etichetta in ['Email', 'Password']) {
+        final testo = tester.widget<TextField>(
+          find.descendant(
+            of: campo(etichetta),
+            matching: find.byType(TextField),
+          ),
+        );
+        expect(testo.decoration?.errorMaxLines, 2, reason: etichetta);
+      }
+    },
+  );
+
   testWidgets('con occupato il pulsante è disabilitato', (tester) async {
     auth.attesa = Completer<void>();
     await mostra(tester);
@@ -121,8 +148,9 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets("con un errore nel controller il testo dell'errore è visibile",
-      (tester) async {
+  testWidgets("con un errore nel controller il testo dell'errore è visibile", (
+    tester,
+  ) async {
     auth.errore = const AppException('Email o password non corretti');
     await mostra(tester);
 

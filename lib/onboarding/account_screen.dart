@@ -48,7 +48,9 @@ class _AccountScreenState extends State<AccountScreen> {
       builder: (context, _) {
         final controller = widget.controller;
         return Scaffold(
-          appBar: AppBar(title: Text(registrazione ? 'Crea account' : 'Accedi')),
+          appBar: AppBar(
+            title: Text(registrazione ? 'Crea account' : 'Accedi'),
+          ),
           body: SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
@@ -72,12 +74,16 @@ class _AccountScreenState extends State<AccountScreen> {
                         selected: {_modalita},
                         onSelectionChanged: controller.occupato
                             ? null
-                            : (scelta) => setState(() => _modalita = scelta.first),
+                            : (scelta) =>
+                                  setState(() => _modalita = scelta.first),
                       ),
                       const SizedBox(height: 24),
                       TextFormField(
                         controller: _email,
-                        decoration: const InputDecoration(labelText: 'Email'),
+                        decoration: const InputDecoration(
+                          labelText: 'Email',
+                          errorMaxLines: 2,
+                        ),
                         keyboardType: TextInputType.emailAddress,
                         autofillHints: const [AutofillHints.email],
                         autocorrect: false,
@@ -87,7 +93,10 @@ class _AccountScreenState extends State<AccountScreen> {
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _password,
-                        decoration: const InputDecoration(labelText: 'Password'),
+                        decoration: const InputDecoration(
+                          labelText: 'Password',
+                          errorMaxLines: 2,
+                        ),
                         obscureText: true,
                         autofillHints: [
                           registrazione

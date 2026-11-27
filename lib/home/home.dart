@@ -1,6 +1,10 @@
 /// Una casa (tabella `homes`).
 class Home {
-  const Home({required this.id, required this.nome, required this.codiceInvito});
+  const Home({
+    required this.id,
+    required this.nome,
+    required this.codiceInvito,
+  });
 
   factory Home.fromJson(Map<String, dynamic> json) {
     return Home(

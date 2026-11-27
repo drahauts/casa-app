@@ -3,7 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('Profile.fromJson legge i campi senza foto', () {
-    final p = Profile.fromJson({'id': 'u1', 'nome': 'Danila', 'foto_path': null});
+    final p = Profile.fromJson({
+      'id': 'u1',
+      'nome': 'Danila',
+      'foto_path': null,
+    });
 
     expect(p.id, 'u1');
     expect(p.nome, 'Danila');

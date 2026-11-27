@@ -25,13 +25,10 @@ void main() {
   });
 
   Future<void> mostra(WidgetTester tester, {XFile? foto}) => tester.pumpWidget(
-        MaterialApp(
-          home: PhotoScreen(
-            controller: controller,
-            scegliFoto: () async => foto,
-          ),
-        ),
-      );
+    MaterialApp(
+      home: PhotoScreen(controller: controller, scegliFoto: () async => foto),
+    ),
+  );
 
   testWidgets('"Salta" salva il profilo senza foto', (tester) async {
     await mostra(tester);
@@ -50,26 +47,28 @@ void main() {
     expect(find.text('Continua'), findsNothing);
   });
 
-  testWidgets('scelta una foto, l\'anteprima è visibile e "Continua" passa i byte',
-      (tester) async {
-    // Come ImagePicker: sul mobile il nome si ricava dal percorso del file.
-    await mostra(
-      tester,
-      foto: XFile.fromData(byte, name: 'foto.PNG', path: 'cache/foto.PNG'),
-    );
+  testWidgets(
+    'scelta una foto, l\'anteprima è visibile e "Continua" passa i byte',
+    (tester) async {
+      // Come ImagePicker: sul mobile il nome si ricava dal percorso del file.
+      await mostra(
+        tester,
+        foto: XFile.fromData(byte, name: 'foto.PNG', path: 'cache/foto.PNG'),
+      );
 
-    await tester.tap(find.text('Scegli una foto'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Scegli una foto'));
+      await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('anteprima-foto')), findsOneWidget);
+      expect(find.byKey(const Key('anteprima-foto')), findsOneWidget);
 
-    await tester.tap(find.text('Continua'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Continua'));
+      await tester.pumpAndSettle();
 
-    expect(profiles.saveMineChiamate, 1);
-    expect(profiles.ultimaFoto, byte);
-    expect(profiles.ultimaEstensione, 'png');
-  });
+      expect(profiles.saveMineChiamate, 1);
+      expect(profiles.ultimaFoto, byte);
+      expect(profiles.ultimaEstensione, 'png');
+    },
+  );
 
   testWidgets('se la scelta viene annullata non cambia niente', (tester) async {
     await mostra(tester);

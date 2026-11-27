@@ -1,22 +1,111 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import 'home/home_page.dart';
+import 'onboarding/account_screen.dart';
+import 'onboarding/home_choice_screen.dart';
+import 'onboarding/name_screen.dart';
+import 'onboarding/onboarding_controller.dart';
+import 'onboarding/photo_screen.dart';
+import 'onboarding/welcome_screen.dart';
+import 'onboarding/widgets.dart';
 
 class CasaApp extends StatelessWidget {
-  const CasaApp({super.key, required this.supabaseConfigured});
+  const CasaApp({super.key, required this.supabaseConfigured, this.controller});
+
+  final bool supabaseConfigured;
+
+  /// Null quando Supabase non è configurato (non c'è niente da collegare).
+  final OnboardingController? controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = this.controller;
+    return MaterialApp(
+      title: 'Casa',
+      theme: ThemeData(colorSchemeSeed: Colors.teal),
+      home: !supabaseConfigured || controller == null
+          ? _StatoConfigurazione(supabaseConfigured: supabaseConfigured)
+          : ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) => _schermata(controller),
+            ),
+    );
+  }
+
+  /// La schermata del passo corrente.
+  Widget _schermata(OnboardingController controller) {
+    return switch (controller.step) {
+      OnboardingStep.caricamento => _Caricamento(controller: controller),
+      OnboardingStep.benvenuto => WelcomeScreen(
+        onInizia: controller.vaiAdAccount,
+      ),
+      OnboardingStep.account => AccountScreen(controller: controller),
+      OnboardingStep.nome => NameScreen(controller: controller),
+      OnboardingStep.foto => PhotoScreen(
+        controller: controller,
+        scegliFoto: () => ImagePicker().pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 512,
+          imageQuality: 80,
+        ),
+      ),
+      OnboardingStep.casa => HomeChoiceScreen(controller: controller),
+      OnboardingStep.completato => HomePage(
+        controller: controller,
+        fotoUrl: controller.fotoUrl,
+      ),
+    };
+  }
+}
+
+/// Mentre si legge lo stato da Supabase. Se fallisce, errore e "Riprova".
+class _Caricamento extends StatelessWidget {
+  const _Caricamento({required this.controller});
+
+  final OnboardingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final errore = controller.errore;
+    return Scaffold(
+      body: Center(
+        child: errore == null || controller.occupato
+            ? const CircularProgressIndicator()
+            : Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    MessaggioErrore(errore),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: controller.avvia,
+                      child: const Text('Riprova'),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+/// La schermata della Fase 1: dice se Supabase è configurato.
+class _StatoConfigurazione extends StatelessWidget {
+  const _StatoConfigurazione({required this.supabaseConfigured});
 
   final bool supabaseConfigured;
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Casa',
-      home: Scaffold(
-        appBar: AppBar(title: const Text('Casa')),
-        body: Center(
-          child: Text(
-            supabaseConfigured
-                ? 'Supabase configurato ✅'
-                : 'Supabase non configurato',
-          ),
+    return Scaffold(
+      appBar: AppBar(title: const Text('Casa')),
+      body: Center(
+        child: Text(
+          supabaseConfigured
+              ? 'Supabase configurato ✅'
+              : 'Supabase non configurato',
         ),
       ),
     );
