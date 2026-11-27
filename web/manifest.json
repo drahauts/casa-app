@@ -1,11 +1,11 @@
 {
-    "name": "casa",
-    "short_name": "casa",
+    "name": "Casa",
+    "short_name": "Casa",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Assistente di casa: spese, cose da fare e storico.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
