@@ -1,0 +1,240 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:casa/core/app_exception.dart';
+import 'package:casa/home/home.dart';
+import 'package:casa/onboarding/onboarding_controller.dart';
+import 'package:casa/profile/profile.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../fakes.dart';
+
+void main() {
+  late FakeAuthRepository auth;
+  late FakeProfileRepository profiles;
+  late FakeHomeRepository homes;
+
+  const danila = Profile(id: 'u1', nome: 'Danila');
+  const casaRossi = Home(id: 'h1', nome: 'Casa Rossi', codiceInvito: 'ABCD2345');
+
+  OnboardingController crea() => OnboardingController(
+        auth: auth,
+        profiles: profiles,
+        homes: homes,
+      );
+
+  setUp(() {
+    auth = FakeAuthRepository();
+    profiles = FakeProfileRepository();
+    homes = FakeHomeRepository();
+  });
+
+  test('prima di avvia il passo è caricamento', () {
+    expect(crea().step, OnboardingStep.caricamento);
+  });
+
+  test('avvia senza utente → benvenuto', () async {
+    final c = crea();
+    await c.avvia();
+    expect(c.step, OnboardingStep.benvenuto);
+  });
+
+  test('avvia con utente senza profilo → nome', () async {
+    auth.userId = 'u1';
+    final c = crea();
+    await c.avvia();
+    expect(c.step, OnboardingStep.nome);
+  });
+
+  test('avvia con profilo senza casa → casa', () async {
+    auth.userId = 'u1';
+    profiles.profilo = danila;
+    final c = crea();
+    await c.avvia();
+    expect(c.step, OnboardingStep.casa);
+    expect(c.profilo?.nome, 'Danila');
+  });
+
+  test('avvia con profilo e casa → completato', () async {
+    auth.userId = 'u1';
+    profiles.profilo = danila;
+    homes.casa = casaRossi;
+    final c = crea();
+    await c.avvia();
+    expect(c.step, OnboardingStep.completato);
+    expect(c.casa?.codiceInvito, 'ABCD2345');
+  });
+
+  test('avvia con errore di rete → errore impostato e occupato false', () async {
+    auth.userId = 'u1';
+    profiles.errore = AppException.nessunaConnessione;
+    final c = crea();
+    await c.avvia();
+    expect(c.errore, 'Nessuna connessione');
+    expect(c.occupato, isFalse);
+  });
+
+  test('vaiAdAccount → account', () async {
+    final c = crea();
+    await c.avvia();
+    c.vaiAdAccount();
+    expect(c.step, OnboardingStep.account);
+  });
+
+  test('registrati ok → nome', () async {
+    final c = crea();
+    await c.avvia();
+    c.vaiAdAccount();
+    await c.registrati('a@b.it', 'password1');
+    expect(auth.signUpChiamate, 1);
+    expect(c.step, OnboardingStep.nome);
+  });
+
+  test('accedi ok con profilo e casa già esistenti → completato', () async {
+    profiles.profilo = danila;
+    homes.casa = casaRossi;
+    final c = crea();
+    await c.avvia();
+    c.vaiAdAccount();
+    await c.accedi('a@b.it', 'password1');
+    expect(auth.signInChiamate, 1);
+    expect(c.step, OnboardingStep.completato);
+  });
+
+  test('registrati con errore → errore impostato, passo invariato, occupato false',
+      () async {
+    auth.errore = const AppException('Esiste già un account con questa email');
+    final c = crea();
+    await c.avvia();
+    c.vaiAdAccount();
+    await c.registrati('a@b.it', 'password1');
+    expect(c.errore, 'Esiste già un account con questa email');
+    expect(c.step, OnboardingStep.account);
+    expect(c.occupato, isFalse);
+  });
+
+  test('un errore che non è AppException mostra il messaggio generico', () async {
+    auth.errore = StateError('boom');
+    final c = crea();
+    await c.avvia();
+    c.vaiAdAccount();
+    await c.accedi('a@b.it', 'password1');
+    expect(c.errore, 'Qualcosa è andato storto, riprova');
+    expect(c.step, OnboardingStep.account);
+  });
+
+  test('mentre la richiesta è in corso occupato è true', () async {
+    final c = crea();
+    await c.avvia();
+    c.vaiAdAccount();
+    auth.attesa = Completer<void>();
+    final richiesta = c.registrati('a@b.it', 'password1');
+    expect(c.occupato, isTrue);
+    auth.attesa!.complete();
+    await richiesta;
+    expect(c.occupato, isFalse);
+  });
+
+  test('impostaNome → foto, saveMine non chiamato', () async {
+    auth.userId = 'u1';
+    final c = crea();
+    await c.avvia();
+    c.impostaNome('Danila');
+    expect(c.step, OnboardingStep.foto);
+    expect(c.nomeInBozza, 'Danila');
+    expect(profiles.saveMineChiamate, 0);
+  });
+
+  test('salvaProfilo → casa, saveMine chiamato una volta con il nome in bozza',
+      () async {
+    auth.userId = 'u1';
+    final c = crea();
+    await c.avvia();
+    c.impostaNome('Danila');
+    final foto = Uint8List.fromList([1, 2, 3]);
+    await c.salvaProfilo(foto: foto, estensioneFoto: 'jpg');
+    expect(profiles.saveMineChiamate, 1);
+    expect(profiles.ultimoNome, 'Danila');
+    expect(profiles.ultimaFoto, foto);
+    expect(profiles.ultimaEstensione, 'jpg');
+    expect(c.step, OnboardingStep.casa);
+    expect(c.profilo?.nome, 'Danila');
+  });
+
+  test('creaCasa → completato con la casa nuova', () async {
+    auth.userId = 'u1';
+    profiles.profilo = danila;
+    final c = crea();
+    await c.avvia();
+    await c.creaCasa('Casa Rossi');
+    expect(homes.ultimoNome, 'Casa Rossi');
+    expect(c.step, OnboardingStep.completato);
+    expect(c.casa?.nome, 'Casa Rossi');
+  });
+
+  test('creaCasa chiamato due volte di seguito → una sola chiamata al repository',
+      () async {
+    auth.userId = 'u1';
+    profiles.profilo = danila;
+    final c = crea();
+    await c.avvia();
+    await Future.wait([c.creaCasa('Casa Rossi'), c.creaCasa('Casa Rossi')]);
+    expect(homes.createChiamate, 1);
+  });
+
+  test('entraConCodice con AppException(Codice non valido) → errore, resta su casa',
+      () async {
+    auth.userId = 'u1';
+    profiles.profilo = danila;
+    final c = crea();
+    await c.avvia();
+    homes.errore = const AppException('Codice non valido');
+    await c.entraConCodice('ZZZZ2222');
+    expect(c.errore, 'Codice non valido');
+    expect(c.step, OnboardingStep.casa);
+    expect(c.occupato, isFalse);
+  });
+
+  test('entraConCodice ok → completato', () async {
+    auth.userId = 'u1';
+    profiles.profilo = danila;
+    final c = crea();
+    await c.avvia();
+    await c.entraConCodice('ABCD2345');
+    expect(homes.ultimoCodice, 'ABCD2345');
+    expect(c.step, OnboardingStep.completato);
+  });
+
+  test("un'operazione riuscita cancella l'errore precedente", () async {
+    auth.userId = 'u1';
+    profiles.profilo = danila;
+    final c = crea();
+    await c.avvia();
+    homes.errore = const AppException('Codice non valido');
+    await c.entraConCodice('ZZZZ2222');
+    homes.errore = null;
+    await c.entraConCodice('ABCD2345');
+    expect(c.errore, isNull);
+  });
+
+  test('esci → benvenuto, profilo e casa null', () async {
+    auth.userId = 'u1';
+    profiles.profilo = danila;
+    homes.casa = casaRossi;
+    final c = crea();
+    await c.avvia();
+    await c.esci();
+    expect(auth.signOutChiamate, 1);
+    expect(c.step, OnboardingStep.benvenuto);
+    expect(c.profilo, isNull);
+    expect(c.casa, isNull);
+  });
+
+  test('il controller avvisa chi lo ascolta quando cambia', () async {
+    final c = crea();
+    var avvisi = 0;
+    c.addListener(() => avvisi++);
+    await c.avvia();
+    expect(avvisi, greaterThan(0));
+  });
+}
