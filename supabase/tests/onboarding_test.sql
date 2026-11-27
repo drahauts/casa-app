@@ -214,6 +214,22 @@ end $$;
 
 reset role;
 
+-- Caso 12: si può cancellare l'account di chi ha creato la casa;
+-- la casa resta agli altri membri (creata_da diventa null).
+do $$
+begin
+  delete from auth.users where id = '00000000-0000-0000-0000-00000000000a';
+  if not exists (select 1 from public.homes
+                 where id::text = current_setting('test.casa_a') and creata_da is null) then
+    raise exception 'FAIL 12: la casa di A non è rimasta con creata_da null';
+  end if;
+  if not exists (select 1 from public.home_members
+                 where home_id::text = current_setting('test.casa_a')
+                   and user_id = '00000000-0000-0000-0000-00000000000b') then
+    raise exception 'FAIL 12: B non è più nella casa';
+  end if;
+end $$;
+
 select 'OK' as risultato;
 
 rollback;

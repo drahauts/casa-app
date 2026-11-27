@@ -39,6 +39,29 @@ exception when insufficient_privilege then
   null;
 end $$;
 
+-- Caso 7: nella propria cartella si accetta solo avatar.<jpg|png|webp>.
+insert into storage.objects (bucket_id, name) values
+  ('avatars', '00000000-0000-0000-0000-00000000000a/avatar.png'),
+  ('avatars', '00000000-0000-0000-0000-00000000000a/avatar.webp');
+
+do $$
+begin
+  insert into storage.objects (bucket_id, name)
+  values ('avatars', '00000000-0000-0000-0000-00000000000a/film.mp4');
+  raise exception 'FAIL 7: A ha caricato un file con un nome qualsiasi';
+exception when insufficient_privilege then
+  null;
+end $$;
+
+do $$
+begin
+  insert into storage.objects (bucket_id, name)
+  values ('avatars', '00000000-0000-0000-0000-00000000000a/sotto/avatar.jpg');
+  raise exception 'FAIL 7: A ha caricato in una sottocartella';
+exception when insufficient_privilege then
+  null;
+end $$;
+
 -- Caso 3: A sostituisce la sua foto (update, serve all'upsert) → 1 riga.
 do $$
 declare
