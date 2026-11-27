@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'home/home_page.dart';
@@ -9,6 +10,8 @@ import 'onboarding/onboarding_controller.dart';
 import 'onboarding/photo_screen.dart';
 import 'onboarding/welcome_screen.dart';
 import 'onboarding/widgets.dart';
+import 'ui/cornice_casa.dart';
+import 'ui/tema.dart';
 
 class CasaApp extends StatelessWidget {
   const CasaApp({super.key, required this.supabaseConfigured, this.controller});
@@ -23,7 +26,13 @@ class CasaApp extends StatelessWidget {
     final controller = this.controller;
     return MaterialApp(
       title: 'Casa',
-      theme: ThemeData(colorSchemeSeed: Colors.teal),
+      theme: temaChiaro,
+      darkTheme: temaScuro,
+      themeMode: ThemeMode.system,
+      locale: const Locale('it', 'IT'),
+      supportedLocales: const [Locale('it', 'IT')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (context, child) => CorniceCasa(child: child!),
       home: !supabaseConfigured || controller == null
           ? _StatoConfigurazione(supabaseConfigured: supabaseConfigured)
           : ListenableBuilder(

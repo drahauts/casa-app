@@ -7,9 +7,11 @@ import 'config/supabase_config.dart';
 import 'home/home_repository.dart';
 import 'onboarding/onboarding_controller.dart';
 import 'profile/profile_repository.dart';
+import 'ui/formati.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await preparaFormati();
 
   OnboardingController? controller;
   if (SupabaseConfig.isConfigured) {
