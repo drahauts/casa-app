@@ -1,0 +1,45 @@
+/// Un errore da mostrare all'utente, con un messaggio già in italiano.
+///
+/// I repository traducono gli errori di Supabase (auth, database, storage,
+/// rete) in un [AppException], così le schermate mostrano sempre
+/// [messaggio] senza sapere da dove arriva l'errore.
+class AppException implements Exception {
+  const AppException(this.messaggio);
+
+  final String messaggio;
+
+  static const nessunaConnessione = AppException('Nessuna connessione');
+  static const generico = AppException('Qualcosa è andato storto, riprova');
+
+  /// Traduce il codice di errore di Supabase Auth (`AuthException.code`).
+  factory AppException.fromAuthCode(String? code) {
+    switch (code) {
+      case 'invalid_credentials':
+        return const AppException('Email o password non corretti');
+      case 'user_already_exists':
+      case 'email_exists':
+        return const AppException('Esiste già un account con questa email');
+      case 'weak_password':
+        return const AppException('La password deve avere almeno 8 caratteri');
+      default:
+        return generico;
+    }
+  }
+
+  /// Traduce il messaggio fisso lanciato dalle RPC `create_home`/`join_home`.
+  factory AppException.fromRpcMessage(String message) {
+    switch (message) {
+      case 'CODICE_NON_VALIDO':
+        return const AppException('Codice non valido');
+      case 'HAI_GIA_UNA_CASA':
+        return const AppException('Fai già parte di una casa');
+      case 'NOME_CASA_NON_VALIDO':
+        return const AppException('Inserisci il nome della casa');
+      default:
+        return generico;
+    }
+  }
+
+  @override
+  String toString() => messaggio;
+}
