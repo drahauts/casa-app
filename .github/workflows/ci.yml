@@ -28,3 +28,6 @@ jobs:
 
       - name: Test
         run: flutter test
+
+      - name: Test della guardia Supabase
+        run: bash tool/ci/check_supabase_vars_test.sh
