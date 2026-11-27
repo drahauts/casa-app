@@ -9,7 +9,7 @@ Un assistente digitale per la vita di casa, scritto in **Flutter**: spese (affit
 
 ## Avviare l'app
 
-1. Copia `env/dev.example.json` in `env/dev.json` e inserisci l'URL e la chiave *anon* del tuo progetto Supabase. Il file `env/dev.json` non viene mai salvato su git.
+1. Copia `env/dev.example.json` in `env/dev.json` e inserisci l'URL e la chiave *publishable* del tuo progetto Supabase. Il file `env/dev.json` non viene mai salvato su git.
 2. Avvia l'app in Chrome:
 
    ```bash

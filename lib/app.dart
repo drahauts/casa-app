@@ -11,6 +11,13 @@ class CasaApp extends StatelessWidget {
       title: 'Casa',
       home: Scaffold(
         appBar: AppBar(title: const Text('Casa')),
+        body: Center(
+          child: Text(
+            supabaseConfigured
+                ? 'Supabase configurato ✅'
+                : 'Supabase non configurato',
+          ),
+        ),
       ),
     );
   }
