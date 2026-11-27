@@ -62,11 +62,11 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
 
-    testWidgets('step=benvenuto mostra "Benvenuto in Casa"', (tester) async {
+    testWidgets('step=benvenuto mostra "Benvenuto a Casa"', (tester) async {
       await controller.avvia();
       await mostra(tester);
 
-      expect(find.text('Benvenuto in Casa'), findsOneWidget);
+      expect(find.text('Benvenuto a Casa'), findsOneWidget);
     });
 
     testWidgets('"Inizia" porta alla schermata dell\'account', (tester) async {
@@ -138,7 +138,7 @@ void main() {
       expect(find.text('Codice copiato'), findsOneWidget);
     });
 
-    testWidgets('toccare "Esci" porta a "Benvenuto in Casa"', (tester) async {
+    testWidgets('toccare "Esci" porta a "Benvenuto a Casa"', (tester) async {
       auth.userId = 'u1';
       profiles.profilo = const Profile(id: 'u1', nome: 'Danila');
       homes.casa = const Home(
@@ -152,7 +152,7 @@ void main() {
       await tester.tap(find.text('Esci'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Benvenuto in Casa'), findsOneWidget);
+      expect(find.text('Benvenuto a Casa'), findsOneWidget);
       expect(auth.signOutChiamate, 1);
     });
 

@@ -42,7 +42,7 @@ void main() {
       MaterialApp(home: WelcomeScreen(onInizia: () => iniziato = true)),
     );
 
-    expect(find.text('Benvenuto in Casa'), findsOneWidget);
+    expect(find.text('Benvenuto a Casa'), findsOneWidget);
     await tester.tap(find.text('Inizia'));
     expect(iniziato, isTrue);
   });

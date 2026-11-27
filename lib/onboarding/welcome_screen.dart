@@ -24,7 +24,7 @@ class WelcomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Benvenuto in Casa',
+                  'Benvenuto a Casa',
                   style: tema.textTheme.headlineMedium,
                   textAlign: TextAlign.center,
                 ),
