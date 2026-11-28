@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../auth/auth_repository.dart';
@@ -27,28 +29,63 @@ class OnboardingController extends ChangeNotifier {
     required this._auth,
     required this._profiles,
     required this._homes,
+    this.timeoutLettura = const Duration(seconds: 10),
   });
 
   final AuthRepository _auth;
   final ProfileRepository _profiles;
   final HomeRepository _homes;
+  final Duration timeoutLettura;
 
   OnboardingStep _step = OnboardingStep.caricamento;
   bool _occupato = false;
+  var _sessione = 0;
   String? _errore;
   Profile? _profilo;
   Home? _casa;
   String? _nomeInBozza;
+  final Map<String, ({String url, DateTime scadeIl})> _fotoUrlCache = {};
+  final Map<String, Future<String?>> _fotoUrlInCorso = {};
 
   OnboardingStep get step => _step;
   bool get occupato => _occupato;
+  int get sessione => _sessione;
   String? get errore => _errore;
   Profile? get profilo => _profilo;
   Home? get casa => _casa;
   String? get nomeInBozza => _nomeInBozza;
 
   /// Serve alla Home per mostrare la foto del profilo.
-  Future<String?> fotoUrl(String fotoPath) => _profiles.fotoUrl(fotoPath);
+  Future<String?> fotoUrl(String fotoPath) {
+    final urlInCache = _fotoUrlCache[fotoPath];
+    if (urlInCache != null && DateTime.now().isBefore(urlInCache.scadeIl)) {
+      return Future.value(urlInCache.url);
+    }
+    if (urlInCache != null) _fotoUrlCache.remove(fotoPath);
+    return _fotoUrlInCorso.putIfAbsent(fotoPath, () async {
+      try {
+        final url = await _profiles
+            .fotoUrl(fotoPath)
+            .timeout(const Duration(seconds: 4));
+        if (url != null) {
+          _fotoUrlCache[fotoPath] = (
+            url: url,
+            scadeIl: DateTime.now().add(const Duration(minutes: 55)),
+          );
+        }
+        return url;
+      } catch (_) {
+        return null;
+      } finally {
+        _fotoUrlInCorso.remove(fotoPath);
+      }
+    });
+  }
+
+  Future<void> precaricaFotoProfilo() async {
+    final percorso = _profilo?.fotoPath;
+    if (percorso != null) await fotoUrl(percorso);
+  }
 
   Future<void> avvia() => _esegui(_ricalcola);
 
@@ -60,6 +97,7 @@ class OnboardingController extends ChangeNotifier {
 
   Future<void> registrati(String email, String password) => _esegui(() async {
     await _auth.signUp(email: email, password: password);
+    _sessione++;
     if (_auth.currentUserId == null) {
       // Nessuna sessione (per esempio se la conferma email fosse attiva).
       await _ricalcola();
@@ -74,6 +112,7 @@ class OnboardingController extends ChangeNotifier {
 
   Future<void> accedi(String email, String password) => _esegui(() async {
     await _auth.signIn(email: email, password: password);
+    _sessione++;
     await _ricalcola();
   });
 
@@ -124,9 +163,12 @@ class OnboardingController extends ChangeNotifier {
 
   Future<void> esci() => _esegui(() async {
     await _auth.signOut();
+    _sessione++;
     _profilo = null;
     _casa = null;
     _nomeInBozza = null;
+    _fotoUrlCache.clear();
+    _fotoUrlInCorso.clear();
     _step = OnboardingStep.benvenuto;
   });
 
@@ -135,17 +177,22 @@ class OnboardingController extends ChangeNotifier {
     if (_auth.currentUserId == null) {
       _profilo = null;
       _casa = null;
+      _fotoUrlCache.clear();
+      _fotoUrlInCorso.clear();
       _step = OnboardingStep.benvenuto;
       return;
     }
-    final profilo = await _profiles.getMine();
+    final profilo = await _profiles.getMine().timeout(timeoutLettura);
     if (profilo == null) {
       _profilo = null;
       _casa = null;
+      _fotoUrlCache.clear();
+      _fotoUrlInCorso.clear();
       _step = OnboardingStep.nome;
       return;
     }
-    final casa = await _homes.getMine();
+    final casa = await _homes.getMine().timeout(timeoutLettura);
+    if (_profilo?.fotoPath != profilo.fotoPath) _fotoUrlCache.clear();
     _profilo = profilo;
     _casa = casa;
     _step = casa == null ? OnboardingStep.casa : OnboardingStep.completato;
@@ -161,6 +208,8 @@ class OnboardingController extends ChangeNotifier {
     notifyListeners();
     try {
       await operazione();
+    } on TimeoutException {
+      _errore = AppException.nessunaConnessione.messaggio;
     } on AppException catch (e) {
       _errore = e.messaggio;
     } catch (_) {

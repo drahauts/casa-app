@@ -32,6 +32,8 @@ class SchermataPrincipale extends StatefulWidget {
     required this.repository,
     required this.attivita,
     required this.allegati,
+    this.spesePrecaricate,
+    this.attivitaPrecaricate,
     this.sceglitore,
     this.adesso = DateTime.now,
   });
@@ -40,6 +42,8 @@ class SchermataPrincipale extends StatefulWidget {
   final SpeseRepository repository;
   final AttivitaRepository attivita;
   final AllegatiRepository allegati;
+  final SpeseController? spesePrecaricate;
+  final AttivitaController? attivitaPrecaricate;
 
   /// Fotocamera, galleria e PDF; nei test un finto.
   final SceglitoreFile? sceglitore;
@@ -61,20 +65,26 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
 
   /// La categoria scelta toccando un riquadro della Dashboard.
   CategoriaSpesa? _filtro;
+  var _attivitaVisitata = false;
 
   @override
   void initState() {
     super.initState();
-    _spese = SpeseController(
-      repository: widget.repository,
-      homeId: widget.onboarding.casa!.id,
-      adesso: widget.adesso,
-    );
-    _spese.carica();
-    _attivita = AttivitaController(
-      repository: widget.attivita,
-      allegati: widget.allegati,
-    )..carica();
+    _spese =
+        widget.spesePrecaricate ??
+        SpeseController(
+          repository: widget.repository,
+          homeId: widget.onboarding.casa!.id,
+          adesso: widget.adesso,
+        );
+    if (widget.spesePrecaricate == null) _spese.carica();
+    _attivita =
+        widget.attivitaPrecaricate ??
+        AttivitaController(
+          repository: widget.attivita,
+          allegati: widget.allegati,
+        );
+    if (widget.attivitaPrecaricate == null) _attivita.carica();
     // Lo Storico si legge quando si apre la sua scheda.
     _storico = StoricoController(
       spese: widget.repository,
@@ -94,7 +104,10 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
   void _vai(SchedaCasa scheda) {
     setState(() => _attiva = scheda);
     // Aprendo la scheda si rilegge: l'altra persona può aver cambiato qualcosa.
-    if (scheda == SchedaCasa.attivita) _attivita.carica();
+    if (scheda == SchedaCasa.attivita && _attivitaVisitata) {
+      _attivita.carica();
+    }
+    if (scheda == SchedaCasa.attivita) _attivitaVisitata = true;
     if (scheda == SchedaCasa.storico) _storico.carica();
   }
 

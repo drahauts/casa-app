@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:casa/core/app_exception.dart';
 import 'package:casa/core/categoria_spesa.dart';
 import 'package:casa/spese/spesa.dart';
@@ -64,6 +66,24 @@ void main() {
     expect(controller.caricamento, isFalse);
     expect(controller.spese, hasLength(2));
   });
+
+  test(
+    'un caricamento che non risponde termina con errore di connessione',
+    () async {
+      repo.attesa = Completer<void>();
+      final controllerConTimeout = SpeseController(
+        repository: repo,
+        homeId: 'h1',
+        timeoutLettura: const Duration(milliseconds: 1),
+      );
+
+      await controllerConTimeout.carica();
+
+      expect(controllerConTimeout.caricamento, isFalse);
+      expect(controllerConTimeout.errore, 'Nessuna connessione');
+      repo.attesa!.complete();
+    },
+  );
 
   test('carica di nuovo dopo un errore: l\'errore sparisce', () async {
     repo.erroreLettura = AppException.nessunaConnessione;

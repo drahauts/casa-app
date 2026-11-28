@@ -75,14 +75,19 @@ class FakeProfileRepository implements ProfileRepository {
   Profile? profilo;
   Object? errore;
   Object? erroreLettura;
+  Completer<void>? attesaLettura;
+  Completer<void>? attesaFoto;
+  Object? erroreFoto;
 
   int saveMineChiamate = 0;
+  int fotoUrlChiamate = 0;
   String? ultimoNome;
   Uint8List? ultimaFoto;
   String? ultimaEstensione;
 
   @override
   Future<Profile?> getMine() async {
+    if (attesaLettura != null) await attesaLettura!.future;
     if (erroreLettura != null) throw erroreLettura!;
     return profilo;
   }
@@ -108,8 +113,12 @@ class FakeProfileRepository implements ProfileRepository {
   }
 
   @override
-  Future<String?> fotoUrl(String fotoPath) async =>
-      'https://foto.test/$fotoPath';
+  Future<String?> fotoUrl(String fotoPath) async {
+    fotoUrlChiamate++;
+    if (attesaFoto != null) await attesaFoto!.future;
+    if (erroreFoto != null) throw erroreFoto!;
+    return 'https://foto.test/$fotoPath';
+  }
 }
 
 class FakeHomeRepository implements HomeRepository {
@@ -389,10 +398,13 @@ class FakeAttivitaRepository implements AttivitaRepository {
   Object? errore;
   Completer<void>? attesa;
   int salvaChiamate = 0;
+  int aperteChiamate = 0;
   int segnaChiamate = 0;
 
   @override
   Future<List<Attivita>> aperte() async {
+    aperteChiamate++;
+    if (attesa != null) await attesa!.future;
     if (errore != null) throw errore!;
     return lista.where((a) => !a.fatta).toList();
   }

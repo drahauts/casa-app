@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../allegati/allegati_repository.dart';
@@ -7,10 +9,15 @@ import 'attivita.dart';
 import 'attivita_repository.dart';
 
 class AttivitaController extends ChangeNotifier {
-  AttivitaController({required this.repository, required this.allegati});
+  AttivitaController({
+    required this.repository,
+    required this.allegati,
+    this.timeoutLettura = const Duration(seconds: 10),
+  });
 
   final AttivitaRepository repository;
   final AllegatiRepository allegati;
+  final Duration timeoutLettura;
   List<Attivita> _aperte = [];
   bool _caricamento = true;
   bool _occupato = false;
@@ -24,7 +31,7 @@ class AttivitaController extends ChangeNotifier {
 
   Future<void> carica() async {
     try {
-      _aperte = _ordina(await repository.aperte());
+      _aperte = _ordina(await repository.aperte().timeout(timeoutLettura));
       _errore = null;
     } catch (e) {
       // Se c'era già una lista la teniamo: meglio dati vecchi che una
@@ -124,8 +131,11 @@ class AttivitaController extends ChangeNotifier {
       return confronto == 0 ? a.creataIl.compareTo(b.creataIl) : confronto;
     });
 
-  String _messaggio(Object e) =>
-      e is AppException ? e.messaggio : AppException.generico.messaggio;
+  String _messaggio(Object e) => e is AppException
+      ? e.messaggio
+      : e is TimeoutException
+      ? AppException.nessunaConnessione.messaggio
+      : AppException.generico.messaggio;
   void _avvisa() {
     if (!_distrutto) notifyListeners();
   }

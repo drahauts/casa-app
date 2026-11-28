@@ -12,9 +12,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
 
-Future<void> aspettaGifPronta(WidgetTester tester) async {
+Future<void> aspettaAnimazionePronta(WidgetTester tester) async {
   await tester.runAsync(() async {
-    await rootBundle.load('assets/casa_house_build_splash.gif');
+    await rootBundle.load('assets/casa_house.png');
   });
   final animazione = find.byWidgetPredicate(
     (widget) =>
@@ -28,7 +28,7 @@ Future<void> aspettaGifPronta(WidgetTester tester) async {
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
   }
-  fail('La GIF non ha mostrato il primo fotogramma entro 2 secondi.');
+  fail('La casa non è comparsa entro 2 secondi.');
 }
 
 Finder semanticaSplash(String etichetta) => find.byWidgetPredicate(
@@ -256,13 +256,13 @@ void main() {
       );
     }
 
-    testWidgets('se l’app è pronta prima della GIF, aspetta la sua fine', (
+    testWidgets('se l’app è pronta, aspetta la fine dell’animazione', (
       tester,
     ) async {
       final dati = await datiBenvenuto();
 
       await tester.pumpWidget(CasaApp.avvio(carica: () async => dati));
-      await aspettaGifPronta(tester);
+      await aspettaAnimazionePronta(tester);
 
       expect(find.text('Benvenuto a Casa'), findsNothing);
       expect(semanticaSplash('Costruzione della casa'), findsOneWidget);
@@ -270,21 +270,24 @@ void main() {
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 500));
       }
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpAndSettle();
 
       expect(find.text('Benvenuto a Casa'), findsOneWidget);
     });
 
-    testWidgets('se la GIF finisce prima, mostra il PNG finché l’app carica', (
+    testWidgets('dopo l’animazione mantiene la casa finché l’app carica', (
       tester,
     ) async {
       final caricamento = Completer<CasaStartupData>();
 
       await tester.pumpWidget(CasaApp.avvio(carica: () => caricamento.future));
-      await aspettaGifPronta(tester);
+      await aspettaAnimazionePronta(tester);
 
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 500));
       }
+      await tester.pump(const Duration(milliseconds: 200));
 
       expect(semanticaSplash('Casa costruita'), findsOneWidget);
       expect(semanticaSplash('Costruzione della casa'), findsNothing);
@@ -297,7 +300,9 @@ void main() {
       expect(find.text('Benvenuto a Casa'), findsOneWidget);
     });
 
-    testWidgets('con animazioni ridotte non aspetta la GIF', (tester) async {
+    testWidgets('con animazioni ridotte non aspetta la sequenza', (
+      tester,
+    ) async {
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(
@@ -317,7 +322,7 @@ void main() {
       final dati = await datiDashboard();
 
       await tester.pumpWidget(CasaApp.avvio(carica: () async => dati));
-      await aspettaGifPronta(tester);
+      await aspettaAnimazionePronta(tester);
 
       expect(find.text('Danila 👋'), findsNothing);
       for (var i = 0; i < 10; i++) {

@@ -5,6 +5,18 @@ import 'immagini.dart';
 
 /// L'icona di ogni categoria (spec §7.2). Colore e icona vanno sempre insieme.
 extension AspettoCategoria on CategoriaSpesa {
+  /// Illustrazione 3D usata nelle card della Home.
+  String get illustrazioneCard => switch (this) {
+    CategoriaSpesa.affitto => Immagini.casa,
+    CategoriaSpesa.condominio => Immagini.condominio,
+    CategoriaSpesa.luce => Immagini.luce,
+    CategoriaSpesa.gas => Immagini.fiamma,
+    CategoriaSpesa.acqua => Immagini.acqua,
+    CategoriaSpesa.internet => Immagini.wifi,
+    CategoriaSpesa.manutenzione => Immagini.manutenzione,
+    CategoriaSpesa.altro => Immagini.altro,
+  };
+
   IconData get icona => switch (this) {
     CategoriaSpesa.affitto => Icons.home_rounded,
     CategoriaSpesa.condominio => Icons.apartment_rounded,

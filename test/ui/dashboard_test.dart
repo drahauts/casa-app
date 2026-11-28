@@ -7,6 +7,21 @@ import 'aiuto.dart';
 void main() {
   setUpAll(preparaFormati);
 
+  RiquadroCategoria creaCard(
+    CategoriaSpesa categoria, {
+    num importo = 25,
+    bool stimata = false,
+    VoidCallback? onTap,
+  }) => RiquadroCategoria(
+    dati: DatiRiquadroCategoria.perCategoria(
+      categoria: categoria,
+      importo: importo,
+      colori: CasaColori.scuro.categorie[categoria]!,
+      stimata: stimata,
+    ),
+    onTap: onTap,
+  );
+
   testWidgets('Saluto mostra il nome e il pulsante Impostazioni', (
     tester,
   ) async {
@@ -63,21 +78,10 @@ void main() {
         spese: 3,
         stimate: 1,
       ),
-      RiquadroCategoria(
-        categoria: CategoriaSpesa.affitto,
-        totale: 700,
-        spese: 1,
-      ),
-      RiquadroCategoria(
-        categoria: CategoriaSpesa.condominio,
-        totale: 40,
-        spese: 1,
-      ),
-      RiquadroCategoria(
-        categoria: CategoriaSpesa.internet,
-        totale: 25,
-        spese: 1,
-      ),
+      creaCard(CategoriaSpesa.affitto, importo: 700),
+      creaCard(CategoriaSpesa.condominio, importo: 40),
+      creaCard(CategoriaSpesa.internet),
+      for (final categoria in CategoriaSpesa.values) creaCard(categoria),
     ];
     for (final elemento in card) {
       await mostraNelKit(
@@ -121,68 +125,81 @@ void main() {
     expect(find.textContaining('spes'), findsNothing);
   });
 
-  testWidgets('RiquadroCategoria scaduto ha il badge Scaduta e si tocca', (
+  testWidgets('RiquadroCategoria mostra importo e immagine senza conteggio', (
     tester,
   ) async {
     var toccato = false;
     await mostraNelKit(
       tester,
       RiquadroCategoria(
-        categoria: CategoriaSpesa.condominio,
-        totale: 120,
-        spese: 2,
-        scaduta: true,
+        dati: DatiRiquadroCategoria.perCategoria(
+          categoria: CategoriaSpesa.altro,
+          importo: 120,
+          colori: CasaColori.scuro.categorie[CategoriaSpesa.altro]!,
+        ),
         onTap: () => toccato = true,
       ),
     );
-    expect(find.text('Scaduta'), findsOneWidget);
-    expect(find.text('Condominio'), findsOneWidget);
+    expect(find.text('Scaduta'), findsNothing);
+    expect(find.text('Altro'), findsOneWidget);
     expect(find.text('120,00 €'), findsOneWidget);
-    expect(find.text('2 spese'), findsOneWidget);
+    expect(find.textContaining('spes'), findsNothing);
     expect(find.byIcon(Icons.apartment_rounded), findsNothing);
     expect(find.byType(Image), findsOneWidget);
     final card = tester.getRect(find.byType(RiquadroCategoria));
     final illustrazione = tester.getRect(find.byType(Image));
     expect(illustrazione.left, greaterThan(card.center.dx));
-    expect(illustrazione.top, greaterThan(card.center.dy));
-    await tester.tap(find.text('Condominio'));
+    expect(illustrazione.center.dy, greaterThan(card.center.dy));
+    await tester.tap(find.text('Altro'));
     expect(toccato, isTrue);
   });
 
-  testWidgets('RiquadroCategoria: il badge Scaduta resta su una riga', (
+  testWidgets('RiquadroCategoria: importo stimato senza conteggio', (
     tester,
   ) async {
     await mostraNelKit(
       tester,
-      const Center(
-        child: SizedBox(
-          width: 200,
-          child: RiquadroCategoria(
-            categoria: CategoriaSpesa.condominio,
-            totale: 120,
-            spese: 1,
-            scaduta: true,
-          ),
-        ),
-      ),
+      creaCard(CategoriaSpesa.luce, importo: 84, stimata: true),
     );
-    final badge = tester.getSize(find.text('Scaduta'));
-    expect(badge.height, lessThan(20), reason: 'il badge è andato a capo');
-  });
-
-  testWidgets('RiquadroCategoria: 1 spesa · stimata', (tester) async {
-    await mostraNelKit(
-      tester,
-      const RiquadroCategoria(
-        categoria: CategoriaSpesa.luce,
-        totale: 84,
-        spese: 1,
-        stimata: true,
-      ),
-    );
-    expect(find.text('1 spesa · stimata'), findsOneWidget);
+    expect(find.textContaining('spes'), findsNothing);
     expect(find.text('~84,00 €'), findsOneWidget);
     expect(find.text('Scaduta'), findsNothing);
+  });
+
+  testWidgets('tutte le categorie usano illustrazioni e ingombro uniformi', (
+    tester,
+  ) async {
+    const illustrazioni = {
+      CategoriaSpesa.affitto: 'assets/casa_house.png',
+      CategoriaSpesa.condominio: 'assets/condominio.png',
+      CategoriaSpesa.luce: 'assets/luce.png',
+      CategoriaSpesa.gas: 'assets/fire.png',
+      CategoriaSpesa.acqua: 'assets/water.png',
+      CategoriaSpesa.internet: 'assets/Wi‑Fi.png',
+      CategoriaSpesa.manutenzione: 'assets/manutenzion.png',
+      CategoriaSpesa.altro: 'assets/altro.png',
+    };
+    final dimensioni = <Size>[];
+
+    for (final categoria in CategoriaSpesa.values) {
+      await mostraNelKit(tester, creaCard(categoria));
+
+      final widgetImmagine = tester.widget<Image>(find.byType(Image));
+      final provider = widgetImmagine.image is ResizeImage
+          ? (widgetImmagine.image as ResizeImage).imageProvider
+          : widgetImmagine.image;
+      expect((provider as AssetImage).assetName, illustrazioni[categoria]);
+      final card = find.byType(RiquadroCategoria);
+      final immagine = tester.getRect(find.byType(Image));
+      final rettangolo = tester.getRect(card);
+      expect(immagine.left, greaterThan(rettangolo.center.dx));
+      expect(immagine.center.dy, greaterThan(rettangolo.center.dy));
+      expect(immagine.right, lessThanOrEqualTo(rettangolo.right - Spazi.m));
+      expect(find.textContaining('spes'), findsNothing);
+      dimensioni.add(tester.getSize(card));
+    }
+
+    expect(dimensioni.toSet(), hasLength(1));
   });
 
   List<Widget> quattro() => [

@@ -1,77 +1,65 @@
 import 'package:casa/avvio/splash_casa.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Finder semantica(String etichetta) => find.byWidgetPredicate(
   (widget) => widget is Semantics && widget.properties.label == etichetta,
 );
 
-Future<void> aspettaPrimoFotogramma(WidgetTester tester) async {
-  await tester.runAsync(() async {
-    await rootBundle.load('assets/casa_house_build_splash.gif');
-  });
-  final animazione = semantica('Costruzione della casa');
-  for (var tentativo = 0; tentativo < 100; tentativo++) {
-    await tester.pump();
-    if (animazione.evaluate().isNotEmpty) return;
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 20)),
-    );
-  }
-  fail('La GIF non ha mostrato il primo fotogramma entro 2 secondi.');
-}
-
 void main() {
-  testWidgets('riproduce una volta la GIF e poi mostra il PNG', (tester) async {
+  testWidgets('usa casa e icone PNG e termina dopo circa cinque secondi', (
+    tester,
+  ) async {
     var completamenti = 0;
 
     await tester.pumpWidget(
       MaterialApp(
         home: SplashCasa(
-          caricamentoInCorso: false,
+          caricamentoInCorso: true,
           onAnimazioneCompletata: () => completamenti++,
         ),
       ),
     );
-    await aspettaPrimoFotogramma(tester);
 
-    expect(semantica('Costruzione della casa'), findsOneWidget);
+    expect(find.byKey(const ValueKey('casa-splash')), findsOneWidget);
+    for (final nome in [
+      'wallet',
+      'water',
+      'fire',
+      'luce',
+      'condominio',
+      'Wi‑Fi',
+      'calenar',
+      'receipe',
+    ]) {
+      expect(find.byKey(ValueKey('icona-avvio-$nome')), findsOneWidget);
+    }
     expect(semantica('Casa costruita'), findsNothing);
 
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 500));
-    }
+    await tester.pump(const Duration(seconds: 4, milliseconds: 900));
+    expect(completamenti, 0);
 
-    expect(semantica('Costruzione della casa'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(completamenti, 1);
     expect(semantica('Casa costruita'), findsOneWidget);
-    expect(completamenti, 1);
-
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 500));
-    }
-    expect(completamenti, 1);
   });
 
-  testWidgets('con animazioni ridotte mostra subito il PNG', (tester) async {
+  testWidgets('con animazioni ridotte completa senza attese', (tester) async {
     var completamenti = 0;
 
     await tester.pumpWidget(
       MaterialApp(
-        home: Builder(
-          builder: (context) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(disableAnimations: true),
-            child: SplashCasa(
-              caricamentoInCorso: false,
-              onAnimazioneCompletata: () => completamenti++,
-            ),
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: SplashCasa(
+            caricamentoInCorso: false,
+            onAnimazioneCompletata: () => completamenti++,
           ),
         ),
       ),
     );
     await tester.pump();
 
-    expect(semantica('Costruzione della casa'), findsNothing);
     expect(semantica('Casa costruita'), findsOneWidget);
     expect(completamenti, 1);
   });
@@ -90,7 +78,6 @@ void main() {
           ),
         ),
       );
-      await aspettaPrimoFotogramma(tester);
 
       final rect = tester.getRect(find.byKey(const ValueKey('casa-splash')));
       expect(rect.left, greaterThanOrEqualTo(0));

@@ -10,6 +10,8 @@ abstract final class Immagini {
   static const portafoglio = 'assets/wallet.png';
   static const casa = 'assets/casa_house.png';
   static const condominio = 'assets/condominio.png';
+  static const manutenzione = 'assets/manutenzion.png';
+  static const altro = 'assets/altro.png';
   static const ricevuta = 'assets/receipe.png';
 }
 

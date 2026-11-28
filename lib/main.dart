@@ -5,6 +5,7 @@ import 'allegati/allegati_repository.dart';
 import 'app.dart';
 import 'attivita/attivita_repository.dart';
 import 'auth/auth_repository.dart';
+import 'avvio/precaricamento_casa.dart';
 import 'config/supabase_config.dart';
 import 'home/home_repository.dart';
 import 'onboarding/onboarding_controller.dart';
@@ -38,7 +39,12 @@ Future<CasaStartupData> _caricaCasa() async {
   final attivita = SupabaseAttivitaRepository(client);
   AllegatiRepository allegatiPerCasa(String homeId) =>
       SupabaseAllegatiRepository(client, homeId: homeId);
-  await controller.avvia();
+  final datiCasaPrecaricati = await PrecaricamentoCasa(
+    onboarding: controller,
+    spese: spese,
+    attivita: attivita,
+    allegati: allegatiPerCasa,
+  ).carica();
 
   return CasaStartupData(
     supabaseConfigured: true,
@@ -46,5 +52,6 @@ Future<CasaStartupData> _caricaCasa() async {
     spese: spese,
     attivita: attivita,
     allegati: allegatiPerCasa,
+    datiCasaPrecaricati: datiCasaPrecaricati,
   );
 }

@@ -72,15 +72,21 @@ class _CatalogoPageState extends State<CatalogoPage> {
       ..showSnackBar(SnackBar(content: Text(testo)));
   }
 
+  ColoriCategoria _coloriCategoria(CategoriaSpesa categoria) {
+    final palette = _luminosita == Brightness.dark
+        ? coloriCategorieScuro
+        : coloriCategorieChiaro;
+    return palette[categoria]!;
+  }
+
   @override
   Widget build(BuildContext context) {
     final tema = _luminosita == Brightness.dark ? temaScuro : temaChiaro;
     return Theme(
       data: tema,
       child: MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: TextScaler.linear(_scala)),
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(_scala)),
         child: Scaffold(
           body: SfondoCasa(
             child: SafeArea(
@@ -153,16 +159,15 @@ class _CatalogoPageState extends State<CatalogoPage> {
 
   List<Widget> _sezione(String titolo, List<Widget> figli) => [
     const SizedBox(height: Spazi.xl),
-    Text(
-      titolo.toUpperCase(),
-      style: Theme.of(context).textTheme.labelSmall,
-    ),
+    Text(titolo.toUpperCase(), style: Theme.of(context).textTheme.labelSmall),
     const Divider(),
     for (final f in figli) ...[f, const SizedBox(height: Spazi.m)],
   ];
 
   List<Widget> _base() => _sezione('Base', [
-    const SuperficieVetro(child: Text('SuperficieVetro: vetro senza sfocatura')),
+    const SuperficieVetro(
+      child: Text('SuperficieVetro: vetro senza sfocatura'),
+    ),
     const Wrap(
       spacing: Spazi.m,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -205,27 +210,34 @@ class _CatalogoPageState extends State<CatalogoPage> {
     GrigliaBento(
       figli: [
         RiquadroCategoria(
-          categoria: CategoriaSpesa.condominio,
-          totale: 120,
-          spese: 1,
-          scaduta: true,
+          dati: DatiRiquadroCategoria.perCategoria(
+            categoria: CategoriaSpesa.condominio,
+            importo: 120,
+            colori: _coloriCategoria(CategoriaSpesa.condominio),
+          ),
           onTap: () => _messaggio('Condominio'),
         ),
-        const RiquadroCategoria(
-          categoria: CategoriaSpesa.affitto,
-          totale: 850,
-          spese: 1,
+        RiquadroCategoria(
+          dati: DatiRiquadroCategoria.perCategoria(
+            categoria: CategoriaSpesa.affitto,
+            importo: 850,
+            colori: _coloriCategoria(CategoriaSpesa.affitto),
+          ),
         ),
-        const RiquadroCategoria(
-          categoria: CategoriaSpesa.luce,
-          totale: 84,
-          spese: 1,
-          stimata: true,
+        RiquadroCategoria(
+          dati: DatiRiquadroCategoria.perCategoria(
+            categoria: CategoriaSpesa.luce,
+            importo: 84,
+            colori: _coloriCategoria(CategoriaSpesa.luce),
+            stimata: true,
+          ),
         ),
-        const RiquadroCategoria(
-          categoria: CategoriaSpesa.internet,
-          totale: 29.9,
-          spese: 1,
+        RiquadroCategoria(
+          dati: DatiRiquadroCategoria.perCategoria(
+            categoria: CategoriaSpesa.internet,
+            importo: 29.9,
+            colori: _coloriCategoria(CategoriaSpesa.internet),
+          ),
         ),
         for (final c in [
           CategoriaSpesa.gas,
@@ -233,7 +245,13 @@ class _CatalogoPageState extends State<CatalogoPage> {
           CategoriaSpesa.manutenzione,
           CategoriaSpesa.altro,
         ])
-          RiquadroCategoria(categoria: c, totale: 45.5, spese: 2),
+          RiquadroCategoria(
+            dati: DatiRiquadroCategoria.perCategoria(
+              categoria: c,
+              importo: 45.5,
+              colori: _coloriCategoria(c),
+            ),
+          ),
       ],
     ),
     IntestazioneSezione(
@@ -312,7 +330,10 @@ class _CatalogoPageState extends State<CatalogoPage> {
     ),
     OutlinedButton(
       onPressed: () async {
-        final data = await scegliData(context, iniziale: DateTime(2026, 11, 25));
+        final data = await scegliData(
+          context,
+          iniziale: DateTime(2026, 11, 25),
+        );
         if (data != null) _messaggio(formattaDataLunga(data));
       },
       child: const Text('Scegli una data'),
@@ -380,9 +401,8 @@ class _CatalogoPageState extends State<CatalogoPage> {
           FilterChip(
             label: Text(f),
             selected: _filtri.contains(f),
-            onSelected: (s) => setState(
-              () => s ? _filtri.add(f) : _filtri.remove(f),
-            ),
+            onSelected: (s) =>
+                setState(() => s ? _filtri.add(f) : _filtri.remove(f)),
           ),
       ],
     ),

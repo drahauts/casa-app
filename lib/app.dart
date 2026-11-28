@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:image_picker/image_picker.dart';
@@ -10,6 +12,7 @@ import 'onboarding/photo_screen.dart';
 import 'onboarding/welcome_screen.dart';
 import 'onboarding/widgets.dart';
 import 'avvio/splash_casa.dart';
+import 'avvio/precaricamento_casa.dart';
 import 'principale/schermata_principale.dart';
 import 'allegati/allegati_repository.dart';
 import 'attivita/attivita_repository.dart';
@@ -23,6 +26,7 @@ class CasaStartupData {
     this.spese,
     this.attivita,
     this.allegati,
+    this.datiCasaPrecaricati,
     this.adesso = DateTime.now,
   });
 
@@ -31,6 +35,7 @@ class CasaStartupData {
   final SpeseRepository? spese;
   final AttivitaRepository? attivita;
   final AllegatiRepository Function(String homeId)? allegati;
+  final DatiCasaPrecaricati? datiCasaPrecaricati;
   final DateTime Function() adesso;
 }
 
@@ -42,6 +47,7 @@ class CasaApp extends StatelessWidget {
     this.spese,
     this.attivita,
     this.allegati,
+    this.datiCasaPrecaricati,
     this.adesso = DateTime.now,
     this.carica,
   });
@@ -52,6 +58,7 @@ class CasaApp extends StatelessWidget {
       spese = null,
       attivita = null,
       allegati = null,
+      datiCasaPrecaricati = null,
       adesso = DateTime.now;
 
   final bool supabaseConfigured;
@@ -68,6 +75,7 @@ class CasaApp extends StatelessWidget {
   /// Gli allegati: si creano quando si conosce la casa (servono i percorsi
   /// `<id della casa>/…` del bucket).
   final AllegatiRepository Function(String homeId)? allegati;
+  final DatiCasaPrecaricati? datiCasaPrecaricati;
 
   /// L'orologio: nei test si usa una data fissa.
   final DateTime Function() adesso;
@@ -93,6 +101,7 @@ class CasaApp extends StatelessWidget {
                 spese: spese,
                 attivita: attivita,
                 allegati: allegati,
+                datiCasaPrecaricati: datiCasaPrecaricati,
                 adesso: adesso,
               ),
             )
@@ -120,6 +129,13 @@ class _CasaContenuto extends StatelessWidget {
 }
 
 Widget _schermata(OnboardingController controller, CasaStartupData dati) {
+  final precaricati = dati.datiCasaPrecaricati;
+  final casaId = controller.casa?.id;
+  final precaricatiDellaCasa =
+      precaricati?.homeId == casaId &&
+          precaricati?.sessione == controller.sessione
+      ? precaricati
+      : null;
   return switch (controller.step) {
     OnboardingStep.caricamento => _Caricamento(controller: controller),
     OnboardingStep.benvenuto => WelcomeScreen(
@@ -139,11 +155,13 @@ Widget _schermata(OnboardingController controller, CasaStartupData dati) {
     // La chiave cambia con la casa: dopo "Esci" e un altro accesso si
     // crea un nuovo controller delle spese, senza quelle della casa di prima.
     OnboardingStep.completato => SchermataPrincipale(
-      key: ValueKey(controller.casa?.id),
+      key: ValueKey('${controller.sessione}:${controller.casa?.id}'),
       onboarding: controller,
       repository: dati.spese!,
       attivita: dati.attivita!,
       allegati: dati.allegati!(controller.casa!.id),
+      spesePrecaricate: precaricatiDellaCasa?.spese,
+      attivitaPrecaricate: precaricatiDellaCasa?.attivita,
       adesso: dati.adesso,
     ),
   };
@@ -161,6 +179,8 @@ class _CasaAvvio extends StatefulWidget {
 class _CasaAvvioState extends State<_CasaAvvio> {
   late Future<CasaStartupData> _caricamento;
   var _animazioneCompletata = false;
+  String? _avatarInPrecaricamento;
+  String? _avatarPrecaricato;
 
   @override
   void initState() {
@@ -169,7 +189,44 @@ class _CasaAvvioState extends State<_CasaAvvio> {
   }
 
   void _riprova() {
+    _avatarInPrecaricamento = null;
+    _avatarPrecaricato = null;
     setState(() => _caricamento = widget.carica());
+  }
+
+  void _avviaPrecaricamentoAvatar(BuildContext context, CasaStartupData dati) {
+    final controller = dati.controller;
+    final percorso = controller?.profilo?.fotoPath;
+    if (controller == null ||
+        percorso == null ||
+        percorso == _avatarInPrecaricamento) {
+      return;
+    }
+    _avatarInPrecaricamento = percorso;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_precaricaAvatar(context, controller, percorso));
+    });
+  }
+
+  Future<void> _precaricaAvatar(
+    BuildContext context,
+    OnboardingController controller,
+    String percorso,
+  ) async {
+    try {
+      final url = await controller.fotoUrl(percorso);
+      if (url == null || !context.mounted) return;
+      await precacheImage(
+        NetworkImage(url),
+        context,
+      ).timeout(const Duration(seconds: 4));
+    } catch (_) {
+      // L'avatar è facoltativo: la Home resta disponibile anche senza rete.
+    } finally {
+      if (mounted && _avatarInPrecaricamento == percorso) {
+        setState(() => _avatarPrecaricato = percorso);
+      }
+    }
   }
 
   void _animazioneFinita() {
@@ -182,7 +239,13 @@ class _CasaAvvioState extends State<_CasaAvvio> {
     return FutureBuilder<CasaStartupData>(
       future: _caricamento,
       builder: (context, snapshot) {
-        if (snapshot.hasData && _animazioneCompletata) {
+        if (snapshot.hasData) {
+          _avviaPrecaricamentoAvatar(context, snapshot.data!);
+        }
+        final percorsoAvatar = snapshot.data?.controller?.profilo?.fotoPath;
+        final avatarPronto =
+            percorsoAvatar == null || percorsoAvatar == _avatarPrecaricato;
+        if (snapshot.hasData && _animazioneCompletata && avatarPronto) {
           return _CasaContenuto(dati: snapshot.data!);
         }
         if (snapshot.hasError && _animazioneCompletata) {
@@ -190,7 +253,8 @@ class _CasaAvvioState extends State<_CasaAvvio> {
         }
         return SplashCasa(
           animazioneGiaCompletata: _animazioneCompletata,
-          caricamentoInCorso: !snapshot.hasData && !snapshot.hasError,
+          caricamentoInCorso:
+              (!snapshot.hasData && !snapshot.hasError) || !avatarPronto,
           onAnimazioneCompletata: _animazioneFinita,
         );
       },

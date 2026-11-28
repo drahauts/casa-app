@@ -66,6 +66,37 @@ void main() {
     expect(c.casa?.codiceInvito, 'ABCD2345');
   });
 
+  test('precarica e riusa l’URL firmato dell’avatar', () async {
+    auth.userId = 'u1';
+    profiles.profilo = const Profile(
+      id: 'u1',
+      nome: 'Danila',
+      fotoPath: 'u1/avatar.jpg',
+    );
+    homes.casa = casaRossi;
+    final c = crea();
+    await c.avvia();
+
+    await c.precaricaFotoProfilo();
+    final url = await c.fotoUrl('u1/avatar.jpg');
+
+    expect(url, 'https://foto.test/u1/avatar.jpg');
+    expect(profiles.fotoUrlChiamate, 1);
+  });
+
+  test('esci invalida la sessione associata ai dati precaricati', () async {
+    auth.userId = 'u1';
+    profiles.profilo = danila;
+    homes.casa = casaRossi;
+    final c = crea();
+    await c.avvia();
+    final sessionePrecedente = c.sessione;
+
+    await c.esci();
+
+    expect(c.sessione, greaterThan(sessionePrecedente));
+  });
+
   test(
     'avvia con errore di rete → errore impostato e occupato false',
     () async {
@@ -75,6 +106,26 @@ void main() {
       await c.avvia();
       expect(c.errore, 'Nessuna connessione');
       expect(c.occupato, isFalse);
+    },
+  );
+
+  test(
+    'una lettura del profilo bloccata termina con errore di connessione',
+    () async {
+      auth.userId = 'u1';
+      profiles.attesaLettura = Completer<void>();
+      final c = OnboardingController(
+        auth: auth,
+        profiles: profiles,
+        homes: homes,
+        timeoutLettura: const Duration(milliseconds: 1),
+      );
+
+      await c.avvia();
+
+      expect(c.errore, 'Nessuna connessione');
+      expect(c.occupato, isFalse);
+      profiles.attesaLettura!.complete();
     },
   );
 

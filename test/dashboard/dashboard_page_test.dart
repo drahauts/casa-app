@@ -111,7 +111,7 @@ void main() {
     expect(find.text('1 stimata'), findsOneWidget);
   });
 
-  testWidgets('riquadri solo per le categorie del mese, con "Scaduta"', (
+  testWidgets('riquadri solo per le categorie del mese senza conteggi', (
     tester,
   ) async {
     await mostra(tester);
@@ -120,7 +120,14 @@ void main() {
         .widgetList<RiquadroCategoria>(find.byType(RiquadroCategoria))
         .map((r) => r.categoria);
     expect(riquadri, [CategoriaSpesa.affitto, CategoriaSpesa.luce]);
-    expect(find.text('Scaduta'), findsOneWidget);
+    expect(find.text('Scaduta'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(RiquadroCategoria),
+        matching: find.textContaining('spes'),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('toccare un riquadro chiama onCategoria', (tester) async {

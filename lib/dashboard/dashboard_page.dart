@@ -153,11 +153,12 @@ class DashboardPage extends StatelessWidget {
           figli: [
             for (final r in riquadri)
               RiquadroCategoria(
-                categoria: r.categoria,
-                totale: r.totale,
-                spese: r.spese,
-                stimata: r.stimata,
-                scaduta: r.scaduta,
+                dati: DatiRiquadroCategoria.perCategoria(
+                  categoria: r.categoria,
+                  importo: r.totale,
+                  colori: CasaColori.of(context).categorie[r.categoria]!,
+                  stimata: r.stimata,
+                ),
                 onTap: () => onCategoria(r.categoria),
               ),
           ],

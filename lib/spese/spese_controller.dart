@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../core/app_exception.dart';
@@ -15,11 +17,13 @@ class SpeseController extends ChangeNotifier {
     required this._repository,
     required this._homeId,
     this._adesso = DateTime.now,
+    this.timeoutLettura = const Duration(seconds: 10),
   });
 
   final SpeseRepository _repository;
   final String _homeId;
   final DateTime Function() _adesso;
+  final Duration timeoutLettura;
 
   List<Spesa> _spese = const [];
   bool _caricamento = true;
@@ -39,8 +43,10 @@ class SpeseController extends ChangeNotifier {
 
   Future<void> carica() async {
     try {
-      _imposta(await _repository.daPagare());
+      _imposta(await _repository.daPagare().timeout(timeoutLettura));
       _errore = null;
+    } on TimeoutException {
+      _errore = AppException.nessunaConnessione.messaggio;
     } on AppException catch (e) {
       _errore = e.messaggio;
     } catch (_) {

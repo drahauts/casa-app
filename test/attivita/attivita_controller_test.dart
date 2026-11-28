@@ -58,6 +58,24 @@ void main() {
     expect(controller.caricamento, isFalse);
   });
 
+  test(
+    'un caricamento che non risponde termina con errore di connessione',
+    () async {
+      final repo = FakeAttivitaRepository([])..attesa = Completer<void>();
+      final controller = AttivitaController(
+        repository: repo,
+        allegati: FakeAllegatiRepository(),
+        timeoutLettura: const Duration(milliseconds: 1),
+      );
+
+      await controller.carica();
+
+      expect(controller.caricamento, isFalse);
+      expect(controller.errore, 'Nessuna connessione');
+      repo.attesa!.complete();
+    },
+  );
+
   test('un aggiornamento fallito non cancella la lista già mostrata', () async {
     final repo = FakeAttivitaRepository([attivitaDiProva('a', 'Rubinetto')]);
     final controller = AttivitaController(

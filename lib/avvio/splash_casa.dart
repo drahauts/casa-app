@@ -1,14 +1,11 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 
 import '../ui/base/sfondo_casa.dart';
 import '../ui/tokens.dart';
 
-/// Schermata introduttiva: riproduce la GIF una volta e poi conserva il PNG.
+/// Schermata di avvio: le funzioni di casa convergono nell'abitazione.
 class SplashCasa extends StatefulWidget {
   const SplashCasa({
     super.key,
@@ -25,112 +22,184 @@ class SplashCasa extends StatefulWidget {
   State<SplashCasa> createState() => _SplashCasaState();
 }
 
-class _SplashCasaState extends State<SplashCasa>
-    with SingleTickerProviderStateMixin {
-  static const _gif = 'assets/casa_house_build_splash.gif';
-  static const _png = 'assets/casa_house.png';
-  static const _larghezzaOriginale = 431.0;
-  static const _altezzaOriginale = 393.0;
+class _SplashIcona {
+  const _SplashIcona({
+    required this.nome,
+    required this.asset,
+    required this.lato,
+    required this.angolo,
+    required this.arco,
+  });
 
-  final List<ui.Image> _fotogrammi = [];
-  final List<Duration> _durateFotogrammi = [];
-  late final Ticker _ticker = createTicker(_avanzaFotogrammi);
-  var _indiceFotogramma = -1;
-  var _ultimoTick = Duration.zero;
-  var _tempoFotogramma = Duration.zero;
-  var _avviata = false;
-  var _riduciMovimento = false;
+  final String nome;
+  final String asset;
+  final double lato;
+  final double angolo;
+  final double arco;
+}
+
+class _SplashCasaState extends State<SplashCasa> with TickerProviderStateMixin {
+  static const _casa = 'assets/casa_house.png';
+  static const _rapportoCasa = 431 / 393;
+  static const _cacheWidthCasa = 1050;
+  static const _cacheWidthIcona = 180;
+  static final _scalaIcona = Tween<double>(begin: 1, end: 0.12);
+  static const _icone = [
+    _SplashIcona(
+      nome: 'wallet',
+      asset: 'assets/wallet.png',
+      lato: 54,
+      angolo: -0.28,
+      arco: -42,
+    ),
+    _SplashIcona(
+      nome: 'water',
+      asset: 'assets/water.png',
+      lato: 48,
+      angolo: 0.22,
+      arco: 38,
+    ),
+    _SplashIcona(
+      nome: 'fire',
+      asset: 'assets/fire.png',
+      lato: 48,
+      angolo: -0.18,
+      arco: 46,
+    ),
+    _SplashIcona(
+      nome: 'luce',
+      asset: 'assets/luce.png',
+      lato: 48,
+      angolo: 0.3,
+      arco: -36,
+    ),
+    _SplashIcona(
+      nome: 'condominio',
+      asset: 'assets/condominio.png',
+      lato: 52,
+      angolo: -0.24,
+      arco: 42,
+    ),
+    _SplashIcona(
+      nome: 'Wi‑Fi',
+      asset: 'assets/Wi‑Fi.png',
+      lato: 48,
+      angolo: 0.2,
+      arco: -44,
+    ),
+    _SplashIcona(
+      nome: 'calenar',
+      asset: 'assets/calenar.png',
+      lato: 46,
+      angolo: -0.3,
+      arco: 34,
+    ),
+    _SplashIcona(
+      nome: 'receipe',
+      asset: 'assets/receipe.png',
+      lato: 48,
+      angolo: 0.25,
+      arco: -38,
+    ),
+  ];
+
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 5),
+  );
+  late final AnimationController _ambienteController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2200),
+  );
+  late final CurvedAnimation _ingressoCasa = CurvedAnimation(
+    parent: _controller,
+    curve: const Interval(0, 0.24, curve: Curves.easeOutBack),
+  );
+  var _precaricata = false;
   var _completata = false;
+  var _riduciMovimento = false;
   var _notificata = false;
 
   @override
   void initState() {
     super.initState();
     _completata = widget.animazioneGiaCompletata;
-    _avviata = _completata;
+    _controller.addStatusListener(_statoAnimazione);
+    if (_completata) _controller.value = 1;
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_completata) {
-      _notificaCompletamentoDopoIlFrame();
-      return;
-    }
     final riduci = MediaQuery.disableAnimationsOf(context);
-    if (riduci == _riduciMovimento && _avviata) return;
-    _riduciMovimento = riduci;
+    if (riduci != _riduciMovimento) {
+      _riduciMovimento = riduci;
+      if (riduci) {
+        _controller.value = 1;
+        _finisciAnimazione();
+      }
+    }
+    if (!_precaricata) {
+      _precaricata = true;
+      _precaricaAsset();
+    }
+    if (!_riduciMovimento && !_completata && !_controller.isAnimating) {
+      _controller.forward();
+    }
+    if (_completata) _notificaCompletamento();
+  }
 
-    if (riduci) {
-      _avviata = true;
-      _completata = true;
-      if (_ticker.isActive) _ticker.stop();
-      _indiceFotogramma = -1;
-      _notificaCompletamentoDopoIlFrame();
-    } else if (!_avviata) {
-      _avviata = true;
-      _riproduciUnaVolta();
+  @override
+  void didUpdateWidget(covariant SplashCasa oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_completata) return;
+    if (widget.caricamentoInCorso && !_riduciMovimento) {
+      if (!_ambienteController.isAnimating) {
+        _ambienteController.repeat(reverse: true);
+      }
+    } else if (_ambienteController.isAnimating) {
+      _ambienteController.stop();
     }
   }
 
-  Future<void> _riproduciUnaVolta() async {
-    ui.Codec? codec;
+  Future<void> _precaricaAsset() async {
     try {
-      final dati = await rootBundle.load(_gif);
-      if (!mounted || _riduciMovimento) return;
-      codec = await ui.instantiateImageCodec(
-        dati.buffer.asUint8List(dati.offsetInBytes, dati.lengthInBytes),
-      );
-
-      for (var i = 0; i < codec.frameCount; i++) {
-        if (!mounted || _riduciMovimento) return;
-        final frame = await codec.getNextFrame();
-        if (!mounted || _riduciMovimento) {
-          frame.image.dispose();
-          return;
-        }
-
-        _fotogrammi.add(frame.image);
-        _durateFotogrammi.add(frame.duration);
-      }
-
-      if (mounted && !_riduciMovimento && _fotogrammi.isNotEmpty) {
-        setState(() => _indiceFotogramma = 0);
-        _ticker.start();
-      }
+      await Future.wait([
+        precacheImage(
+          ResizeImage(const AssetImage(_casa), width: _cacheWidthCasa),
+          context,
+        ),
+        for (final icona in _icone)
+          precacheImage(
+            ResizeImage(AssetImage(icona.asset), width: _cacheWidthIcona),
+            context,
+          ),
+      ]);
     } catch (_) {
-      if (mounted) _completaAnimazione();
-    } finally {
-      codec?.dispose();
+      // Image.asset mostra comunque il suo stato d'errore senza bloccare l'avvio.
+    }
+    if (!mounted) return;
+    if (_riduciMovimento) {
+      _controller.value = 1;
+      _finisciAnimazione();
     }
   }
 
-  void _avanzaFotogrammi(Duration tempoTotale) {
-    if (!mounted || _durateFotogrammi.isEmpty) return;
-    _tempoFotogramma += tempoTotale - _ultimoTick;
-    _ultimoTick = tempoTotale;
+  void _statoAnimazione(AnimationStatus stato) {
+    if (stato == AnimationStatus.completed) _finisciAnimazione();
+  }
 
-    while (_tempoFotogramma >= _durateFotogrammi[_indiceFotogramma]) {
-      _tempoFotogramma -= _durateFotogrammi[_indiceFotogramma];
-      if (_indiceFotogramma == _fotogrammi.length - 1) {
-        _completaAnimazione();
-        return;
+  void _finisciAnimazione() {
+    if (!_completata) {
+      setState(() => _completata = true);
+      if (widget.caricamentoInCorso && !_riduciMovimento) {
+        _ambienteController.repeat(reverse: true);
       }
-      setState(() => _indiceFotogramma++);
     }
+    _notificaCompletamento();
   }
 
-  void _completaAnimazione() {
-    if (_completata) return;
-    _ticker.stop();
-    setState(() {
-      _completata = true;
-      _indiceFotogramma = -1;
-    });
-    _notificaCompletamentoDopoIlFrame();
-  }
-
-  void _notificaCompletamentoDopoIlFrame() {
+  void _notificaCompletamento() {
     if (_notificata) return;
     _notificata = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -140,10 +209,9 @@ class _SplashCasaState extends State<SplashCasa>
 
   @override
   void dispose() {
-    _ticker.dispose();
-    for (final fotogramma in _fotogrammi) {
-      fotogramma.dispose();
-    }
+    _ingressoCasa.dispose();
+    _controller.dispose();
+    _ambienteController.dispose();
     super.dispose();
   }
 
@@ -155,38 +223,21 @@ class _SplashCasaState extends State<SplashCasa>
         child: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final larghezza = math.min(430.0, constraints.maxWidth * 0.84);
-              final altezza = math.min(393.0, constraints.maxHeight * 0.58);
-              final larghezzaImmagine = math.min(
-                larghezza,
-                altezza * _larghezzaOriginale / _altezzaOriginale,
-              );
-              final altezzaImmagine =
-                  larghezzaImmagine * _altezzaOriginale / _larghezzaOriginale;
+              final larghezza = math
+                  .min(430.0, constraints.maxWidth * 0.86)
+                  .toDouble();
+              final altezza = math
+                  .min(393.0, constraints.maxHeight * 0.56)
+                  .toDouble();
+              final larghezzaCasa = math
+                  .min(larghezza, altezza * _rapportoCasa)
+                  .toDouble();
+              final altezzaCasa = larghezzaCasa / _rapportoCasa;
 
-              return Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      key: const ValueKey('casa-splash'),
-                      width: larghezzaImmagine,
-                      height: altezzaImmagine,
-                      child: _immagine,
-                    ),
-                    if (widget.caricamentoInCorso) ...[
-                      const SizedBox(height: Spazi.xl),
-                      Semantics(
-                        label: 'Caricamento dell’app in corso',
-                        liveRegion: true,
-                        child: const SizedBox.square(
-                          dimension: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2.5),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+              return AnimatedBuilder(
+                animation: Listenable.merge([_controller, _ambienteController]),
+                builder: (context, _) =>
+                    _contenuto(constraints.biggest, larghezzaCasa, altezzaCasa),
               );
             },
           ),
@@ -195,23 +246,123 @@ class _SplashCasaState extends State<SplashCasa>
     );
   }
 
-  Widget get _immagine {
-    if (_completata ||
-        _indiceFotogramma < 0 ||
-        _indiceFotogramma >= _fotogrammi.length) {
-      return Semantics(
-        label: 'Casa costruita',
-        image: true,
-        child: Image.asset(_png, fit: BoxFit.contain),
-      );
-    }
+  Widget _contenuto(Size schermo, double larghezzaCasa, double altezzaCasa) {
+    final centroCasa = Offset(schermo.width / 2, schermo.height / 2);
+    final sinistraCasa = centroCasa.dx - larghezzaCasa / 2;
+    final sopraCasa = centroCasa.dy - altezzaCasa / 2;
+    final porta = Offset(
+      sinistraCasa + larghezzaCasa * 0.52,
+      sopraCasa + altezzaCasa * 0.78,
+    );
+    final ingressoCasa = _ingressoCasa.value;
+    final opacitaCasa = ingressoCasa.clamp(0.0, 1.0).toDouble();
+    final pulsazione = _completata ? _ambienteController.value : 0.0;
 
-    return Semantics(
-      label: 'Costruzione della casa',
-      image: true,
-      child: RawImage(
-        image: _fotogrammi[_indiceFotogramma],
-        fit: BoxFit.contain,
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: sinistraCasa,
+          top: sopraCasa,
+          width: larghezzaCasa,
+          height: altezzaCasa,
+          child: Transform.scale(
+            scale: 0.86 + ingressoCasa * 0.14 + pulsazione * 0.012,
+            child: Opacity(
+              opacity: _completata ? 1 : opacitaCasa,
+              child: Semantics(
+                label: _completata
+                    ? 'Casa costruita'
+                    : 'Costruzione della casa',
+                image: true,
+                child: Image.asset(
+                  _casa,
+                  key: const ValueKey('casa-splash'),
+                  cacheWidth: _cacheWidthCasa,
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (!_completata)
+          for (var i = 0; i < _icone.length; i++)
+            _iconaInVolo(i, schermo, porta),
+        if (widget.caricamentoInCorso) ...[
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: math
+                .max(Spazi.xl, (schermo.height - altezzaCasa) / 2 - 42)
+                .toDouble(),
+            child: Center(
+              child: Semantics(
+                label: 'Caricamento dell’app in corso',
+                liveRegion: true,
+                child: const SizedBox.square(
+                  dimension: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _iconaInVolo(int indice, Size schermo, Offset porta) {
+    final icona = _icone[indice];
+    final inizio = 0.22 + indice * 0.085;
+    final fine = math.min(0.99, inizio + 0.31).toDouble();
+    final progresso = Interval(
+      inizio,
+      fine,
+      curve: Curves.easeInCubic,
+    ).transform(_controller.value);
+    final margine = icona.lato + 18;
+    final partenze = <Offset>[
+      Offset(-margine, schermo.height * 0.18),
+      Offset(schermo.width + margine, schermo.height * 0.22),
+      Offset(-margine, schermo.height * 0.56),
+      Offset(schermo.width + margine, schermo.height * 0.48),
+      Offset(-margine, schermo.height * 0.82),
+      Offset(schermo.width + margine, schermo.height * 0.8),
+      Offset(schermo.width * 0.22, -margine),
+      Offset(schermo.width * 0.82, -margine),
+    ];
+    final partenza = partenze[indice];
+    final x = partenza.dx + (porta.dx - partenza.dx) * progresso;
+    final yBase = partenza.dy + (porta.dy - partenza.dy) * progresso;
+    final y = yBase + math.sin(progresso * math.pi) * icona.arco;
+    final opacita = _controller.value < inizio
+        ? 0.0
+        : (1 - Curves.easeIn.transform(progresso)).clamp(0.0, 1.0).toDouble();
+    final scala = _scalaIcona.transform(progresso);
+    final rotazione = icona.angolo * (1 - progresso);
+
+    // L'icona resta fuori dal bordo finché non inizia il suo turno.
+    final left = _controller.value < inizio ? partenza.dx : x;
+    final top = _controller.value < inizio ? partenza.dy : y;
+    return Positioned(
+      left: left - icona.lato / 2,
+      top: top - icona.lato / 2,
+      width: icona.lato,
+      height: icona.lato,
+      child: Opacity(
+        opacity: opacita,
+        child: Transform.rotate(
+          angle: rotazione,
+          child: Transform.scale(
+            scale: scala,
+            child: Image.asset(
+              icona.asset,
+              key: ValueKey('icona-avvio-${icona.nome}'),
+              cacheWidth: _cacheWidthIcona,
+              fit: BoxFit.contain,
+            ),
+          ),
+        ),
       ),
     );
   }
