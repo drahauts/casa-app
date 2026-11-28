@@ -116,7 +116,7 @@ Dashboard ("Da fare"), scheda Attività, scheda Storico e la scelta "Attività" 
   | timestamp migrazione e versione | ultima migrazione `20261128120000_expenses.sql`; versione `0.3.0+3` |
 
 - [x] **Passo 3: correggere il piano.** Nomi allineati a `ModificaSpesaPage`, `SchermataPrincipale` e allo schema reale. `formattaMeseAnno` e il suo test sono già presenti, quindi il Task 10 non li ricrea. La migrazione Fase 4 parte da `20261128130000` (dopo `20261128120000_expenses.sql`). Gli insert nei test SQL devono fornire `home_id`, `titolo`, `importo`, `categoria`, `scadenza`; il resto ha default o è nullable.
-- [ ] **Passo 4: commit** `docs: piano della Fase 4 allineato al codice della Fase 3` e push.
+- [x] **Passo 4: commit** `docs: piano della Fase 4 allineato al codice della Fase 3` e push (commit `a90941c`).
 
 ---
 
@@ -231,16 +231,16 @@ Dashboard ("Da fare"), scheda Attività, scheda Storico e la scelta "Attività" 
 - `AppException.fileTroppoGrande` e `AppException.formatoNonSupportato`.
 - `traduciErrori`: `StorageException` con `statusCode` `'413'` → `fileTroppoGrande`, `'415'` → `formatoNonSupportato`, altrimenti `generico` come prima.
 
-- [ ] **Passo 1: test.**
+- [x] **Passo 1: test.**
   - `Attivita.fromJson({..., 'scadenza': '2026-12-01', 'fatta_il': null})` → `scadenza == DateTime(2026, 12, 1)`, `fatta == false`; con `fatta_il` → `fatta == true`.
   - `FileScelto.daFile(nome: 'Fattura.PDF', ...)` → `application/pdf`; `'foto.jpeg'` → estensione `jpg`; `'foto.heic'` → `formatoNonSupportato`; 10 MB + 1 byte → `fileTroppoGrande`; un nome di 200 caratteri → 120 e finisce con `.pdf`.
   - `Allegato.fromJson` con `application/pdf` → `pdf == true`.
   - Validatori: un caso per ogni testo; `'  Rubinetto  '` è valido.
   - `traduciErrori` con `StorageException('…', statusCode: '413')` → "Il file è troppo grande (massimo 10 MB)".
-- [ ] **Passo 2:** `flutter test test/attivita test/allegati test/core` → FAIL.
-- [ ] **Passo 3:** implementare.
-- [ ] **Passo 4:** `flutter test` e `flutter analyze` → verdi.
-- [ ] **Passo 5: commit** `feat: modelli di attività e allegati, validatori ed errori` e push.
+- [x] **Passo 2:** `flutter test test/attivita test/allegati test/core` → FAIL sui tipi e i messaggi mancanti.
+- [x] **Passo 3:** implementare.
+- [x] **Passo 4:** `flutter test test/attivita test/allegati test/core` e `flutter analyze` → verdi.
+- [x] **Passo 5: commit** `feat: modelli di attività e allegati, validatori ed errori` e push (commit `13f3c35`).
 
 ---
 
@@ -574,3 +574,15 @@ Dashboard ("Da fare"), scheda Attività, scheda Storico e la scelta "Attività" 
 *(Lo compila il Task 0: ogni nome o interfaccia cambiati rispetto alle ipotesi, e i passi tolti perché già fatti dalla Fase 3.)*
 
 - **Task 0:** il progetto ha `ModificaSpesaPage` (con `SpeseController`) e non `SpesaFormPage`; `formattaMeseAnno` e il relativo test esistono già; `expenses` non ha ancora una chiave composta `(id, home_id)`, quindi la Fase 4 deve aggiungere il vincolo prima delle chiavi esterne composte. Le date `date` sono serializzate come `yyyy-MM-dd` dall'helper `_data`.
+
+## Registro dell'esecuzione
+
+*(Codex ha fatto il Task 0, il Task 3 e le bozze dei Task 1, 2, 4–8; il resto e il completamento delle bozze sono di Claude.)*
+
+- **Task 1–2:** le migrazioni di Codex aggiungono permessi **per colonna** (come la Fase 3 per `expenses`): `fatta_da` non si scrive dall'app, `home_id` non cambia. Test SQL scritti e verdi; le chiavi esterne composte hanno indici composti (anche `expenses (attivita_id, home_id)`, sistemato nella migrazione degli allegati).
+- **Task 4–5:** fake spostati in `test/fakes.dart`; le miniature che non arrivano non bloccano il salvataggio; un aggiornamento fallito non svuota più la lista delle attività.
+- **Task 6:** `SceglitoreFileReale` usa `FilePicker.pickFile` + `readAsBytes()` (file_picker 13 non ha più `withData`); errori della fotocamera (PlatformException) gestiti.
+- **Task 7:** pagina riscritta: in più `spese` e `apriSpesa` (Task 9) e `apriUrl` per i test.
+- **Task 8:** `AttivitaPage({controller, onApri, onAggiungi})` al posto di `onApri(Attivita?)`; la Dashboard ascolta spese **e** attività; `CasaApp` riceve `attivita` e `allegati: (homeId) => …` (il repository degli allegati nasce quando si conosce la casa).
+- **Task 9:** `ModificaSpesaPage` ha `attivitaIniziale`, `attivita`, `allegati`, `sceglitore`, `apriAttivita`; `BozzaSpesa.toJson` scrive sempre `attivita_id` (null toglie il collegamento). Le due pagine si aprono a vicenda tramite callback di `SchermataPrincipale`.
+- **Task 10:** in più la correzione del `chipTheme` (avviso della Fase 3): l'etichetta dei `FilterChip` era un `WidgetStateTextStyle` letto come stile senza colore.
