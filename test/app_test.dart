@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:casa/app.dart';
 import 'package:casa/core/app_exception.dart';
 import 'package:casa/home/home.dart';
@@ -5,9 +7,22 @@ import 'package:casa/impostazioni/impostazioni_page.dart';
 import 'package:casa/onboarding/onboarding_controller.dart';
 import 'package:casa/profile/profile.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
+
+Future<void> aspettaGifPronta(WidgetTester tester) async {
+  await tester.runAsync(() async {
+    await rootBundle.load('assets/casa_house_build_splash.gif');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  });
+  await tester.pump();
+}
+
+Finder semanticaSplash(String etichetta) => find.byWidgetPredicate(
+  (widget) => widget is Semantics && widget.properties.label == etichetta,
+);
 
 void main() {
   testWidgets('CasaApp mostra il titolo Casa', (tester) async {
@@ -185,6 +200,121 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Il tuo nome'), findsOneWidget);
+    });
+  });
+
+  group('avvio animato', () {
+    Future<CasaStartupData> datiBenvenuto() async {
+      final controller = OnboardingController(
+        auth: FakeAuthRepository(),
+        profiles: FakeProfileRepository(),
+        homes: FakeHomeRepository(),
+      );
+      await controller.avvia();
+      return CasaStartupData(
+        supabaseConfigured: true,
+        controller: controller,
+        spese: FakeSpeseRepository(),
+        attivita: FakeAttivitaRepository([]),
+        allegati: (_) => FakeAllegatiRepository(),
+      );
+    }
+
+    Future<CasaStartupData> datiDashboard() async {
+      final auth = FakeAuthRepository()..userId = 'u1';
+      final profiles = FakeProfileRepository()
+        ..profilo = const Profile(id: 'u1', nome: 'Danila');
+      final homes = FakeHomeRepository()
+        ..casa = const Home(
+          id: 'h1',
+          nome: 'Casa Rossi',
+          codiceInvito: 'ABCD2345',
+        );
+      final controller = OnboardingController(
+        auth: auth,
+        profiles: profiles,
+        homes: homes,
+      );
+      await controller.avvia();
+      return CasaStartupData(
+        supabaseConfigured: true,
+        controller: controller,
+        spese: FakeSpeseRepository(),
+        attivita: FakeAttivitaRepository([]),
+        allegati: (_) => FakeAllegatiRepository(),
+      );
+    }
+
+    testWidgets('se l’app è pronta prima della GIF, aspetta la sua fine', (
+      tester,
+    ) async {
+      final dati = await datiBenvenuto();
+
+      await tester.pumpWidget(CasaApp.avvio(carica: () async => dati));
+      await aspettaGifPronta(tester);
+
+      expect(find.text('Benvenuto a Casa'), findsNothing);
+      expect(semanticaSplash('Costruzione della casa'), findsOneWidget);
+
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+
+      expect(find.text('Benvenuto a Casa'), findsOneWidget);
+    });
+
+    testWidgets('se la GIF finisce prima, mostra il PNG finché l’app carica', (
+      tester,
+    ) async {
+      final caricamento = Completer<CasaStartupData>();
+
+      await tester.pumpWidget(CasaApp.avvio(carica: () => caricamento.future));
+      await aspettaGifPronta(tester);
+
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+
+      expect(semanticaSplash('Casa costruita'), findsOneWidget);
+      expect(semanticaSplash('Costruzione della casa'), findsNothing);
+      expect(find.text('Benvenuto a Casa'), findsNothing);
+
+      caricamento.complete(await datiBenvenuto());
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Benvenuto a Casa'), findsOneWidget);
+    });
+
+    testWidgets('con animazioni ridotte non aspetta la GIF', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final dati = await datiBenvenuto();
+
+      await tester.pumpWidget(CasaApp.avvio(carica: () async => dati));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Benvenuto a Casa'), findsOneWidget);
+    });
+
+    testWidgets('dopo la splash riapre la dashboard della casa salvata', (
+      tester,
+    ) async {
+      final dati = await datiDashboard();
+
+      await tester.pumpWidget(CasaApp.avvio(carica: () async => dati));
+      await aspettaGifPronta(tester);
+
+      expect(find.text('Danila 👋'), findsNothing);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      await tester.pumpAndSettle();
+
+      expect(find.text('Danila 👋'), findsOneWidget);
     });
   });
 }

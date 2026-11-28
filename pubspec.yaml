@@ -69,6 +69,9 @@ flutter:
     - assets/calenar.png
     - assets/wallet.png
     - assets/receipe.png
+    - assets/casa_house_build_splash.gif
+    - assets/casa_house.png
+    - assets/condominio.png
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

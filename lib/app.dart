@@ -9,11 +9,30 @@ import 'onboarding/onboarding_controller.dart';
 import 'onboarding/photo_screen.dart';
 import 'onboarding/welcome_screen.dart';
 import 'onboarding/widgets.dart';
+import 'avvio/splash_casa.dart';
 import 'principale/schermata_principale.dart';
 import 'allegati/allegati_repository.dart';
 import 'attivita/attivita_repository.dart';
 import 'spese/spese_repository.dart';
 import 'ui/kit.dart';
+
+class CasaStartupData {
+  const CasaStartupData({
+    required this.supabaseConfigured,
+    this.controller,
+    this.spese,
+    this.attivita,
+    this.allegati,
+    this.adesso = DateTime.now,
+  });
+
+  final bool supabaseConfigured;
+  final OnboardingController? controller;
+  final SpeseRepository? spese;
+  final AttivitaRepository? attivita;
+  final AllegatiRepository Function(String homeId)? allegati;
+  final DateTime Function() adesso;
+}
 
 class CasaApp extends StatelessWidget {
   const CasaApp({
@@ -24,7 +43,16 @@ class CasaApp extends StatelessWidget {
     this.attivita,
     this.allegati,
     this.adesso = DateTime.now,
+    this.carica,
   });
+
+  const CasaApp.avvio({super.key, required this.carica})
+    : supabaseConfigured = false,
+      controller = null,
+      spese = null,
+      attivita = null,
+      allegati = null,
+      adesso = DateTime.now;
 
   final bool supabaseConfigured;
 
@@ -43,6 +71,7 @@ class CasaApp extends StatelessWidget {
 
   /// L'orologio: nei test si usa una data fissa.
   final DateTime Function() adesso;
+  final Future<CasaStartupData> Function()? carica;
 
   @override
   Widget build(BuildContext context) {
@@ -56,44 +85,147 @@ class CasaApp extends StatelessWidget {
       supportedLocales: const [Locale('it', 'IT')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder: (context, child) => CorniceCasa(child: child!),
-      home: !supabaseConfigured || controller == null
-          ? _StatoConfigurazione(supabaseConfigured: supabaseConfigured)
-          : ListenableBuilder(
-              listenable: controller,
-              builder: (context, _) => _schermata(controller),
-            ),
+      home: carica == null
+          ? _CasaContenuto(
+              dati: CasaStartupData(
+                supabaseConfigured: supabaseConfigured,
+                controller: controller,
+                spese: spese,
+                attivita: attivita,
+                allegati: allegati,
+                adesso: adesso,
+              ),
+            )
+          : _CasaAvvio(carica: carica!),
     );
   }
+}
 
-  /// La schermata del passo corrente.
-  Widget _schermata(OnboardingController controller) {
-    return switch (controller.step) {
-      OnboardingStep.caricamento => _Caricamento(controller: controller),
-      OnboardingStep.benvenuto => WelcomeScreen(
-        onInizia: controller.vaiAdAccount,
+class _CasaContenuto extends StatelessWidget {
+  const _CasaContenuto({required this.dati});
+
+  final CasaStartupData dati;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = dati.controller;
+    if (!dati.supabaseConfigured || controller == null) {
+      return _StatoConfigurazione(supabaseConfigured: dati.supabaseConfigured);
+    }
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => _schermata(controller, dati),
+    );
+  }
+}
+
+Widget _schermata(OnboardingController controller, CasaStartupData dati) {
+  return switch (controller.step) {
+    OnboardingStep.caricamento => _Caricamento(controller: controller),
+    OnboardingStep.benvenuto => WelcomeScreen(
+      onInizia: controller.vaiAdAccount,
+    ),
+    OnboardingStep.account => AccountScreen(controller: controller),
+    OnboardingStep.nome => NameScreen(controller: controller),
+    OnboardingStep.foto => PhotoScreen(
+      controller: controller,
+      scegliFoto: () => ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        imageQuality: 80,
       ),
-      OnboardingStep.account => AccountScreen(controller: controller),
-      OnboardingStep.nome => NameScreen(controller: controller),
-      OnboardingStep.foto => PhotoScreen(
-        controller: controller,
-        scegliFoto: () => ImagePicker().pickImage(
-          source: ImageSource.gallery,
-          maxWidth: 512,
-          imageQuality: 80,
+    ),
+    OnboardingStep.casa => HomeChoiceScreen(controller: controller),
+    // La chiave cambia con la casa: dopo "Esci" e un altro accesso si
+    // crea un nuovo controller delle spese, senza quelle della casa di prima.
+    OnboardingStep.completato => SchermataPrincipale(
+      key: ValueKey(controller.casa?.id),
+      onboarding: controller,
+      repository: dati.spese!,
+      attivita: dati.attivita!,
+      allegati: dati.allegati!(controller.casa!.id),
+      adesso: dati.adesso,
+    ),
+  };
+}
+
+class _CasaAvvio extends StatefulWidget {
+  const _CasaAvvio({required this.carica});
+
+  final Future<CasaStartupData> Function() carica;
+
+  @override
+  State<_CasaAvvio> createState() => _CasaAvvioState();
+}
+
+class _CasaAvvioState extends State<_CasaAvvio> {
+  late Future<CasaStartupData> _caricamento;
+  var _animazioneCompletata = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _caricamento = widget.carica();
+  }
+
+  void _riprova() {
+    setState(() => _caricamento = widget.carica());
+  }
+
+  void _animazioneFinita() {
+    if (!mounted || _animazioneCompletata) return;
+    setState(() => _animazioneCompletata = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<CasaStartupData>(
+      future: _caricamento,
+      builder: (context, snapshot) {
+        if (snapshot.hasData && _animazioneCompletata) {
+          return _CasaContenuto(dati: snapshot.data!);
+        }
+        if (snapshot.hasError && _animazioneCompletata) {
+          return _ErroreAvvio(onRiprova: _riprova);
+        }
+        return SplashCasa(
+          animazioneGiaCompletata: _animazioneCompletata,
+          caricamentoInCorso: !snapshot.hasData && !snapshot.hasError,
+          onAnimazioneCompletata: _animazioneFinita,
+        );
+      },
+    );
+  }
+}
+
+class _ErroreAvvio extends StatelessWidget {
+  const _ErroreAvvio({required this.onRiprova});
+
+  final VoidCallback onRiprova;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SfondoCasa(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(Spazi.xl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Non è stato possibile avviare Casa.'),
+                const SizedBox(height: Spazi.l),
+                FilledButton(
+                  onPressed: onRiprova,
+                  child: const Text('Riprova'),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-      OnboardingStep.casa => HomeChoiceScreen(controller: controller),
-      // La chiave cambia con la casa: dopo "Esci" e un altro accesso si
-      // crea un nuovo controller delle spese, senza quelle della casa di prima.
-      OnboardingStep.completato => SchermataPrincipale(
-        key: ValueKey(controller.casa?.id),
-        onboarding: controller,
-        repository: spese!,
-        attivita: attivita!,
-        allegati: allegati!(controller.casa!.id),
-        adesso: adesso,
-      ),
-    };
+    );
   }
 }
 

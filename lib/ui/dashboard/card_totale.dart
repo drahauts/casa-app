@@ -38,59 +38,91 @@ class CardTotale extends StatelessWidget {
     return SuperficieVetro(
       raggio: Raggi.extra,
       padding: const EdgeInsets.all(Spazi.l + Spazi.xs),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Da pagare a ${formattaMese(mese)}',
-                  style: testi.bodySmall,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final larghezzaPortafoglio = constraints.maxWidth * .43;
+          final scalaTesto = MediaQuery.textScalerOf(context).scale(1);
+          final altezza = (constraints.maxWidth * .28 + (scalaTesto - 1) * 270)
+              .clamp(132.0, 260.0)
+              .toDouble();
+          return SizedBox(
+            height: altezza,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  right: larghezzaPortafoglio + Spazi.s,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Da pagare a ${formattaMese(mese)}',
+                          style: testi.bodySmall,
+                        ),
+                      ),
+                      const SizedBox(height: Spazi.xs),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: TestoSfumato(
+                          formattaImporto(
+                            vuota ? 0 : totale,
+                            stimato: !vuota && stimato,
+                          ),
+                          stile: testi.displaySmall!,
+                          sfumatura: c.sfumaturaTotale,
+                        ),
+                      ),
+                      const SizedBox(height: Spazi.m),
+                      Wrap(
+                        spacing: Spazi.s,
+                        runSpacing: Spazi.s,
+                        children: vuota
+                            ? const [
+                                ChipCasa(
+                                  'Tutto pagato 🎉',
+                                  variante: VarianteChip.successo,
+                                ),
+                              ]
+                            : [
+                                if (scadute > 0)
+                                  ChipCasa(
+                                    plurale(scadute, 'scaduta', 'scadute'),
+                                    variante: VarianteChip.errore,
+                                  ),
+                                ChipCasa(plurale(spese, 'spesa', 'spese')),
+                                if (stimate > 0)
+                                  ChipCasa(
+                                    plurale(stimate, 'stimata', 'stimate'),
+                                    variante: VarianteChip.stimata,
+                                  ),
+                              ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: Spazi.s),
-              const ImmagineIcona(Immagini.portafoglio, dimensione: 36),
-            ],
-          ),
-          const SizedBox(height: Spazi.xs),
-          // Con il testo ingrandito l'importo si rimpicciolisce invece di
-          // andare a capo o uscire dalla card.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: TestoSfumato(
-              formattaImporto(vuota ? 0 : totale, stimato: !vuota && stimato),
-              stile: testi.displaySmall!,
-              sfumatura: c.sfumaturaTotale,
+                Positioned(
+                  top: 0,
+                  bottom: 0,
+                  right: 0,
+                  width: larghezzaPortafoglio,
+                  child: Image.asset(
+                    Immagini.portafoglio,
+                    fit: BoxFit.contain,
+                    alignment: Alignment.centerRight,
+                    cacheWidth:
+                        (larghezzaPortafoglio *
+                                MediaQuery.devicePixelRatioOf(context))
+                            .ceil(),
+                    excludeFromSemantics: true,
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: Spazi.m),
-          Wrap(
-            spacing: Spazi.s,
-            runSpacing: Spazi.s,
-            children: vuota
-                ? const [
-                    ChipCasa(
-                      'Tutto pagato 🎉',
-                      variante: VarianteChip.successo,
-                    ),
-                  ]
-                : [
-                    if (scadute > 0)
-                      ChipCasa(
-                        plurale(scadute, 'scaduta', 'scadute'),
-                        variante: VarianteChip.errore,
-                      ),
-                    ChipCasa(plurale(spese, 'spesa', 'spese')),
-                    if (stimate > 0)
-                      ChipCasa(
-                        plurale(stimate, 'stimata', 'stimate'),
-                        variante: VarianteChip.stimata,
-                      ),
-                  ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }

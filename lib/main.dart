@@ -12,39 +12,39 @@ import 'profile/profile_repository.dart';
 import 'spese/spese_repository.dart';
 import 'ui/formati.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  runApp(CasaApp.avvio(carica: _caricaCasa));
+}
+
+Future<CasaStartupData> _caricaCasa() async {
   await preparaFormati();
 
-  OnboardingController? controller;
-  SpeseRepository? spese;
-  AttivitaRepository? attivita;
-  AllegatiRepository Function(String homeId)? allegati;
-  if (SupabaseConfig.isConfigured) {
-    await Supabase.initialize(
-      url: SupabaseConfig.url,
-      publishableKey: SupabaseConfig.publishableKey,
-    );
-    final client = Supabase.instance.client;
-    controller = OnboardingController(
-      auth: SupabaseAuthRepository(client),
-      profiles: SupabaseProfileRepository(client),
-      homes: SupabaseHomeRepository(client),
-    );
-    spese = SupabaseSpeseRepository(client);
-    attivita = SupabaseAttivitaRepository(client);
-    allegati = (homeId) => SupabaseAllegatiRepository(client, homeId: homeId);
-    // Non si aspetta: intanto l'app mostra il caricamento.
-    controller.avvia();
+  if (!SupabaseConfig.isConfigured) {
+    return const CasaStartupData(supabaseConfigured: false);
   }
 
-  runApp(
-    CasaApp(
-      supabaseConfigured: SupabaseConfig.isConfigured,
-      controller: controller,
-      spese: spese,
-      attivita: attivita,
-      allegati: allegati,
-    ),
+  await Supabase.initialize(
+    url: SupabaseConfig.url,
+    publishableKey: SupabaseConfig.publishableKey,
+  );
+  final client = Supabase.instance.client;
+  final controller = OnboardingController(
+    auth: SupabaseAuthRepository(client),
+    profiles: SupabaseProfileRepository(client),
+    homes: SupabaseHomeRepository(client),
+  );
+  final spese = SupabaseSpeseRepository(client);
+  final attivita = SupabaseAttivitaRepository(client);
+  AllegatiRepository allegatiPerCasa(String homeId) =>
+      SupabaseAllegatiRepository(client, homeId: homeId);
+  await controller.avvia();
+
+  return CasaStartupData(
+    supabaseConfigured: true,
+    controller: controller,
+    spese: spese,
+    attivita: attivita,
+    allegati: allegatiPerCasa,
   );
 }

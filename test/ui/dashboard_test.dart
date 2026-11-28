@@ -40,6 +40,65 @@ void main() {
     expect(find.text('1 stimata'), findsOneWidget);
   });
 
+  testWidgets('CardTotale: il portafoglio è grande e a destra', (tester) async {
+    await mostraNelKit(
+      tester,
+      CardTotale(mese: DateTime(2026, 11), totale: 765, spese: 3),
+    );
+    final card = tester.getRect(find.byType(CardTotale));
+    final portafoglio = tester.getRect(find.byType(Image));
+    expect(portafoglio.width, greaterThan(100));
+    expect(portafoglio.left, greaterThan(card.center.dx));
+    expect(portafoglio.right, lessThanOrEqualTo(card.right - 15));
+  });
+
+  testWidgets('le card illustrate restano leggibili su uno schermo stretto', (
+    tester,
+  ) async {
+    final card = [
+      CardTotale(
+        mese: DateTime(2026, 11),
+        totale: 765,
+        scadute: 1,
+        spese: 3,
+        stimate: 1,
+      ),
+      RiquadroCategoria(
+        categoria: CategoriaSpesa.affitto,
+        totale: 700,
+        spese: 1,
+      ),
+      RiquadroCategoria(
+        categoria: CategoriaSpesa.condominio,
+        totale: 40,
+        spese: 1,
+      ),
+      RiquadroCategoria(
+        categoria: CategoriaSpesa.internet,
+        totale: 25,
+        spese: 1,
+      ),
+    ];
+    for (final elemento in card) {
+      await mostraNelKit(
+        tester,
+        SizedBox(width: 320, child: elemento),
+        scala: 1.5,
+      );
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'overflow in ${elemento.runtimeType}',
+      );
+      if (elemento is RiquadroCategoria) {
+        final card = tester.getRect(find.byType(RiquadroCategoria));
+        final illustrazione = tester.getRect(find.byType(Image));
+        expect(illustrazione.left, greaterThan(card.center.dx));
+        expect(illustrazione.top, greaterThan(card.center.dy));
+      }
+    }
+  });
+
   testWidgets('CardTotale: plurali e niente chip delle scadute se zero', (
     tester,
   ) async {
@@ -80,7 +139,12 @@ void main() {
     expect(find.text('Condominio'), findsOneWidget);
     expect(find.text('120,00 €'), findsOneWidget);
     expect(find.text('2 spese'), findsOneWidget);
-    expect(find.byIcon(Icons.apartment_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.apartment_rounded), findsNothing);
+    expect(find.byType(Image), findsOneWidget);
+    final card = tester.getRect(find.byType(RiquadroCategoria));
+    final illustrazione = tester.getRect(find.byType(Image));
+    expect(illustrazione.left, greaterThan(card.center.dx));
+    expect(illustrazione.top, greaterThan(card.center.dy));
     await tester.tap(find.text('Condominio'));
     expect(toccato, isTrue);
   });
@@ -143,10 +207,7 @@ void main() {
   });
 
   testWidgets('GrigliaBento con un numero dispari di figli', (tester) async {
-    await mostraNelKit(
-      tester,
-      GrigliaBento(figli: quattro().take(3).toList()),
-    );
+    await mostraNelKit(tester, GrigliaBento(figli: quattro().take(3).toList()));
     expect(tester.takeException(), isNull);
     expect(find.text('figlio 2'), findsOneWidget);
   });

@@ -8,6 +8,8 @@ abstract final class Immagini {
   static const wifi = 'assets/Wi‑Fi.png';
   static const calendario = 'assets/calenar.png';
   static const portafoglio = 'assets/wallet.png';
+  static const casa = 'assets/casa_house.png';
+  static const condominio = 'assets/condominio.png';
   static const ricevuta = 'assets/receipe.png';
 }
 
