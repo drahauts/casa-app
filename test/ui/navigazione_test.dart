@@ -1,5 +1,6 @@
 import 'package:casa/ui/kit.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'aiuto.dart';
@@ -41,12 +42,24 @@ void main() {
     await mostraNelKit(tester, barra(attiva: SchedaCasa.home));
     expect(
       tester.getSemantics(find.bySemanticsLabel('Home')),
-      isSemantics(label: 'Home', isSelected: true, isButton: true),
+      isSemantics(label: 'Home', isSelected: true),
     );
     expect(
       tester.getSemantics(find.bySemanticsLabel('Spese')),
       isSemantics(label: 'Spese', isSelected: false),
     );
+  });
+
+  testWidgets('BarraCasa: le voci sono "schede" per lo screen reader', (
+    tester,
+  ) async {
+    await mostraNelKit(tester, barra(attiva: SchedaCasa.spese));
+    for (final s in SchedaCasa.values) {
+      final nodo = tester.getSemantics(find.bySemanticsLabel(s.etichetta));
+      expect(nodo.getSemanticsData().role, SemanticsRole.tab);
+      expect(nodo.parent!.getSemanticsData().role, SemanticsRole.tabBar);
+    }
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('BarraCasa: ogni voce ha un\'area di almeno 48', (tester) async {

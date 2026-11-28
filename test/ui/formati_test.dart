@@ -35,6 +35,18 @@ void main() {
     test('12,5 € → 12.5', () => expect(leggiImporto('12,5 €'), 12.5));
     test('vuoto → null', () => expect(leggiImporto(''), isNull));
     test('abc → null', () => expect(leggiImporto('abc'), isNull));
+
+    // Tastiere con solo il punto decimale (Samsung, iPhone in inglese).
+    test('12.50 → 12.5', () => expect(leggiImporto('12.50'), 12.5));
+    test('84.5 → 84.5', () => expect(leggiImporto('84.5'), 84.5));
+    test(
+      '1.083 → 1083 (tre cifre: migliaia)',
+      () => expect(leggiImporto('1.083'), 1083),
+    );
+    test(
+      '1.083.000 → 1083000',
+      () => expect(leggiImporto('1.083.000'), 1083000),
+    );
   });
 
   test('plurale: 1 spesa, 4 spese, 0 spese', () {

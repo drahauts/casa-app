@@ -109,6 +109,15 @@ void main() {
     });
   }
 
+  testWidgets('il titolo della schermata è un\'intestazione', (tester) async {
+    await vaiA(OnboardingStep.nome);
+    await mostra(tester);
+    expect(
+      tester.getSemantics(find.text('Come ti chiami?')),
+      isSemantics(label: 'Come ti chiami?', isHeader: true),
+    );
+  });
+
   testWidgets('il benvenuto non ha l\'indicatore dei passi e mostra "Casa"', (
     tester,
   ) async {

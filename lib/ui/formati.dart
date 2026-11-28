@@ -29,13 +29,17 @@ String formattaMese(DateTime data) => DateFormat('MMMM', _lingua).format(data);
 
 /// Legge un importo scritto all'italiana ("1.083,90", "12,5 €").
 /// Restituisce null se il testo è vuoto o non è un numero.
+///
+/// Alcune tastiere hanno solo il punto: senza virgola, un solo punto seguito
+/// da 1 o 2 cifre ("84.50") è il separatore dei decimali, non delle migliaia.
 num? leggiImporto(String testo) {
-  final pulito = testo
-      .replaceAll('€', '')
-      .replaceAll(RegExp(r'\s'), '')
-      .replaceAll('.', '')
-      .replaceAll(',', '.');
+  var pulito = testo.replaceAll('€', '').replaceAll(RegExp(r'\s'), '');
   if (pulito.isEmpty) return null;
+  final decimaliColPunto =
+      !pulito.contains(',') && RegExp(r'^\d*\.\d{1,2}$').hasMatch(pulito);
+  if (!decimaliColPunto) {
+    pulito = pulito.replaceAll('.', '').replaceAll(',', '.');
+  }
   return num.tryParse(pulito);
 }
 

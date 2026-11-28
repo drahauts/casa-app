@@ -114,7 +114,9 @@ void main() {
       ),
     );
     expect(find.text('30 nov'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Segna come fatta'));
+    await tester.tap(
+      find.bySemanticsLabel('Segna come fatta: Riparare il rubinetto'),
+    );
     expect(fatta, isTrue);
     expect(aperta, isFalse);
     await tester.tap(find.text('Riparare il rubinetto'));
@@ -150,9 +152,9 @@ void main() {
     );
     expect(find.text('Fatta il 20 nov da Danila'), findsOneWidget);
     expect(
-      tester.getSemantics(find.bySemanticsLabel('Segna come fatta')),
+      tester.getSemantics(find.bySemanticsLabel('Segna come fatta: Spesa')),
       isSemantics(
-        label: 'Segna come fatta',
+        label: 'Segna come fatta: Spesa',
         isChecked: true,
         isEnabled: false,
       ),

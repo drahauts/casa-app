@@ -69,7 +69,13 @@ class SchermataOnboarding extends StatelessWidget {
                       IndicatorePassi(totale: totalePassi, attivo: passo),
                       const SizedBox(height: Spazi.xl),
                     ],
-                    Text(titolo, style: testi.headlineSmall),
+                    // Come il titolo di una AppBar: per lo screen reader è
+                    // un'intestazione, si raggiunge saltando tra i titoli.
+                    Semantics(
+                      header: true,
+                      container: true,
+                      child: Text(titolo, style: testi.headlineSmall),
+                    ),
                     if (frase != null) ...[
                       const SizedBox(height: Spazi.s),
                       Text(frase, style: testi.bodySmall),

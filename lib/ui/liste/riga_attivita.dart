@@ -52,7 +52,7 @@ class RigaAttivita extends StatelessWidget {
           // Un nodo a sé: la casella non si fonde con il resto della riga.
           Semantics(
             container: true,
-            label: 'Segna come fatta',
+            label: 'Segna come fatta: $titolo',
             checked: fatta,
             button: true,
             enabled: !fatta,

@@ -1,6 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../colori.dart';
 import '../tokens.dart';
@@ -64,15 +65,20 @@ class BarraCasa extends StatelessWidget {
               border: Border.all(color: c.vetroBordo),
             ),
             padding: const EdgeInsets.symmetric(horizontal: Spazi.xs),
-            child: Row(
-              children: [
-                voce(SchedaCasa.home),
-                voce(SchedaCasa.spese),
-                // Lo spazio sotto il +.
-                const SizedBox(width: Misure.pulsantePiu + Spazi.s),
-                voce(SchedaCasa.attivita),
-                voce(SchedaCasa.storico),
-              ],
+            // Per lo screen reader è una barra di schede ("scheda 2 di 4").
+            child: Semantics(
+              container: true,
+              role: SemanticsRole.tabBar,
+              child: Row(
+                children: [
+                  voce(SchedaCasa.home),
+                  voce(SchedaCasa.spese),
+                  // Lo spazio sotto il +.
+                  const SizedBox(width: Misure.pulsantePiu + Spazi.s),
+                  voce(SchedaCasa.attivita),
+                  voce(SchedaCasa.storico),
+                ],
+              ),
             ),
           ),
         ),
@@ -118,10 +124,10 @@ class _Voce extends StatelessWidget {
     final durata = Movimento.durata(context, Movimento.breve);
     return Semantics(
       container: true,
-      button: true,
+      role: SemanticsRole.tab,
       selected: attiva,
-      inMutuallyExclusiveGroup: true,
       label: scheda.etichetta,
+      onTap: onTap,
       excludeSemantics: true,
       child: InkResponse(
         key: ValueKey(scheda),
@@ -157,7 +163,9 @@ class _Voce extends StatelessWidget {
                   width: Misure.trattinoLarghezza,
                   height: Misure.trattinoAltezza,
                   decoration: BoxDecoration(
-                    color: attiva ? c.primario : c.primario.withValues(alpha: 0),
+                    color: attiva
+                        ? c.primario
+                        : c.primario.withValues(alpha: 0),
                     borderRadius: BorderRadius.circular(Raggi.pillola),
                   ),
                 ),
