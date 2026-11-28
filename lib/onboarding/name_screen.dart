@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../core/validators.dart';
+import '../ui/kit.dart';
 import 'onboarding_controller.dart';
+import 'widgets.dart';
 
 /// Chiede il nome. Non salva niente: il profilo si salva dopo la foto.
 class NameScreen extends StatefulWidget {
@@ -30,32 +32,32 @@ class _NameScreenState extends State<NameScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Come ti chiami?')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Form(
-            key: _form,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextFormField(
-                  controller: _nome,
-                  decoration: const InputDecoration(
-                    labelText: 'Il tuo nome',
-                    errorMaxLines: 2,
-                  ),
-                  textCapitalization: TextCapitalization.words,
-                  autofillHints: const [AutofillHints.givenName],
-                  textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) => _avanti(),
-                  validator: validaNome,
+    return SchermataOnboarding(
+      passo: 1,
+      titolo: 'Come ti chiami?',
+      frase: 'Così gli altri della casa sapranno chi sei.',
+      corpo: SingleChildScrollView(
+        padding: const EdgeInsets.all(Spazi.l),
+        child: Form(
+          key: _form,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _nome,
+                decoration: const InputDecoration(
+                  labelText: 'Il tuo nome',
+                  errorMaxLines: 2,
                 ),
-                const SizedBox(height: 24),
-                FilledButton(onPressed: _avanti, child: const Text('Avanti')),
-              ],
-            ),
+                textCapitalization: TextCapitalization.words,
+                autofillHints: const [AutofillHints.givenName],
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _avanti(),
+                validator: validaNome,
+              ),
+              const SizedBox(height: Spazi.xl),
+              FilledButton(onPressed: _avanti, child: const Text('Avanti')),
+            ],
           ),
         ),
       ),

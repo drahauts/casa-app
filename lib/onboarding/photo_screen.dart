@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/app_exception.dart';
+import '../ui/kit.dart';
 import 'onboarding_controller.dart';
 import 'widgets.dart';
 
@@ -56,68 +57,51 @@ class _PhotoScreenState extends State<PhotoScreen> {
         final controller = widget.controller;
         final occupato = controller.occupato;
         final byte = _byte;
-        return Scaffold(
-          appBar: AppBar(title: const Text('La tua foto')),
-          body: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: CircleAvatar(
-                      radius: 64,
-                      child: byte == null
-                          ? const Icon(Icons.person, size: 64)
-                          : ClipOval(
-                              child: Image.memory(
-                                byte,
-                                key: const Key('anteprima-foto'),
-                                width: 128,
-                                height: 128,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) =>
-                                    const Icon(Icons.broken_image, size: 64),
-                              ),
-                            ),
-                    ),
+        return SchermataOnboarding(
+          passo: 2,
+          titolo: 'La tua foto',
+          frase: 'Facoltativa: la vedranno le persone della tua casa.',
+          corpo: SingleChildScrollView(
+            padding: const EdgeInsets.all(Spazi.l),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: AvatarCasa(
+                    // La chiave c'è solo con la foto: i test la cercano.
+                    key: byte == null ? null : const Key('anteprima-foto'),
+                    nome: controller.nomeInBozza ?? '',
+                    foto: byte == null ? null : MemoryImage(byte),
+                    dimensione: Misure.avatarGrande,
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Facoltativa: la vedranno le persone della tua casa.',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 24),
-                  OutlinedButton.icon(
-                    onPressed: occupato ? null : _scegli,
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: Text(
-                      byte == null ? 'Scegli una foto' : 'Cambia foto',
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  MessaggioErrore(_erroreScelta ?? controller.errore),
-                  const SizedBox(height: 8),
-                  if (byte != null)
-                    FilledButton(
-                      onPressed: occupato
-                          ? null
-                          : () => controller.salvaProfilo(
-                              foto: byte,
-                              estensioneFoto: _estensione,
-                            ),
-                      child: occupato
-                          ? const IndicatoreNelPulsante()
-                          : const Text('Continua'),
-                    ),
-                  TextButton(
+                ),
+                const SizedBox(height: Spazi.xl),
+                OutlinedButton.icon(
+                  onPressed: occupato ? null : _scegli,
+                  icon: const Icon(Icons.photo_library_rounded),
+                  label: Text(byte == null ? 'Scegli una foto' : 'Cambia foto'),
+                ),
+                const SizedBox(height: Spazi.l),
+                MessaggioErrore(_erroreScelta ?? controller.errore),
+                const SizedBox(height: Spazi.s),
+                if (byte != null)
+                  FilledButton(
                     onPressed: occupato
                         ? null
-                        : () => controller.salvaProfilo(),
-                    child: const Text('Salta'),
+                        : () => controller.salvaProfilo(
+                            foto: byte,
+                            estensioneFoto: _estensione,
+                          ),
+                    child: EtichettaPulsante(
+                      testo: 'Continua',
+                      occupato: occupato,
+                    ),
                   ),
-                ],
-              ),
+                TextButton(
+                  onPressed: occupato ? null : () => controller.salvaProfilo(),
+                  child: const Text('Salta'),
+                ),
+              ],
             ),
           ),
         );

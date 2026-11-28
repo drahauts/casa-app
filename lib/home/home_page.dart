@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../onboarding/onboarding_controller.dart';
+import '../ui/kit.dart';
 
 /// Home provvisoria: chi sei, in che casa sei e il codice per invitare.
 class HomePage extends StatelessWidget {
@@ -21,97 +22,96 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
+    final testi = Theme.of(context).textTheme;
     final profilo = controller.profilo;
     final casa = controller.casa;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Casa'),
-        actions: [
-          TextButton(
-            onPressed: controller.occupato ? null : controller.esci,
-            child: const Text('Esci'),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            Center(
-              child: _Avatar(fotoPath: profilo?.fotoPath, fotoUrl: fotoUrl),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Ciao, ${profilo?.nome ?? ''}!',
-              style: tema.textTheme.headlineSmall,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            if (casa != null)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: Colors.transparent,
+      body: SfondoCasa(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(Spazi.l),
+            children: [
+              Row(
+                children: [
+                  _Avatar(
+                    nome: profilo?.nome ?? '',
+                    fotoPath: profilo?.fotoPath,
+                    fotoUrl: fotoUrl,
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: controller.occupato ? null : controller.esci,
+                    child: const Text('Esci'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Spazi.l),
+              Text('Ciao, ${profilo?.nome ?? ''}!', style: testi.headlineSmall),
+              const SizedBox(height: Spazi.xl),
+              if (casa != null) ...[
+                SuperficieVetro(
+                  child: Row(
                     children: [
-                      Text(
-                        'Casa: ${casa.nome}',
-                        style: tema.textTheme.titleMedium,
+                      Icon(
+                        Icons.home_rounded,
+                        color: CasaColori.of(context).primario,
                       ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: SelectableText(
-                              'Codice invito: ${casa.codiceInvito}',
-                            ),
-                          ),
-                          TextButton.icon(
-                            onPressed: () => _copia(context, casa.codiceInvito),
-                            icon: const Icon(Icons.copy),
-                            label: const Text('Copia'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Dai questo codice a chi vuole entrare nella casa.',
-                        style: tema.textTheme.bodySmall,
+                      const SizedBox(width: Spazi.m),
+                      Expanded(
+                        child: Text(
+                          'Casa: ${casa.nome}',
+                          style: testi.titleMedium,
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ),
-          ],
+                const SizedBox(height: Spazi.m),
+                CardCodiceInvito(
+                  codice: casa.codiceInvito,
+                  onCopia: () => _copia(context, casa.codiceInvito),
+                ),
+                const SizedBox(height: Spazi.s),
+                Text(
+                  'Dai questo codice a chi vuole entrare nella casa.',
+                  style: testi.bodySmall,
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// La foto del profilo, oppure un'icona se non c'è.
+/// La foto del profilo (dall'URL firmato), oppure l'iniziale del nome.
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.fotoPath, required this.fotoUrl});
+  const _Avatar({
+    required this.nome,
+    required this.fotoPath,
+    required this.fotoUrl,
+  });
 
+  final String nome;
   final String? fotoPath;
   final Future<String?> Function(String) fotoUrl;
 
   @override
   Widget build(BuildContext context) {
-    const vuoto = CircleAvatar(radius: 48, child: Icon(Icons.person, size: 48));
+    final senzaFoto = AvatarCasa(nome: nome, dimensione: Misure.avatarGrande);
     final path = fotoPath;
-    if (path == null) return vuoto;
+    if (path == null) return senzaFoto;
     return FutureBuilder<String?>(
       future: fotoUrl(path).catchError((_) => null),
       builder: (context, snapshot) {
         final url = snapshot.data;
-        if (url == null) return vuoto;
-        return CircleAvatar(
-          radius: 48,
-          foregroundImage: NetworkImage(url),
-          onForegroundImageError: (_, _) {},
-          child: const Icon(Icons.person, size: 48),
+        if (url == null) return senzaFoto;
+        return AvatarCasa(
+          nome: nome,
+          foto: NetworkImage(url),
+          dimensione: Misure.avatarGrande,
         );
       },
     );

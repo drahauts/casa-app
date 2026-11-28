@@ -10,8 +10,7 @@ import 'onboarding/onboarding_controller.dart';
 import 'onboarding/photo_screen.dart';
 import 'onboarding/welcome_screen.dart';
 import 'onboarding/widgets.dart';
-import 'ui/cornice_casa.dart';
-import 'ui/tema.dart';
+import 'ui/kit.dart';
 
 class CasaApp extends StatelessWidget {
   const CasaApp({super.key, required this.supabaseConfigured, this.controller});
@@ -78,23 +77,26 @@ class _Caricamento extends StatelessWidget {
   Widget build(BuildContext context) {
     final errore = controller.errore;
     return Scaffold(
-      body: Center(
-        child: errore == null || controller.occupato
-            ? const CircularProgressIndicator()
-            : Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    MessaggioErrore(errore),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: controller.avvia,
-                      child: const Text('Riprova'),
-                    ),
-                  ],
+      backgroundColor: Colors.transparent,
+      body: SfondoCasa(
+        child: Center(
+          child: errore == null || controller.occupato
+              ? const CircularProgressIndicator()
+              : Padding(
+                  padding: const EdgeInsets.all(Spazi.xl),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      MessaggioErrore(errore),
+                      const SizedBox(height: Spazi.l),
+                      FilledButton(
+                        onPressed: controller.avvia,
+                        child: const Text('Riprova'),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+        ),
       ),
     );
   }
@@ -109,12 +111,16 @@ class _StatoConfigurazione extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Casa')),
-      body: Center(
-        child: Text(
-          supabaseConfigured
-              ? 'Supabase configurato ✅'
-              : 'Supabase non configurato',
+      extendBodyBehindAppBar: true,
+      body: SfondoCasa(
+        child: Center(
+          child: Text(
+            supabaseConfigured
+                ? 'Supabase configurato ✅'
+                : 'Supabase non configurato',
+          ),
         ),
       ),
     );

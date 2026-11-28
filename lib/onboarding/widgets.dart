@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Il messaggio d'errore del controller, in rosso. Niente se è null.
+import '../ui/kit.dart';
+
+/// Il messaggio d'errore del controller, in `erroreTesto`. Niente se è null.
 class MessaggioErrore extends StatelessWidget {
   const MessaggioErrore(this.messaggio, {super.key});
 
@@ -12,21 +14,74 @@ class MessaggioErrore extends StatelessWidget {
     if (testo == null) return const SizedBox.shrink();
     return Text(
       testo,
-      style: TextStyle(color: Theme.of(context).colorScheme.error),
+      style: Theme.of(
+        context,
+      ).textTheme.bodyMedium!.copyWith(color: CasaColori.of(context).erroreTesto),
       textAlign: TextAlign.center,
     );
   }
 }
 
-/// Un piccolo indicatore di caricamento da mettere dentro un pulsante.
-class IndicatoreNelPulsante extends StatelessWidget {
-  const IndicatoreNelPulsante({super.key});
+/// Lo scheletro comune delle schermate dell'onboarding (spec del kit §8.7):
+/// `SfondoCasa`, i puntini dei passi, un titolo grande, una frase e il corpo.
+class SchermataOnboarding extends StatelessWidget {
+  const SchermataOnboarding({
+    super.key,
+    this.passo,
+    required this.titolo,
+    this.frase,
+    required this.corpo,
+  });
+
+  /// Il passo da 0 a 3 (account, nome, foto, casa); null = niente puntini.
+  final int? passo;
+  final String titolo;
+  final String? frase;
+
+  /// Occupa tutto lo spazio che resta: ogni schermata decide come scorre.
+  final Widget corpo;
+
+  static const totalePassi = 4;
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.square(
-      dimension: 20,
-      child: CircularProgressIndicator(strokeWidth: 2),
+    final testi = Theme.of(context).textTheme;
+    final passo = this.passo;
+    final frase = this.frase;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SfondoCasa(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Spazi.l,
+                  Spazi.l,
+                  Spazi.l,
+                  0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (passo != null) ...[
+                      IndicatorePassi(totale: totalePassi, attivo: passo),
+                      const SizedBox(height: Spazi.xl),
+                    ],
+                    Text(titolo, style: testi.headlineSmall),
+                    if (frase != null) ...[
+                      const SizedBox(height: Spazi.s),
+                      Text(frase, style: testi.bodySmall),
+                    ],
+                  ],
+                ),
+              ),
+              Expanded(child: corpo),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/validators.dart';
+import '../ui/kit.dart';
 import 'onboarding_controller.dart';
 import 'widgets.dart';
 
@@ -47,80 +48,79 @@ class _AccountScreenState extends State<AccountScreen> {
       listenable: widget.controller,
       builder: (context, _) {
         final controller = widget.controller;
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(registrazione ? 'Crea account' : 'Accedi'),
-          ),
-          body: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Form(
-                key: _form,
-                child: AutofillGroup(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SegmentedButton<_Modalita>(
-                        segments: const [
-                          ButtonSegment(
-                            value: _Modalita.registrazione,
-                            label: Text('Crea account'),
-                          ),
-                          ButtonSegment(
-                            value: _Modalita.accesso,
-                            label: Text('Accedi'),
-                          ),
-                        ],
-                        selected: {_modalita},
-                        onSelectionChanged: controller.occupato
-                            ? null
-                            : (scelta) =>
-                                  setState(() => _modalita = scelta.first),
-                      ),
-                      const SizedBox(height: 24),
-                      TextFormField(
-                        controller: _email,
-                        decoration: const InputDecoration(
-                          labelText: 'Email',
-                          errorMaxLines: 2,
+        return SchermataOnboarding(
+          passo: 0,
+          titolo: registrazione ? 'Crea account' : 'Accedi',
+          frase: 'Ti serve per ritrovare i tuoi dati su ogni telefono.',
+          corpo: SingleChildScrollView(
+            padding: const EdgeInsets.all(Spazi.l),
+            child: Form(
+              key: _form,
+              child: AutofillGroup(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SegmentedButton<_Modalita>(
+                      segments: const [
+                        ButtonSegment(
+                          value: _Modalita.registrazione,
+                          label: Text('Crea account'),
                         ),
-                        keyboardType: TextInputType.emailAddress,
-                        autofillHints: const [AutofillHints.email],
-                        autocorrect: false,
-                        textInputAction: TextInputAction.next,
-                        validator: validaEmail,
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _password,
-                        decoration: const InputDecoration(
-                          labelText: 'Password',
-                          errorMaxLines: 2,
+                        ButtonSegment(
+                          value: _Modalita.accesso,
+                          label: Text('Accedi'),
                         ),
-                        obscureText: true,
-                        autofillHints: [
-                          registrazione
-                              ? AutofillHints.newPassword
-                              : AutofillHints.password,
-                        ],
-                        textInputAction: TextInputAction.done,
-                        onFieldSubmitted: (_) {
-                          if (!controller.occupato) _invia();
-                        },
-                        validator: validaPassword,
+                      ],
+                      selected: {_modalita},
+                      onSelectionChanged: controller.occupato
+                          ? null
+                          : (scelta) =>
+                                setState(() => _modalita = scelta.first),
+                    ),
+                    const SizedBox(height: Spazi.xl),
+                    TextFormField(
+                      controller: _email,
+                      decoration: const InputDecoration(
+                        labelText: 'Email',
+                        errorMaxLines: 2,
                       ),
-                      const SizedBox(height: 16),
-                      MessaggioErrore(controller.errore),
-                      const SizedBox(height: 8),
-                      FilledButton(
-                        key: const Key('account-invia'),
-                        onPressed: controller.occupato ? null : _invia,
-                        child: controller.occupato
-                            ? const IndicatoreNelPulsante()
-                            : Text(registrazione ? 'Registrati' : 'Accedi'),
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      autocorrect: false,
+                      textInputAction: TextInputAction.next,
+                      validator: validaEmail,
+                    ),
+                    const SizedBox(height: Spazi.l),
+                    TextFormField(
+                      controller: _password,
+                      decoration: const InputDecoration(
+                        labelText: 'Password',
+                        errorMaxLines: 2,
                       ),
-                    ],
-                  ),
+                      obscureText: true,
+                      autofillHints: [
+                        registrazione
+                            ? AutofillHints.newPassword
+                            : AutofillHints.password,
+                      ],
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) {
+                        if (!controller.occupato) _invia();
+                      },
+                      validator: validaPassword,
+                    ),
+                    const SizedBox(height: Spazi.l),
+                    MessaggioErrore(controller.errore),
+                    const SizedBox(height: Spazi.s),
+                    FilledButton(
+                      key: const Key('account-invia'),
+                      onPressed: controller.occupato ? null : _invia,
+                      child: EtichettaPulsante(
+                        testo: registrazione ? 'Registrati' : 'Accedi',
+                        occupato: controller.occupato,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
