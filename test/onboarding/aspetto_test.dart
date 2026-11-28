@@ -72,7 +72,11 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      CasaApp(supabaseConfigured: true, controller: controller),
+      CasaApp(
+        supabaseConfigured: true,
+        controller: controller,
+        spese: FakeSpeseRepository(),
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -134,9 +138,13 @@ void main() {
     expect(find.text('D'), findsOneWidget);
   });
 
-  testWidgets('la Home usa AvatarCasa e CardCodiceInvito', (tester) async {
+  testWidgets('le Impostazioni usano AvatarCasa e CardCodiceInvito', (
+    tester,
+  ) async {
     await vaiA(OnboardingStep.completato);
     await mostra(tester);
+    await tester.tap(find.byTooltip('Impostazioni'));
+    await tester.pumpAndSettle();
     expect(find.byType(AvatarCasa), findsOneWidget);
     expect(find.byType(CardCodiceInvito), findsOneWidget);
     expect(find.text('Rigenera'), findsNothing);
