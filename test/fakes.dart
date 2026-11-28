@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:casa/allegati/allegati_repository.dart';
 import 'package:casa/allegati/allegato.dart';
 import 'package:casa/allegati/file_scelto.dart';
+import 'package:casa/attivita/attivita.dart';
+import 'package:casa/attivita/attivita_repository.dart';
 import 'package:casa/core/app_exception.dart';
 import 'package:casa/auth/auth_repository.dart';
 import 'package:casa/home/home.dart';
@@ -308,6 +310,8 @@ class FakeAllegatiRepository implements AllegatiRepository {
   Completer<void>? attesa;
   int chiamateElimina = 0;
   bool firmaFallisce = false;
+  TipoProprietario? eliminaConTipo;
+  String? eliminaConId;
 
   @override
   Future<List<Allegato>> di(TipoProprietario tipo, String id) async {
@@ -347,7 +351,12 @@ class FakeAllegatiRepository implements AllegatiRepository {
     TipoProprietario tipo,
     String id,
     Future<void> Function() eliminaRiga,
-  ) => eliminaRiga();
+  ) async {
+    eliminaConTipo = tipo;
+    eliminaConId = id;
+    await eliminaRiga();
+  }
+
   @override
   Future<Map<String, String>> urlFirmati(List<String> paths) async {
     ultimiPercorsiFirmati = paths;
@@ -355,3 +364,71 @@ class FakeAllegatiRepository implements AllegatiRepository {
     return {for (final path in paths) path: 'https://foto.test/$path'};
   }
 }
+
+/// Attività in memoria, con errore e attesa configurabili.
+class FakeAttivitaRepository implements AttivitaRepository {
+  FakeAttivitaRepository(this.lista);
+  final List<Attivita> lista;
+  Object? errore;
+  Completer<void>? attesa;
+  int salvaChiamate = 0;
+  int segnaChiamate = 0;
+
+  @override
+  Future<List<Attivita>> aperte() async {
+    if (errore != null) throw errore!;
+    return lista.where((a) => !a.fatta).toList();
+  }
+
+  @override
+  Future<List<Attivita>> fatte() async => lista.where((a) => a.fatta).toList();
+  @override
+  Future<Attivita> salva({
+    String? id,
+    required String titolo,
+    String? descrizione,
+    DateTime? scadenza,
+  }) async {
+    salvaChiamate++;
+    if (attesa != null) await attesa!.future;
+    if (errore != null) throw errore!;
+    final a = attivitaDiProva(id ?? 'nuova', titolo, scadenza: scadenza);
+    lista.removeWhere((x) => x.id == a.id);
+    lista.add(a);
+    return a;
+  }
+
+  @override
+  Future<Attivita> segnaFatta(String id, {required bool fatta}) async {
+    segnaChiamate++;
+    if (attesa != null) await attesa!.future;
+    if (errore != null) throw errore!;
+    final old = lista.firstWhere((a) => a.id == id);
+    final next = Attivita(
+      id: old.id,
+      titolo: old.titolo,
+      scadenza: old.scadenza,
+      fattaIl: fatta ? DateTime(2026, 11, 28) : null,
+      creataIl: old.creataIl,
+    );
+    lista[lista.indexOf(old)] = next;
+    return next;
+  }
+
+  @override
+  Future<void> elimina(String id) async {
+    lista.removeWhere((a) => a.id == id);
+  }
+}
+
+Attivita attivitaDiProva(
+  String id,
+  String titolo, {
+  DateTime? scadenza,
+  DateTime? creataIl,
+}) => Attivita(
+  id: id,
+  titolo: titolo,
+  scadenza: scadenza,
+  creataIl: creataIl ?? DateTime(2026, 11, 28),
+);
