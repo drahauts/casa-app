@@ -261,6 +261,7 @@ void main() {
   });
 
   testWidgets('a 1,5× non va in overflow', (tester) async {
+    comeUnTelefono(tester);
     await apri(tester, spesa: _luce, scala: 1.5);
 
     expect(tester.takeException(), isNull);

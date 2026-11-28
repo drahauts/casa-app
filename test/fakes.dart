@@ -9,6 +9,8 @@ import 'package:casa/profile/profile.dart';
 import 'package:casa/profile/profile_repository.dart';
 import 'package:casa/spese/spesa.dart';
 import 'package:casa/spese/spese_repository.dart';
+import 'package:flutter/widgets.dart' show Size;
+import 'package:flutter_test/flutter_test.dart' show WidgetTester, addTearDown;
 
 /// Fake dei repository per i test: niente rete, stato in memoria.
 ///
@@ -282,4 +284,12 @@ Future<OnboardingController> onboardingCompletato() async {
   );
   await controller.avvia();
   return controller;
+}
+
+/// Uno schermo da telefono (390×844), per i test di overflow: quello di
+/// default dei test è largo 800 e nasconderebbe i problemi.
+void comeUnTelefono(WidgetTester tester) {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
 }

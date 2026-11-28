@@ -65,6 +65,7 @@ void main() {
 
   for (final luminosita in Brightness.values) {
     testWidgets('a 1,5× non va in overflow ($luminosita)', (tester) async {
+      comeUnTelefono(tester);
       await mostra(tester, scala: 1.5, luminosita: luminosita);
 
       expect(tester.takeException(), isNull);

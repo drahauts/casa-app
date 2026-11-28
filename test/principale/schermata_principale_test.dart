@@ -1,5 +1,6 @@
 import 'package:casa/onboarding/onboarding_controller.dart';
 import 'package:casa/principale/schermata_principale.dart';
+import 'package:casa/spese/spesa.dart';
 import 'package:casa/ui/kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,6 +61,29 @@ void main() {
     expect(find.text('Bentornato,'), findsOneWidget);
   });
 
+  testWidgets('la scheda Spese mostra le spese; una riga apre il modulo', (
+    tester,
+  ) async {
+    repo.spese.add(
+      Spesa(
+        id: 's1',
+        titolo: 'Bolletta luce',
+        importo: 84,
+        categoria: CategoriaSpesa.luce,
+        scadenza: DateTime(2026, 11, 28),
+      ),
+    );
+    await mostra(tester);
+
+    await tocca(tester, SchedaCasa.spese);
+    expect(find.text('Per mese'), findsOneWidget);
+
+    await tester.tap(find.text('Bolletta luce'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Modifica spesa'), findsOneWidget);
+  });
+
   testWidgets('+ → "Attività" apre la scheda Attività', (tester) async {
     await mostra(tester);
 
@@ -95,6 +119,7 @@ void main() {
   });
 
   testWidgets('a 1,5× non va in overflow', (tester) async {
+    comeUnTelefono(tester);
     await mostra(tester, scala: 1.5);
 
     expect(tester.takeException(), isNull);

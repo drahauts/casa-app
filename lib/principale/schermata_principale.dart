@@ -6,6 +6,7 @@ import '../onboarding/onboarding_controller.dart';
 import '../spese/modifica_spesa_page.dart';
 import '../spese/spesa.dart';
 import '../spese/spese_controller.dart';
+import '../spese/spese_page.dart';
 import '../spese/spese_repository.dart';
 import '../ui/kit.dart';
 import 'in_arrivo.dart';
@@ -35,6 +36,9 @@ class SchermataPrincipale extends StatefulWidget {
 class _SchermataPrincipaleState extends State<SchermataPrincipale> {
   late final SpeseController _spese;
   SchedaCasa _attiva = SchedaCasa.home;
+
+  /// La categoria scelta toccando un riquadro della Dashboard.
+  CategoriaSpesa? _filtro;
 
   @override
   void initState() {
@@ -100,7 +104,13 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
                 nome: widget.onboarding.profilo?.nome ?? '',
                 onImpostazioni: _apriImpostazioni,
               ),
-              const InArrivo(scheda: SchedaCasa.spese),
+              SpesePage(
+                controller: _spese,
+                filtro: _filtro,
+                onTogliFiltro: () => setState(() => _filtro = null),
+                onApri: _apriSpesa,
+                onAggiungi: _apriSpesa,
+              ),
               const InArrivo(scheda: SchedaCasa.attivita),
               const InArrivo(scheda: SchedaCasa.storico),
             ],
