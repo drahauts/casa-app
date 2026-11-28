@@ -234,11 +234,13 @@ ThemeData _tema(CasaColori c, Brightness luminosita) {
             ? c.primarioPieno
             : c.vetro,
       ),
-      labelStyle: WidgetStateTextStyle.resolveWith(
-        (stati) => testi.labelMedium!.copyWith(
-          color: stati.contains(WidgetState.selected)
-              ? c.suPrimario
-              : c.testo,
+      // Il chip risolve per stato solo il *colore* dell'etichetta
+      // (WidgetStateColor): un WidgetStateTextStyle qui verrebbe letto come
+      // uno stile senza colore, e l'etichetta uscirebbe nera.
+      labelStyle: testi.labelMedium!.copyWith(
+        color: WidgetStateColor.resolveWith(
+          (stati) =>
+              stati.contains(WidgetState.selected) ? c.suPrimario : c.testo,
         ),
       ),
       checkmarkColor: c.suPrimario,
