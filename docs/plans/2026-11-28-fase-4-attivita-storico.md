@@ -95,27 +95,27 @@ Dashboard ("Da fare"), scheda Attività, scheda Storico e la scelta "Attività" 
   - `git pull --ff-only`, poi `git status --porcelain` → vuoto (se ci sono modifiche non nostre, fermarsi e chiedere con `SendMessage`);
   - `flutter test` e `flutter analyze` → tutto verde;
   - `"/c/Program Files/GitHub CLI/gh.exe" run list --branch main -L 1` → l'ultima CI è verde.
-- [ ] **Passo 2: leggere la Fase 3:** il suo piano in `docs/plans/`, le sue migrazioni (dopo `20261127120200`), il codice nuovo in `lib/` e `test/fakes.dart`. Compilare la tabella:
+- [x] **Passo 2: leggere la Fase 3:** il suo piano in `docs/plans/`, le sue migrazioni (dopo `20261127120200`), il codice nuovo in `lib/` e `test/fakes.dart`. Compilare la tabella:
 
   | Nome ipotizzato in questo piano | Nome vero nella Fase 3 |
   |---|---|
-  | tabella `public.expenses` con `id`, `home_id`, `titolo`, `note`, `categoria`, `importo`, `pagata_il`, `pagata_da` | |
-  | colonna `attivita_id` sulle spese (esiste già? con quale chiave esterna?) | |
-  | vincolo `unique (id, home_id)` sulle spese (esiste già?) | |
-  | stato della spesa: `pagata_il` oppure colonna `stato` | |
-  | modello `Spesa` (`lib/spese/spesa.dart`) con `id`, `titolo`, `note`, `categoria`, `importo`, `pagataIl`, `pagataDa` | |
-  | `SpeseRepository` / `SupabaseSpeseRepository`: lettura delle spese pagate, salvataggio, `elimina` | |
-  | modulo della spesa `SpesaFormPage({Spesa? spesa})` | |
-  | scheletro con `BarraCasa` e i segnaposto di Attività e Storico | |
-  | `+` → `mostraFoglioScelta` → `SceltaAggiunta.attivita` (segnaposto) | |
-  | Dashboard e il suo segnaposto "Da fare" | |
-  | nomi dei membri per "Pagata da …" (es. `Map<String, String>` id → nome) | |
-  | come si passano repository e controller alle schermate | |
-  | funzione per le date `'yyyy-MM-dd'` | |
-  | spazio in fondo alle liste per la barra che galleggia | |
-  | timestamp dell'ultima migrazione; versione in `pubspec.yaml` | |
+  | tabella `public.expenses` e colonne | `expenses`: `id`, `home_id`, `titolo` (max 80), `importo`, `categoria`, `scadenza`, `importo_variabile`, `importo_stimato`, `note` (max 500), `pagata_il`, `pagata_da`, `creata_da`, `creata_il`; `attivita_id` non esiste ancora |
+  | chiave composta per spese della stessa casa | Non esiste `unique (id, home_id)`; aggiungerlo alla migrazione Attività prima della FK composta |
+  | stato della spesa | `pagata_il` nullo = da pagare, valorizzato = pagata |
+  | modello `Spesa` | `lib/spese/spesa.dart`: contiene le colonne sopra utili al client; include anche `scadenza`, `importoVariabile`, `importoStimato`; manca `home_id` e manca `attivitaId` |
+  | `SpeseRepository` / `SupabaseSpeseRepository` | `daPagare()`, `crea(homeId, bozza)`, `modifica`, `elimina`, `segnaPagata`, `annullaPagata`; manca la lettura delle spese pagate, da aggiungere per lo Storico |
+  | modulo della spesa | `ModificaSpesaPage({required SpeseController controller, Spesa? spesa})` in `lib/spese/modifica_spesa_page.dart` |
+  | scheletro con `BarraCasa` e i segnaposto | `SchermataPrincipale`, enum `SchedaCasa`; `InArrivo(scheda: SchedaCasa.attivita/storico)` |
+  | `+` e scelta Attività | `mostraFoglioScelta(context)` in `lib/ui/navigazione/foglio_scelta.dart`; `SceltaAggiunta.attivita` esiste e porta al segnaposto |
+  | Dashboard e "Da fare" | `DashboardPage` in `lib/dashboard/dashboard_page.dart`; mostra `InArrivo` sotto "Da fare" |
+  | nomi dei membri per "Pagata da …" | `OnboardingController` espone il solo profilo corrente; per altri membri non esiste ancora una mappa id → nome (lo Storico userà i nomi disponibili, con ripiego neutro per gli altri) |
+  | passaggio di repository e controller | `SchermataPrincipale` riceve `SpeseRepository` e costruisce/condivide `SpeseController`; aggiungerà repository e controller di Attività/Allegati/Storico nello stesso punto |
+  | formato date `'yyyy-MM-dd'` | helper privato `_data` in `lib/spese/spesa.dart`; non passare date `date` da `toUtc()` |
+  | spazio in fondo alle liste | `paddingScheda(context)` in `lib/principale/in_arrivo.dart`, già usato dalle liste sotto la barra flottante |
+  | formati mese/anno e data breve | `formattaMeseAnno` e `formattaDataBreve` esistono già in `lib/ui/formati.dart`; non aggiungere doppioni |
+  | timestamp migrazione e versione | ultima migrazione `20261128120000_expenses.sql`; versione `0.3.0+3` |
 
-- [ ] **Passo 3: correggere il piano.** Sostituire ovunque i nomi ipotizzati con quelli veri, aggiornare i blocchi **Interfacce**, i timestamp delle migrazioni (devono venire dopo l'ultima della Fase 3) e l'inserimento delle spese nei test SQL (colonne obbligatorie vere). Se la Fase 3 fa già qualcosa che questo piano prevede (per esempio `attivita_id` o la lettura delle spese pagate), togliere il passo doppio. Annotare ogni cambiamento nel **Registro dell'allineamento** in fondo al piano.
+- [x] **Passo 3: correggere il piano.** Nomi allineati a `ModificaSpesaPage`, `SchermataPrincipale` e allo schema reale. `formattaMeseAnno` e il suo test sono già presenti, quindi il Task 10 non li ricrea. La migrazione Fase 4 parte da `20261128130000` (dopo `20261128120000_expenses.sql`). Gli insert nei test SQL devono fornire `home_id`, `titolo`, `importo`, `categoria`, `scadenza`; il resto ha default o è nullable.
 - [ ] **Passo 4: commit** `docs: piano della Fase 4 allineato al codice della Fase 3` e push.
 
 ---
@@ -459,14 +459,14 @@ Dashboard ("Da fare"), scheda Attività, scheda Storico e la scelta "Attività" 
 
 **File:**
 - Crea: `lib/collegamento/scegli_attivita.dart`
-- Modifica: modello `Spesa`, `SpeseRepository` e la sua implementazione, `SpesaFormPage`, `lib/attivita/attivita_form_page.dart`, `test/fakes.dart`
-- Test: `test/collegamento/scegli_attivita_test.dart`, più casi nei test di `SpesaFormPage` e `AttivitaFormPage`
+- Modifica: modello `Spesa`, `SpeseRepository` e la sua implementazione, `ModificaSpesaPage`, `lib/attivita/attivita_form_page.dart`, `test/fakes.dart`
+- Test: `test/collegamento/scegli_attivita_test.dart`, più casi nei test di `ModificaSpesaPage` e `AttivitaFormPage`
 
 **Interfacce:**
 - `Spesa` + `final String? attivitaId` (letto da `attivita_id`, mandato nel salvataggio).
 - `SpeseRepository` + `Future<List<Spesa>> collegateA(String attivitaId)` (ordinate per scadenza crescente) e, se la Fase 3 non ce l'ha, `Future<List<Spesa>> pagate()` (`pagata_il` decrescente, serve allo Storico).
 - `Future<({Attivita? attivita})?> scegliAttivita(BuildContext context, {required List<Attivita> attivita})`: foglio "Collega a un'attività" con "Nessuna" in cima, poi le aperte e poi le fatte (con "Fatta" sotto il titolo). Restituisce `(attivita: null)` per "Nessuna" e `null` se si chiude il foglio.
-- `SpesaFormPage`:
+- `ModificaSpesaPage` (aggiungere parametro opzionale `Attivita? attivitaIniziale`):
   - + parametro `Attivita? attivitaIniziale`;
   - riga "Attività collegata": se c'è, `CollegamentoSpesaAttivita` (apre `AttivitaFormPage`) e "Cambia"; altrimenti un `OutlinedButton` con `link_rounded` "Collega a un'attività". La lista viene da `aperte()` + `fatte()`;
   - `SezioneAllegati` con `TipoProprietario.spesa`, con gli allegati in attesa caricati dopo il primo salvataggio come nel Task 7;
@@ -475,8 +475,8 @@ Dashboard ("Da fare"), scheda Attività, scheda Storico e la scelta "Attività" 
 
 - [ ] **Passo 1: test:**
   - `scegliAttivita`: "Nessuna" → `(attivita: null)`; tocco su "Riparare il rubinetto" → quell'attività;
-  - `SpesaFormPage` con `attivitaIniziale` → si vede il collegamento e il salvataggio manda il suo id; "Collega a un'attività" → scelta → salvataggio con l'id scelto;
-  - `SpesaFormPage` mostra "Aggiungi allegato"; l'eliminazione chiama `eliminaCon` con `TipoProprietario.spesa`;
+  - `ModificaSpesaPage` con `attivitaIniziale` → si vede il collegamento e il salvataggio manda il suo id; "Collega a un'attività" → scelta → salvataggio con l'id scelto;
+  - `ModificaSpesaPage` mostra "Aggiungi allegato"; l'eliminazione chiama `eliminaCon` con `TipoProprietario.spesa`;
   - `AttivitaFormPage` mostra "Idraulico · 120,00 €"; tocco → si apre il modulo della spesa;
   - i test esistenti della Fase 3 restano verdi.
 - [ ] **Passo 2:** FAIL.
@@ -490,8 +490,8 @@ Dashboard ("Da fare"), scheda Attività, scheda Storico e la scelta "Attività" 
 
 **File:**
 - Crea: `lib/storico/voce_storico.dart`, `lib/storico/storico_controller.dart`, `lib/storico/storico_page.dart`
-- Modifica: `lib/ui/formati.dart` (+ `formattaMeseAnno`), lo scheletro
-- Test: `test/storico/filtra_storico_test.dart`, `test/storico/storico_controller_test.dart`, `test/storico/storico_page_test.dart`, un caso in `test/ui/formati_test.dart`
+- Modifica: lo scheletro; `formattaMeseAnno` in `lib/ui/formati.dart` è già implementata e testata
+- Test: `test/storico/filtra_storico_test.dart`, `test/storico/storico_controller_test.dart`, `test/storico/storico_page_test.dart`
 
 **Interfacce:**
 - ```dart
@@ -515,7 +515,7 @@ Dashboard ("Da fare"), scheda Attività, scheda Storico e la scelta "Attività" 
   - una fila che scorre in orizzontale con i `FilterChip` "Spese", "Attività" e le 8 categorie (con la loro icona); una seconda fila con i 4 periodi (se ne sceglie uno);
   - le voci raggruppate per mese con `IntestazioneSezione(formattaMeseAnno(...))`: le spese con `RigaSpesa` pagata ("Pagata il 3 nov da Luca"), le attività con `RigaAttivita` fatta;
   - `vuoto` → `StatoVuoto` con `history_rounded` e i testi della tabella; nessun risultato → `StatoVuoto` con `search_off_rounded`, "Nessun risultato" e "Togli i filtri" (filtri azzerati, anche il testo della ricerca);
-  - tocco su una voce → `onApri`. Lo scheletro apre `AttivitaFormPage` o `SpesaFormPage` e al ritorno chiama `carica()`; anche aprire la scheda Storico chiama `carica()`.
+  - tocco su una voce → `onApri`. Lo scheletro apre `AttivitaFormPage` o `ModificaSpesaPage` e al ritorno chiama `carica()`; anche aprire la scheda Storico chiama `carica()`.
 
 - [ ] **Passo 1: test.**
   - `filtraStorico` (con `oggi = DateTime(2026, 11, 28)`):
@@ -523,7 +523,7 @@ Dashboard ("Da fare"), scheda Attività, scheda Storico e la scelta "Attività" 
     - `'  RUBINETTO '` trova "Riparare il rubinetto"; `'attivita'` trova "Manutenzione attività"; `'idraulico fattura'` trova solo la voce con tutte e due le parole (Possibili problemi 5);
     - tipo Attività → solo attività; categoria Luce → solo spese della luce, nessuna attività; categoria Luce + tipo Attività → lista vuota;
     - Questo mese: include `DateTime(2026, 11, 1)`, esclude `DateTime(2026, 10, 31, 23, 59)`; Ultimi 3 mesi: include `DateTime(2026, 9, 1)`; Quest'anno: esclude `DateTime(2025, 12, 31)`.
-  - `normalizzaTesto('  Attività   Fatta ') == 'attivita fatta'`; `formattaMeseAnno(DateTime(2026, 11, 3)) == 'Novembre 2026'`.
+  - `normalizzaTesto('  Attività   Fatta ') == 'attivita fatta'`; `formattaMeseAnno` è già coperta da `test/ui/formati_test.dart`.
   - Controller: `carica` unisce spese pagate e attività fatte; errore di una delle due → `errore`.
   - Pagina:
     - scrivere "rubinetto" lascia solo quella riga; il chip "Attività" nasconde le spese;
@@ -572,3 +572,5 @@ Dashboard ("Da fare"), scheda Attività, scheda Storico e la scelta "Attività" 
 ## Registro dell'allineamento
 
 *(Lo compila il Task 0: ogni nome o interfaccia cambiati rispetto alle ipotesi, e i passi tolti perché già fatti dalla Fase 3.)*
+
+- **Task 0:** il progetto ha `ModificaSpesaPage` (con `SpeseController`) e non `SpesaFormPage`; `formattaMeseAnno` e il relativo test esistono già; `expenses` non ha ancora una chiave composta `(id, home_id)`, quindi la Fase 4 deve aggiungere il vincolo prima delle chiavi esterne composte. Le date `date` sono serializzate come `yyyy-MM-dd` dall'helper `_data`.
