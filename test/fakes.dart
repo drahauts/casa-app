@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:casa/allegati/allegati_repository.dart';
 import 'package:casa/allegati/allegato.dart';
 import 'package:casa/allegati/file_scelto.dart';
+import 'package:casa/allegati/sceglitore_file.dart';
 import 'package:casa/attivita/attivita.dart';
 import 'package:casa/attivita/attivita_repository.dart';
 import 'package:casa/core/app_exception.dart';
@@ -316,7 +317,7 @@ class FakeAllegatiRepository implements AllegatiRepository {
   @override
   Future<List<Allegato>> di(TipoProprietario tipo, String id) async {
     chiamateLettura++;
-    return lista;
+    return List.of(lista);
   }
 
   @override
@@ -432,3 +433,19 @@ Attivita attivitaDiProva(
   scadenza: scadenza,
   creataIl: creataIl ?? DateTime(2026, 11, 28),
 );
+
+/// Sceglitore di file finto: restituisce [file] oppure lancia [errore].
+class FakeSceglitoreFile implements SceglitoreFile {
+  FakeSceglitoreFile({this.file, this.errore});
+
+  FileScelto? file;
+  Object? errore;
+  final fontiChieste = <FonteAllegato>[];
+
+  @override
+  Future<FileScelto?> scegli(FonteAllegato fonte) async {
+    fontiChieste.add(fonte);
+    if (errore != null) throw errore!;
+    return file;
+  }
+}

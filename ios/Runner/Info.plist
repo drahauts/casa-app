@@ -2,8 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Serve per fotografare ricevute e fatture.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Serve per scegliere la foto del tuo profilo.</string>
+	<string>Serve per scegliere la foto del profilo e le foto di ricevute e fatture.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
