@@ -77,3 +77,15 @@ String? validaNote(String? v) {
   }
   return null;
 }
+
+String? validaTitoloAttivita(String? v) {
+  final testo = (v ?? '').trim();
+  if (testo.isEmpty) return 'Inserisci il titolo dell\'attività';
+  if (testo.length > 100) return 'Massimo 100 caratteri';
+  return null;
+}
+
+String? validaDescrizione(String? v) {
+  if ((v ?? '').trim().length > 1000) return 'Massimo 1000 caratteri';
+  return null;
+}

@@ -19,7 +19,9 @@ Future<T> traduciErrori<T>(Future<T> Function() azione) async {
     // P0001 = raise exception delle nostre RPC, con un messaggio fisso.
     if (e.code == 'P0001') throw AppException.fromRpcMessage(e.message);
     throw AppException.generico;
-  } on StorageException {
+  } on StorageException catch (e) {
+    if (e.statusCode == '413') throw AppException.fileTroppoGrande;
+    if (e.statusCode == '415') throw AppException.formatoNonSupportato;
     throw AppException.generico;
   } on ClientException {
     // Errore di rete del pacchetto http (anche SocketException su mobile).

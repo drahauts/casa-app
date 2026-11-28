@@ -57,6 +57,13 @@ void main() {
     );
   });
 
+  test('StorageException 413 → limite dimensione', () async {
+    expect(
+      await messaggioDi(const StorageException('x', statusCode: '413')),
+      'Il file è troppo grande (massimo 10 MB)',
+    );
+  });
+
   test('ClientException (rete) → Nessuna connessione', () async {
     expect(
       await messaggioDi(ClientException('offline')),

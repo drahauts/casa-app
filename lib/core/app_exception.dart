@@ -12,6 +12,12 @@ class AppException implements Exception {
   static const generico = AppException('Qualcosa è andato storto, riprova');
   static const giaInUnaCasa = AppException('Fai già parte di una casa');
   static const spesaNonTrovata = AppException('Spesa non trovata');
+  static const fileTroppoGrande = AppException(
+    'Il file è troppo grande (massimo 10 MB)',
+  );
+  static const formatoNonSupportato = AppException(
+    'Formato non supportato: scegli una foto o un PDF',
+  );
 
   /// Traduce il codice di errore di Supabase Auth (`AuthException.code`).
   factory AppException.fromAuthCode(String? code) {

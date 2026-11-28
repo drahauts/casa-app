@@ -123,4 +123,17 @@ void main() {
       expect(validaNote('n' * 501), 'Massimo 500 caratteri');
     });
   });
+
+  group('validator delle attività', () {
+    test('titolo vuoto o troppo lungo', () {
+      expect(validaTitoloAttivita('  '), 'Inserisci il titolo dell\'attività');
+      expect(validaTitoloAttivita('x' * 101), 'Massimo 100 caratteri');
+      expect(validaTitoloAttivita('  Rubinetto  '), isNull);
+    });
+
+    test('descrizione oltre il limite', () {
+      expect(validaDescrizione('x' * 1001), 'Massimo 1000 caratteri');
+      expect(validaDescrizione('x' * 1000), isNull);
+    });
+  });
 }
