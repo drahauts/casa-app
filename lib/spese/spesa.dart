@@ -13,6 +13,7 @@ class Spesa {
     this.note,
     this.pagataIl,
     this.pagataDa,
+    this.attivitaId,
   });
 
   factory Spesa.fromJson(Map<String, dynamic> json) {
@@ -29,6 +30,7 @@ class Spesa {
       note: json['note'] as String?,
       pagataIl: pagataIl == null ? null : DateTime.parse(pagataIl).toLocal(),
       pagataDa: json['pagata_da'] as String?,
+      attivitaId: json['attivita_id'] as String?,
     );
   }
 
@@ -54,6 +56,9 @@ class Spesa {
   /// L'id dell'utente che ha pagato.
   final String? pagataDa;
 
+  /// L'attività da cui nasce la spesa (spec §7.3), se c'è.
+  final String? attivitaId;
+
   bool get pagata => pagataIl != null;
 
   /// Scaduta = non pagata e con la scadenza **prima** di oggi: il giorno
@@ -75,6 +80,7 @@ class BozzaSpesa {
     required this.scadenza,
     this.importoVariabile = false,
     this.note,
+    this.attivitaId,
   });
 
   factory BozzaSpesa.da(Spesa spesa) => BozzaSpesa(
@@ -84,6 +90,7 @@ class BozzaSpesa {
     scadenza: spesa.scadenza,
     importoVariabile: spesa.importoVariabile,
     note: spesa.note,
+    attivitaId: spesa.attivitaId,
   );
 
   final String titolo;
@@ -92,6 +99,7 @@ class BozzaSpesa {
   final DateTime scadenza;
   final bool importoVariabile;
   final String? note;
+  final String? attivitaId;
 
   /// Le colonne da scrivere in `expenses` (senza casa e senza "stimato").
   Map<String, dynamic> toJson() {
@@ -103,6 +111,8 @@ class BozzaSpesa {
       'scadenza': _data(scadenza),
       'importo_variabile': importoVariabile,
       'note': note == null || note.isEmpty ? null : note,
+      // Sempre presente: null toglie il collegamento.
+      'attivita_id': attivitaId,
     };
   }
 }

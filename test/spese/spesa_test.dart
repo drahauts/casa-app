@@ -122,6 +122,7 @@ void main() {
         'scadenza': '2026-02-03',
         'importo_variabile': true,
         'note': null,
+        'attivita_id': null,
       });
     });
 
@@ -143,6 +144,51 @@ void main() {
       expect(bozza.scadenza, DateTime(2026, 12, 5));
       expect(bozza.importoVariabile, isTrue);
       expect(bozza.note, 'Acconto');
+    });
+  });
+
+  group("collegamento con un'attività", () {
+    test('fromJson legge attivita_id', () {
+      final s = Spesa.fromJson({
+        'id': 's1',
+        'titolo': 'Idraulico',
+        'importo': 120,
+        'categoria': 'manutenzione',
+        'scadenza': '2026-12-05',
+        'attivita_id': 't1',
+      });
+      expect(s.attivitaId, 't1');
+    });
+
+    test('la bozza lo scrive e BozzaSpesa.da lo copia', () {
+      final bozza = BozzaSpesa(
+        titolo: 'Idraulico',
+        importo: 120,
+        categoria: CategoriaSpesa.manutenzione,
+        scadenza: DateTime(2026, 12, 5),
+        attivitaId: 't1',
+      );
+      expect(bozza.toJson()['attivita_id'], 't1');
+      final copia = BozzaSpesa.da(
+        Spesa(
+          id: 's1',
+          titolo: 'Idraulico',
+          importo: 120,
+          categoria: CategoriaSpesa.manutenzione,
+          scadenza: DateTime(2026, 12, 5),
+          attivitaId: 't1',
+        ),
+      );
+      expect(copia.attivitaId, 't1');
+      // Senza collegamento si scrive null: così "Togli" lo cancella davvero.
+      final senza = BozzaSpesa(
+        titolo: 'X',
+        importo: 1,
+        categoria: CategoriaSpesa.altro,
+        scadenza: DateTime(2026, 12, 5),
+      ).toJson();
+      expect(senza.containsKey('attivita_id'), isTrue);
+      expect(senza['attivita_id'], isNull);
     });
   });
 }

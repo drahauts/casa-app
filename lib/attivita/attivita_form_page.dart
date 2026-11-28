@@ -7,6 +7,8 @@ import '../allegati/sceglitore_file.dart';
 import '../allegati/sezione_allegati.dart';
 import '../core/validators.dart';
 import '../onboarding/widgets.dart';
+import '../spese/spesa.dart';
+import '../spese/spese_repository.dart';
 import '../ui/kit.dart';
 import 'attivita.dart';
 import 'attivita_controller.dart';
@@ -21,6 +23,8 @@ class AttivitaFormPage extends StatefulWidget {
     required this.sceglitore,
     this.attivita,
     this.nomiMembri = const {},
+    required this.spese,
+    required this.apriSpesa,
     this.apriUrl = apriUrlEsterno,
   });
 
@@ -31,6 +35,13 @@ class AttivitaFormPage extends StatefulWidget {
 
   /// id dell'utente → nome, per "Fatta il … da …".
   final Map<String, String> nomiMembri;
+
+  /// Per le spese collegate a questa attività.
+  final SpeseRepository spese;
+
+  /// Apre il modulo di una spesa, oppure una nuova collegata a questa attività.
+  final Future<void> Function({Spesa? spesa, Attivita? attivitaIniziale})
+  apriSpesa;
   final ApriUrl apriUrl;
 
   @override
@@ -50,6 +61,9 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
   bool _occupato = false;
   String? _errore;
 
+  /// Null finché non sono arrivate (o se la lettura è fallita).
+  List<Spesa>? _collegate;
+
   @override
   void initState() {
     super.initState();
@@ -63,6 +77,26 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
       tipo: TipoProprietario.attivita,
       proprietarioId: attivita?.id,
     )..carica();
+    if (attivita != null) _leggiCollegate();
+  }
+
+  Future<void> _leggiCollegate() async {
+    final id = _attivita?.id;
+    if (id == null) return;
+    try {
+      final spese = await widget.spese.collegateA(id);
+      if (mounted) setState(() => _collegate = spese);
+    } catch (_) {
+      // La sezione resta vuota: non blocca il resto della pagina.
+    }
+  }
+
+  Future<void> _apriSpesa({Spesa? spesa}) async {
+    await widget.apriSpesa(
+      spesa: spesa,
+      attivitaIniziale: spesa == null ? _attivita : null,
+    );
+    await _leggiCollegate();
   }
 
   @override
@@ -246,6 +280,29 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
                       sceglitore: widget.sceglitore,
                       apriUrl: widget.apriUrl,
                     ),
+                    if (attivita != null) ...[
+                      const SizedBox(height: Spazi.l),
+                      Text('Spese collegate', style: testi.titleMedium),
+                      const SizedBox(height: Spazi.s),
+                      for (final spesa in _collegate ?? const <Spesa>[])
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: Spazi.s),
+                          child: CollegamentoSpesaAttivita(
+                            titolo:
+                                '${spesa.titolo} · '
+                                '${formattaImporto(spesa.importo, stimato: spesa.importoStimato)}',
+                            onTap: () => _apriSpesa(spesa: spesa),
+                          ),
+                        ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: _occupato ? null : () => _apriSpesa(),
+                          icon: const Icon(Icons.add_rounded),
+                          label: const Text('Aggiungi spesa collegata'),
+                        ),
+                      ),
+                    ],
                     if (attivita != null && attivita.fatta) ...[
                       const SizedBox(height: Spazi.l),
                       Text(

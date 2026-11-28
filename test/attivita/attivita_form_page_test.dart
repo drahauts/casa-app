@@ -6,6 +6,7 @@ import 'package:casa/attivita/attivita.dart';
 import 'package:casa/attivita/attivita_controller.dart';
 import 'package:casa/attivita/attivita_form_page.dart';
 import 'package:casa/core/app_exception.dart';
+import 'package:casa/spese/spesa.dart';
 import 'package:casa/ui/kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,8 +21,12 @@ void main() {
   late FakeAllegatiRepository allegati;
   late AttivitaController controller;
   late FakeSceglitoreFile sceglitore;
+  late FakeSpeseRepository spese;
+  late List<({Spesa? spesa, Attivita? attivitaIniziale})> speseAperte;
 
   setUp(() {
+    spese = FakeSpeseRepository();
+    speseAperte = [];
     repo = FakeAttivitaRepository([]);
     allegati = FakeAllegatiRepository();
     controller = AttivitaController(repository: repo, allegati: allegati);
@@ -51,6 +56,10 @@ void main() {
                 sceglitore: sceglitore,
                 attivita: attivita,
                 nomiMembri: const {'u2': 'Luca'},
+                spese: spese,
+                apriSpesa: ({spesa, attivitaIniziale}) async => speseAperte.add(
+                  (spesa: spesa, attivitaIniziale: attivitaIniziale),
+                ),
               ),
             ),
           ),
@@ -207,5 +216,43 @@ void main() {
     );
     await monta(tester, attivita: a, scala: 1.5);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('mostra le spese collegate e le apre', (tester) async {
+    final a = attivitaDiProva('a', 'Rubinetto');
+    repo.lista.add(a);
+    spese.spese.add(
+      Spesa(
+        id: 's1',
+        titolo: 'Idraulico',
+        importo: 120,
+        categoria: CategoriaSpesa.manutenzione,
+        scadenza: DateTime(2026, 12, 5),
+        attivitaId: 'a',
+      ),
+    );
+    await monta(tester, attivita: a);
+    final riga = find.text('Idraulico · ${formattaImporto(120)}');
+    expect(riga, findsOneWidget);
+    await tocca(tester, riga);
+    expect(speseAperte.single.spesa?.id, 's1');
+  });
+
+  testWidgets("Aggiungi spesa collegata apre la spesa con l'attività", (
+    tester,
+  ) async {
+    final a = attivitaDiProva('a', 'Rubinetto');
+    repo.lista.add(a);
+    await monta(tester, attivita: a);
+    await tocca(tester, find.text('Aggiungi spesa collegata'));
+    expect(speseAperte.single.spesa, isNull);
+    expect(speseAperte.single.attivitaIniziale?.id, 'a');
+  });
+
+  testWidgets('una nuova attività non mostra le spese collegate', (
+    tester,
+  ) async {
+    await monta(tester);
+    expect(find.text('Aggiungi spesa collegata'), findsNothing);
   });
 }

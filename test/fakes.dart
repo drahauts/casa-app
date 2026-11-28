@@ -207,6 +207,7 @@ class FakeSpeseRepository implements SpeseRepository {
     note: b.note,
     pagataIl: pagataIl,
     pagataDa: pagataDa,
+    attivitaId: b.attivitaId,
   );
 
   @override
@@ -215,6 +216,21 @@ class FakeSpeseRepository implements SpeseRepository {
     if (attesa != null) await attesa!.future;
     if (erroreLettura != null) throw erroreLettura!;
     return spese.where((s) => !s.pagata).toList()
+      ..sort((a, b) => a.scadenza.compareTo(b.scadenza));
+  }
+
+  @override
+  Future<List<Spesa>> pagate() async {
+    if (attesa != null) await attesa!.future;
+    if (erroreLettura != null) throw erroreLettura!;
+    return spese.where((s) => s.pagata).toList()
+      ..sort((a, b) => b.pagataIl!.compareTo(a.pagataIl!));
+  }
+
+  @override
+  Future<List<Spesa>> collegateA(String attivitaId) async {
+    if (erroreLettura != null) throw erroreLettura!;
+    return spese.where((s) => s.attivitaId == attivitaId).toList()
       ..sort((a, b) => a.scadenza.compareTo(b.scadenza));
   }
 

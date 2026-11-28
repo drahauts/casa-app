@@ -1,5 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../allegati/allegati_controller.dart';
+import '../allegati/allegati_repository.dart';
+import '../allegati/allegato.dart';
+import '../allegati/sceglitore_file.dart';
+import '../allegati/sezione_allegati.dart';
+import '../attivita/attivita.dart';
+import '../attivita/attivita_repository.dart';
+import '../collegamento/scegli_attivita.dart';
 import '../core/app_exception.dart';
 import '../core/validators.dart';
 import '../onboarding/widgets.dart';
@@ -11,12 +19,35 @@ import 'spese_controller.dart';
 ///
 /// Con [spesa] null è una spesa nuova; altrimenti si modifica quella, e ci
 /// sono anche "Segna come pagata" ed "Elimina" (il cestino in alto).
-/// Ricorrenza e allegati arriveranno nelle Fasi 5 e 4.
+/// Ha anche gli allegati e il collegamento con un'attività (Fase 4); la
+/// ricorrenza arriverà nella Fase 5.
 class ModificaSpesaPage extends StatefulWidget {
-  const ModificaSpesaPage({super.key, required this.controller, this.spesa});
+  const ModificaSpesaPage({
+    super.key,
+    required this.controller,
+    this.spesa,
+    this.attivitaIniziale,
+    required this.attivita,
+    required this.allegati,
+    required this.sceglitore,
+    required this.apriAttivita,
+    this.apriUrl = apriUrlEsterno,
+  });
 
   final SpeseController controller;
   final Spesa? spesa;
+
+  /// Già collegata quando si arriva da "Aggiungi spesa collegata".
+  final Attivita? attivitaIniziale;
+
+  /// Per scegliere l'attività da collegare.
+  final AttivitaRepository attivita;
+  final AllegatiRepository allegati;
+  final SceglitoreFile sceglitore;
+
+  /// Apre il dettaglio dell'attività collegata.
+  final Future<void> Function(Attivita attivita) apriAttivita;
+  final ApriUrl apriUrl;
 
   @override
   State<ModificaSpesaPage> createState() => _ModificaSpesaPageState();
@@ -31,17 +62,32 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
   late DateTime _scadenza;
   bool _variabile = false;
 
+  /// La spesa che si sta modificando: diventa non null dopo il primo
+  /// salvataggio di una spesa nuova (così un nuovo "Salva" non la duplica).
+  Spesa? _spesa;
+  Attivita? _collegata;
+  late final AllegatiController _allegati;
+
   /// Una richiesta alla volta: mentre è in corso i pulsanti sono spenti.
   bool _occupato = false;
   String? _errore;
   bool _mancaCategoria = false;
 
-  bool get _modifica => widget.spesa != null;
+  bool get _modifica => _spesa != null;
 
   @override
   void initState() {
     super.initState();
     final spesa = widget.spesa;
+    _spesa = spesa;
+    _collegata = widget.attivitaIniziale;
+    _allegati = AllegatiController(
+      repository: widget.allegati,
+      tipo: TipoProprietario.spesa,
+      proprietarioId: spesa?.id,
+    )..carica();
+    final attivitaId = spesa?.attivitaId;
+    if (attivitaId != null && _collegata == null) _leggiCollegata(attivitaId);
     if (spesa == null) {
       final oggi = widget.controller.oggi;
       _scadenza = DateTime(oggi.year, oggi.month, oggi.day);
@@ -61,7 +107,39 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
     _titolo.dispose();
     _importo.dispose();
     _note.dispose();
+    _allegati.dispose();
     super.dispose();
+  }
+
+  /// Tutte le attività della casa, aperte e fatte.
+  Future<List<Attivita>> _tutteLeAttivita() async => [
+    ...await widget.attivita.aperte(),
+    ...await widget.attivita.fatte(),
+  ];
+
+  Future<void> _leggiCollegata(String id) async {
+    try {
+      final tutte = await _tutteLeAttivita();
+      final trovata = tutte.where((a) => a.id == id).firstOrNull;
+      if (mounted) setState(() => _collegata = trovata);
+    } catch (_) {
+      // Senza rete il collegamento resta, solo non se ne vede il titolo.
+    }
+  }
+
+  Future<void> _scegliAttivita() async {
+    final List<Attivita> tutte;
+    try {
+      tutte = await _tutteLeAttivita();
+    } on AppException catch (e) {
+      if (mounted) setState(() => _errore = e.messaggio);
+      return;
+    }
+    if (!mounted) return;
+    final scelta = await scegliAttivita(context, attivita: tutte);
+    if (scelta != null && mounted) {
+      setState(() => _collegata = scelta.attivita);
+    }
   }
 
   Future<void> _scegliScadenza() async {
@@ -100,13 +178,19 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
       scadenza: _scadenza,
       importoVariabile: _variabile,
       note: _note.text,
+      attivitaId: _collegata?.id,
     );
     await _esegui(() async {
-      final spesa = widget.spesa;
-      if (spesa == null) {
-        await widget.controller.crea(bozza);
-      } else {
-        await widget.controller.modifica(spesa, bozza);
+      final spesa = _spesa;
+      final salvata = spesa == null
+          ? await widget.controller.crea(bozza)
+          : await widget.controller.modifica(spesa, bozza);
+      _spesa = salvata;
+      // Gli allegati scelti prima di salvare: se uno non si carica la
+      // pagina resta aperta (ora in modifica) con l'errore sotto.
+      if (_allegati.inAttesa.isNotEmpty &&
+          !await _allegati.collegaA(salvata.id)) {
+        return;
       }
       _chiudi('Spesa salvata');
     });
@@ -115,7 +199,7 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
   Future<void> _segnaPagata() {
     final navigatore = Navigator.of(context);
     return _esegui(() async {
-      final pagata = await widget.controller.segnaPagata(widget.spesa!);
+      final pagata = await widget.controller.segnaPagata(_spesa!);
       _chiudi(
         'Spesa pagata',
         azione: SnackBarAction(
@@ -146,7 +230,7 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
 
   Future<void> _elimina() async {
     if (_occupato) return;
-    final spesa = widget.spesa!;
+    final spesa = _spesa!;
     final conferma = await mostraDialogoConferma(
       context,
       titolo: 'Eliminare la spesa?',
@@ -156,7 +240,12 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
     );
     if (!conferma || !mounted) return;
     await _esegui(() async {
-      await widget.controller.elimina(spesa);
+      // Gli allegati vanno via con la spesa; i loro file si tolgono dopo.
+      await widget.allegati.eliminaCon(
+        TipoProprietario.spesa,
+        spesa.id,
+        () => widget.controller.elimina(spesa),
+      );
       _chiudi('Spesa eliminata');
     });
   }
@@ -179,6 +268,32 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
         duration: const Duration(seconds: 6),
       ),
     );
+  }
+
+  List<Widget> _collegamento() {
+    final collegata = _collegata;
+    if (collegata == null) {
+      return [
+        OutlinedButton.icon(
+          onPressed: _occupato ? null : _scegliAttivita,
+          icon: const Icon(Icons.link_rounded),
+          label: const Text("Collega a un'attività"),
+        ),
+      ];
+    }
+    return [
+      CollegamentoSpesaAttivita(
+        titolo: collegata.titolo,
+        onTap: () => widget.apriAttivita(collegata),
+      ),
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton(
+          onPressed: _occupato ? null : _scegliAttivita,
+          child: const Text('Cambia'),
+        ),
+      ),
+    ];
   }
 
   @override
@@ -282,6 +397,16 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
                       maxLines: 4,
                       maxLength: lunghezzaMassimaNote,
                       validator: validaNote,
+                    ),
+                    const SizedBox(height: Spazi.l),
+                    Text('Attività collegata', style: testi.labelMedium),
+                    const SizedBox(height: Spazi.s),
+                    ..._collegamento(),
+                    const SizedBox(height: Spazi.l),
+                    SezioneAllegati(
+                      controller: _allegati,
+                      sceglitore: widget.sceglitore,
+                      apriUrl: widget.apriUrl,
                     ),
                     const SizedBox(height: Spazi.l),
                     MessaggioErrore(_errore),

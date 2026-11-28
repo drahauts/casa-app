@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:casa/allegati/allegato.dart';
+import 'package:casa/attivita/attivita.dart';
 import 'package:casa/core/app_exception.dart';
 import 'package:casa/spese/modifica_spesa_page.dart';
 import 'package:casa/spese/spesa.dart';
@@ -26,8 +28,16 @@ void main() {
 
   late FakeSpeseRepository repo;
   late SpeseController controller;
+  late FakeAttivitaRepository attivita;
+  late FakeAllegatiRepository allegati;
+  late List<Attivita> apertaAttivita;
 
   setUp(() async {
+    attivita = FakeAttivitaRepository([
+      attivitaDiProva('t1', 'Riparare il rubinetto'),
+    ]);
+    allegati = FakeAllegatiRepository();
+    apertaAttivita = [];
     repo = FakeSpeseRepository(spese: [_luce]);
     controller = SpeseController(
       repository: repo,
@@ -42,6 +52,7 @@ void main() {
   Future<void> apri(
     WidgetTester tester, {
     Spesa? spesa,
+    Attivita? attivitaIniziale,
     double scala = 1.0,
   }) async {
     await mostraNelKit(
@@ -51,8 +62,15 @@ void main() {
           child: TextButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) =>
-                    ModificaSpesaPage(controller: controller, spesa: spesa),
+                builder: (_) => ModificaSpesaPage(
+                  controller: controller,
+                  spesa: spesa,
+                  attivitaIniziale: attivitaIniziale,
+                  attivita: attivita,
+                  allegati: allegati,
+                  sceglitore: FakeSceglitoreFile(),
+                  apriAttivita: (a) async => apertaAttivita.add(a),
+                ),
               ),
             ),
             child: const Text('Apri'),
@@ -303,5 +321,72 @@ void main() {
     await apri(tester, spesa: _luce, scala: 1.5);
 
     expect(tester.takeException(), isNull);
+  });
+
+  group('collegamento e allegati', () {
+    testWidgets('con attivitaIniziale il collegamento si vede e si salva', (
+      tester,
+    ) async {
+      await apri(tester, attivitaIniziale: attivita.lista.single);
+      expect(find.text('Riparare il rubinetto'), findsOneWidget);
+      await compilaLuce(tester);
+      await salva(tester);
+      expect(repo.ultimaBozza?.attivitaId, 't1');
+    });
+
+    testWidgets("Collega a un'attività → scelta → salvata nella bozza", (
+      tester,
+    ) async {
+      await apri(tester, spesa: _luce);
+      final collega = find.text("Collega a un'attività");
+      await tester.ensureVisible(collega);
+      await tester.tap(collega);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Riparare il rubinetto'));
+      await tester.pumpAndSettle();
+      await salva(tester);
+      expect(repo.ultimaBozza?.attivitaId, 't1');
+    });
+
+    testWidgets("toccando il collegamento si apre l'attività", (tester) async {
+      await apri(tester, attivitaIniziale: attivita.lista.single);
+      final link = find.text('Riparare il rubinetto');
+      await tester.ensureVisible(link);
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(apertaAttivita.single.id, 't1');
+    });
+
+    testWidgets('una spesa salvata collegata mostra la sua attività', (
+      tester,
+    ) async {
+      final collegata = Spesa(
+        id: 's2',
+        titolo: 'Idraulico',
+        importo: 120,
+        categoria: CategoriaSpesa.manutenzione,
+        scadenza: DateTime(2026, 12, 5),
+        attivitaId: 't1',
+      );
+      repo.spese.add(collegata);
+      await apri(tester, spesa: collegata);
+      expect(find.text('Riparare il rubinetto'), findsOneWidget);
+    });
+
+    testWidgets("c'è la sezione Allegati", (tester) async {
+      await apri(tester);
+      expect(find.bySemanticsLabel('Aggiungi allegato'), findsOneWidget);
+    });
+
+    testWidgets('eliminare la spesa passa dagli allegati', (tester) async {
+      await apri(tester, spesa: _luce);
+      await tester.tap(find.byTooltip('Elimina'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Elimina'));
+      await tester.pumpAndSettle();
+      expect(allegati.eliminaConTipo, TipoProprietario.spesa);
+      expect(allegati.eliminaConId, 's1');
+      expect(repo.eliminaChiamate, 1);
+    });
   });
 }

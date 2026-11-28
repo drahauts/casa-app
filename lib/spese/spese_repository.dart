@@ -9,6 +9,12 @@ abstract interface class SpeseRepository {
   /// Le spese non ancora pagate, dalla scadenza più vicina.
   Future<List<Spesa>> daPagare();
 
+  /// Le spese pagate, dalla più recente (per lo Storico).
+  Future<List<Spesa>> pagate();
+
+  /// Le spese collegate a un'attività, per scadenza.
+  Future<List<Spesa>> collegateA(String attivitaId);
+
   Future<Spesa> crea(String homeId, BozzaSpesa bozza);
 
   /// [importoStimato] è il valore da salvare: torna a false quando
@@ -44,6 +50,30 @@ class SupabaseSpeseRepository implements SpeseRepository {
           .isFilter('pagata_il', null)
           .order('scadenza', ascending: true)
           .order('titolo', ascending: true);
+      return righe.map(Spesa.fromJson).toList();
+    });
+  }
+
+  @override
+  Future<List<Spesa>> pagate() {
+    return traduciErrori(() async {
+      final righe = await _client
+          .from(_tabella)
+          .select()
+          .not('pagata_il', 'is', null)
+          .order('pagata_il', ascending: false);
+      return righe.map(Spesa.fromJson).toList();
+    });
+  }
+
+  @override
+  Future<List<Spesa>> collegateA(String attivitaId) {
+    return traduciErrori(() async {
+      final righe = await _client
+          .from(_tabella)
+          .select()
+          .eq('attivita_id', attivitaId)
+          .order('scadenza', ascending: true);
       return righe.map(Spesa.fromJson).toList();
     });
   }

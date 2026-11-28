@@ -99,8 +99,8 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
   }
 
   /// Il modulo dell'attività: nuova se [attivita] è null.
-  void _apriAttivita([Attivita? attivita]) {
-    Navigator.of(context).push(
+  Future<void> _apriAttivita([Attivita? attivita]) {
+    return Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => AttivitaFormPage(
           controller: _attivita,
@@ -108,6 +108,8 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
           sceglitore: _sceglitore,
           attivita: attivita,
           nomiMembri: _nomiMembri,
+          spese: widget.repository,
+          apriSpesa: _apriSpesa,
         ),
       ),
     );
@@ -120,11 +122,20 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
     return profilo == null ? const {} : {profilo.id: profilo.nome};
   }
 
-  /// Il modulo della spesa: nuova se [spesa] è null.
-  void _apriSpesa([Spesa? spesa]) {
-    Navigator.of(context).push(
+  /// Il modulo della spesa: nuova se [spesa] è null. Si aspetta la chiusura,
+  /// così chi la apre (per esempio un'attività) può rileggere i dati.
+  Future<void> _apriSpesa({Spesa? spesa, Attivita? attivitaIniziale}) {
+    return Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ModificaSpesaPage(controller: _spese, spesa: spesa),
+        builder: (_) => ModificaSpesaPage(
+          controller: _spese,
+          spesa: spesa,
+          attivitaIniziale: attivitaIniziale,
+          attivita: widget.attivita,
+          allegati: widget.allegati,
+          sceglitore: _sceglitore,
+          apriAttivita: _apriAttivita,
+        ),
       ),
     );
   }
@@ -161,7 +172,7 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
                   _filtro = null;
                   _attiva = SchedaCasa.spese;
                 }),
-                onApri: _apriSpesa,
+                onApri: (spesa) => _apriSpesa(spesa: spesa),
                 attivita: _attivita,
                 onApriAttivita: _apriAttivita,
                 onVediAttivita: () => _vai(SchedaCasa.attivita),
@@ -170,8 +181,8 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
                 controller: _spese,
                 filtro: _filtro,
                 onTogliFiltro: () => setState(() => _filtro = null),
-                onApri: _apriSpesa,
-                onAggiungi: _apriSpesa,
+                onApri: (spesa) => _apriSpesa(spesa: spesa),
+                onAggiungi: () => _apriSpesa(),
               ),
               AttivitaPage(
                 controller: _attivita,
