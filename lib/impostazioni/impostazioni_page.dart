@@ -25,6 +25,9 @@ class ImpostazioniPage extends StatelessWidget {
     if (!context.mounted) return;
     // L'app è tornata al benvenuto: si chiudono le schermate rimaste sopra.
     if (controller.step == OnboardingStep.benvenuto) {
+      // Anche i messaggi in basso (per esempio "Spesa pagata · Annulla")
+      // appartengono all'account appena uscito.
+      ScaffoldMessenger.of(context).clearSnackBars();
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
   }

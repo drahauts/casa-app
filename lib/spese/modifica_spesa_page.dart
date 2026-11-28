@@ -162,126 +162,147 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
   }
 
   /// Chiude il modulo e mostra [messaggio] nella schermata sotto.
+  ///
+  /// Si chiude solo se il modulo è ancora in cima: altrimenti `pop` toglierebbe
+  /// la schermata sotto.
   void _chiudi(String messaggio, {SnackBarAction? azione}) {
     if (!mounted) return;
     final messaggi = ScaffoldMessenger.of(context);
-    Navigator.of(context).pop();
-    messaggi.showSnackBar(SnackBar(content: Text(messaggio), action: azione));
+    if (ModalRoute.of(context)?.isCurrent ?? false) Navigator.of(context).pop();
+    messaggi.showSnackBar(
+      SnackBar(
+        content: Text(messaggio),
+        action: azione,
+        // Con un'azione Flutter la terrebbe per sempre, e le SnackBar dopo
+        // resterebbero in coda dietro di lei.
+        persist: false,
+        duration: const Duration(seconds: 6),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final c = CasaColori.of(context);
     final testi = Theme.of(context).textTheme;
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SfondoCasa(
-        child: SafeArea(
-          child: Form(
-            key: _form,
-            // Non ListView: costruisce solo i campi visibili, e Form.validate
-            // salterebbe quelli fuori schermo.
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(Spazi.l),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  IntestazioneCasa(
-                    titolo: _modifica ? 'Modifica spesa' : 'Nuova spesa',
-                    onIndietro: () => Navigator.of(context).maybePop(),
-                    azione: _modifica
-                        ? IconButton(
-                            onPressed: _occupato ? null : _elimina,
-                            tooltip: 'Elimina',
-                            icon: const Icon(Icons.delete_outline_rounded),
-                          )
-                        : null,
-                  ),
-                  const SizedBox(height: Spazi.xl),
-                  TextFormField(
-                    controller: _titolo,
-                    decoration: const InputDecoration(labelText: 'Titolo'),
-                    textCapitalization: TextCapitalization.sentences,
-                    maxLength: lunghezzaMassimaTitolo,
-                    validator: validaTitolo,
-                  ),
-                  const SizedBox(height: Spazi.m),
-                  CampoImporto(controller: _importo, validator: validaImporto),
-                  const SizedBox(height: Spazi.l),
-                  Text('Categoria', style: testi.labelMedium),
-                  const SizedBox(height: Spazi.s),
-                  SelettoreCategoria(
-                    selezionata: _categoria,
-                    onScelta: (categoria) => setState(() {
-                      _categoria = categoria;
-                      _mancaCategoria = false;
-                    }),
-                  ),
-                  if (_mancaCategoria) ...[
-                    const SizedBox(height: Spazi.xs),
-                    Text(
-                      'Scegli una categoria',
-                      style: testi.bodySmall!.copyWith(color: c.erroreTesto),
+    // Mentre una richiesta è in corso non si torna indietro: alla fine il
+    // modulo si chiude da solo (o mostra l'errore).
+    return PopScope(
+      canPop: !_occupato,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SfondoCasa(
+          child: SafeArea(
+            child: Form(
+              key: _form,
+              // Non ListView: costruisce solo i campi visibili, e Form.validate
+              // salterebbe quelli fuori schermo.
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(Spazi.l),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    IntestazioneCasa(
+                      titolo: _modifica ? 'Modifica spesa' : 'Nuova spesa',
+                      // Mentre è occupato, PopScope blocca il ritorno.
+                      onIndietro: () => Navigator.of(context).maybePop(),
+                      azione: _modifica
+                          ? IconButton(
+                              onPressed: _occupato ? null : _elimina,
+                              tooltip: 'Elimina',
+                              icon: const Icon(Icons.delete_outline_rounded),
+                            )
+                          : null,
                     ),
-                  ],
-                  const SizedBox(height: Spazi.l),
-                  Text('Scadenza', style: testi.labelMedium),
-                  const SizedBox(height: Spazi.s),
-                  RigaImpostazione(
-                    icona: Icons.event_rounded,
-                    testo: formattaDataLunga(_scadenza),
-                    onTap: _occupato ? null : _scegliScadenza,
-                  ),
-                  const SizedBox(height: Spazi.m),
-                  SuperficieVetro(
-                    padding: EdgeInsets.zero,
-                    // Material proprio: l'effetto del tocco si vede sopra il vetro.
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: SwitchListTile(
-                        value: _variabile,
-                        onChanged: (v) => setState(() => _variabile = v),
-                        title: Text(
-                          'Importo variabile',
-                          style: testi.bodyLarge,
-                        ),
-                        subtitle: Text(
-                          'Per esempio la luce: cambia ogni volta',
-                          style: testi.bodySmall,
+                    const SizedBox(height: Spazi.xl),
+                    TextFormField(
+                      controller: _titolo,
+                      decoration: const InputDecoration(labelText: 'Titolo'),
+                      textCapitalization: TextCapitalization.sentences,
+                      maxLength: lunghezzaMassimaTitolo,
+                      validator: validaTitolo,
+                    ),
+                    const SizedBox(height: Spazi.m),
+                    CampoImporto(
+                      controller: _importo,
+                      validator: validaImporto,
+                    ),
+                    const SizedBox(height: Spazi.l),
+                    Text('Categoria', style: testi.labelMedium),
+                    const SizedBox(height: Spazi.s),
+                    SelettoreCategoria(
+                      selezionata: _categoria,
+                      onScelta: (categoria) => setState(() {
+                        _categoria = categoria;
+                        _mancaCategoria = false;
+                      }),
+                    ),
+                    if (_mancaCategoria) ...[
+                      const SizedBox(height: Spazi.xs),
+                      Text(
+                        'Scegli una categoria',
+                        style: testi.bodySmall!.copyWith(color: c.erroreTesto),
+                      ),
+                    ],
+                    const SizedBox(height: Spazi.l),
+                    Text('Scadenza', style: testi.labelMedium),
+                    const SizedBox(height: Spazi.s),
+                    RigaImpostazione(
+                      icona: Icons.event_rounded,
+                      testo: formattaDataLunga(_scadenza),
+                      onTap: _occupato ? null : _scegliScadenza,
+                    ),
+                    const SizedBox(height: Spazi.m),
+                    SuperficieVetro(
+                      padding: EdgeInsets.zero,
+                      // Material proprio: l'effetto del tocco si vede sopra il vetro.
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: SwitchListTile(
+                          value: _variabile,
+                          onChanged: (v) => setState(() => _variabile = v),
+                          title: Text(
+                            'Importo variabile',
+                            style: testi.bodyLarge,
+                          ),
+                          subtitle: Text(
+                            'Per esempio la luce: cambia ogni volta',
+                            style: testi.bodySmall,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: Spazi.m),
-                  TextFormField(
-                    controller: _note,
-                    decoration: const InputDecoration(
-                      labelText: 'Note (facoltative)',
-                    ),
-                    minLines: 1,
-                    maxLines: 4,
-                    maxLength: lunghezzaMassimaNote,
-                    validator: validaNote,
-                  ),
-                  const SizedBox(height: Spazi.l),
-                  MessaggioErrore(_errore),
-                  const SizedBox(height: Spazi.s),
-                  FilledButton(
-                    onPressed: _occupato ? null : _salva,
-                    child: EtichettaPulsante(
-                      testo: 'Salva',
-                      occupato: _occupato,
-                    ),
-                  ),
-                  if (_modifica) ...[
                     const SizedBox(height: Spazi.m),
-                    OutlinedButton.icon(
-                      onPressed: _occupato ? null : _segnaPagata,
-                      icon: const Icon(Icons.check_circle_outline_rounded),
-                      label: const Text('Segna come pagata'),
+                    TextFormField(
+                      controller: _note,
+                      decoration: const InputDecoration(
+                        labelText: 'Note (facoltative)',
+                      ),
+                      minLines: 1,
+                      maxLines: 4,
+                      maxLength: lunghezzaMassimaNote,
+                      validator: validaNote,
                     ),
+                    const SizedBox(height: Spazi.l),
+                    MessaggioErrore(_errore),
+                    const SizedBox(height: Spazi.s),
+                    FilledButton(
+                      onPressed: _occupato ? null : _salva,
+                      child: EtichettaPulsante(
+                        testo: 'Salva',
+                        occupato: _occupato,
+                      ),
+                    ),
+                    if (_modifica) ...[
+                      const SizedBox(height: Spazi.m),
+                      OutlinedButton.icon(
+                        onPressed: _occupato ? null : _segnaPagata,
+                        icon: const Icon(Icons.check_circle_outline_rounded),
+                        label: const Text('Segna come pagata'),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

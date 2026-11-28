@@ -260,6 +260,44 @@ void main() {
     });
   });
 
+  testWidgets('"Spesa pagata" sparisce da sola e non blocca le altre', (
+    tester,
+  ) async {
+    await apri(tester, spesa: _luce);
+    await tester.ensureVisible(find.text('Segna come pagata'));
+    await tester.tap(find.text('Segna come pagata'));
+    await tester.pumpAndSettle();
+    expect(find.text('Spesa pagata'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Spesa pagata'), findsNothing);
+  });
+
+  testWidgets(
+    '"Indietro" durante il salvataggio non chiude la schermata sotto',
+    (tester) async {
+      final attesa = Completer<void>();
+      repo.attesa = attesa;
+      await apri(tester);
+      await compilaLuce(tester);
+      await tester.ensureVisible(find.text('Salva'));
+      await tester.tap(find.text('Salva'));
+      await tester.pump();
+
+      final navigatore = tester.state<NavigatorState>(find.byType(Navigator));
+      await navigatore.maybePop();
+      await tester.pump(const Duration(milliseconds: 50));
+      attesa.complete();
+      await tester.pumpAndSettle();
+
+      expect(repo.creaChiamate, 1);
+      expect(find.text('Apri'), findsOneWidget);
+      expect(find.text('Spesa salvata'), findsOneWidget);
+    },
+  );
+
   testWidgets('a 1,5× non va in overflow', (tester) async {
     comeUnTelefono(tester);
     await apri(tester, spesa: _luce, scala: 1.5);

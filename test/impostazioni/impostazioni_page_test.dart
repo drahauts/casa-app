@@ -1,5 +1,6 @@
 import 'package:casa/impostazioni/impostazioni_page.dart';
 import 'package:casa/onboarding/onboarding_controller.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -61,6 +62,19 @@ void main() {
 
     expect(copiato, 'ABCD2345');
     expect(find.text('Codice copiato'), findsOneWidget);
+  });
+
+  testWidgets('"Esci" toglie i messaggi rimasti sullo schermo', (tester) async {
+    await mostra(tester);
+    ScaffoldMessenger.of(tester.element(find.text('Esci')))
+        .showSnackBar(const SnackBar(content: Text('Spesa pagata')));
+    await tester.pumpAndSettle();
+    expect(find.text('Spesa pagata'), findsOneWidget);
+
+    await tester.tap(find.text('Esci'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Spesa pagata'), findsNothing);
   });
 
   for (final luminosita in Brightness.values) {
