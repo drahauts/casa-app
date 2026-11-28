@@ -155,12 +155,14 @@ void main() {
 
   for (final luminosita in Brightness.values) {
     for (final passo in passiConSfondo) {
-      testWidgets('${passo.name} a 1,5× (${luminosita.name}): niente overflow',
-          (tester) async {
-        await vaiA(passo);
-        await mostra(tester, luminosita: luminosita, scala: 1.5);
-        expect(tester.takeException(), isNull);
-      });
+      testWidgets(
+        '${passo.name} a 1,5× (${luminosita.name}): niente overflow',
+        (tester) async {
+          await vaiA(passo);
+          await mostra(tester, luminosita: luminosita, scala: 1.5);
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
   }
 }

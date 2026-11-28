@@ -17,9 +17,8 @@ Future<void> mostraNelKit(
       supportedLocales: const [Locale('it', 'IT')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(textScaler: TextScaler.linear(scala)),
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(scala)),
         child: child!,
       ),
       home: Scaffold(body: figlio),

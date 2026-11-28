@@ -59,7 +59,10 @@ class CardTotale extends StatelessWidget {
             runSpacing: Spazi.s,
             children: vuota
                 ? const [
-                    ChipCasa('Tutto pagato 🎉', variante: VarianteChip.successo),
+                    ChipCasa(
+                      'Tutto pagato 🎉',
+                      variante: VarianteChip.successo,
+                    ),
                   ]
                 : [
                     if (scadute > 0)

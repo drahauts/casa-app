@@ -219,11 +219,7 @@ class CasaColori extends ThemeExtension<CasaColori> {
       )!,
       categorie: {
         for (final cat in CategoriaSpesa.values)
-          cat: ColoriCategoria.lerp(
-            categorie[cat]!,
-            other.categorie[cat]!,
-            t,
-          ),
+          cat: ColoriCategoria.lerp(categorie[cat]!, other.categorie[cat]!, t),
       },
     );
   }

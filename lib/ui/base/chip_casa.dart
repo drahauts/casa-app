@@ -7,11 +7,7 @@ enum VarianteChip { neutra, errore, successo, stimata }
 
 /// Chip e badge del kit (spec §8.6): una pillola con un testo breve.
 class ChipCasa extends StatelessWidget {
-  const ChipCasa(
-    this.testo, {
-    super.key,
-    this.variante = VarianteChip.neutra,
-  });
+  const ChipCasa(this.testo, {super.key, this.variante = VarianteChip.neutra});
 
   final String testo;
   final VarianteChip variante;
@@ -38,7 +34,8 @@ class ChipCasa extends StatelessWidget {
         ),
         child: Text(
           testo,
-          style: Theme.of(context).textTheme.labelSmall!.copyWith(color: colore),
+          style: Theme.of(context).textTheme.labelSmall!
+              .copyWith(color: colore),
         ),
       ),
     );

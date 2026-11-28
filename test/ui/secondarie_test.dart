@@ -29,10 +29,7 @@ void main() {
   });
 
   testWidgets('IndicatorePassi si legge "Passo 2 di 4"', (tester) async {
-    await mostraNelKit(
-      tester,
-      const IndicatorePassi(totale: 4, attivo: 1),
-    );
+    await mostraNelKit(tester, const IndicatorePassi(totale: 4, attivo: 1));
     expect(find.bySemanticsLabel('Passo 2 di 4'), findsOneWidget);
   });
 
@@ -146,7 +143,9 @@ void main() {
     expect(await apriDialogo(tester, 'Esci dalla casa'), isTrue);
   });
 
-  testWidgets('DialogoConferma distruttivo: pulsante in errore', (tester) async {
+  testWidgets('DialogoConferma distruttivo: pulsante in errore', (
+    tester,
+  ) async {
     await mostraNelKit(
       tester,
       Builder(

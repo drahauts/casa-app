@@ -83,4 +83,12 @@ void main() {
   test('toString restituisce il messaggio', () {
     expect(const AppException('Ciao').toString(), 'Ciao');
   });
+
+  test('SPESA_NON_TROVATA → "Spesa non trovata"', () {
+    expect(
+      AppException.fromRpcMessage('SPESA_NON_TROVATA').messaggio,
+      'Spesa non trovata',
+    );
+    expect(AppException.spesaNonTrovata.messaggio, 'Spesa non trovata');
+  });
 }

@@ -34,11 +34,7 @@ class SuperficieVetro extends StatelessWidget {
     if (onTap != null) {
       contenuto = Material(
         type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: angoli,
-          child: contenuto,
-        ),
+        child: InkWell(onTap: onTap, borderRadius: angoli, child: contenuto),
       );
     }
     return DecoratedBox(

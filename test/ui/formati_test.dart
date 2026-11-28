@@ -54,4 +54,9 @@ void main() {
     expect(plurale(4, 'spesa', 'spese'), '4 spese');
     expect(plurale(0, 'spesa', 'spese'), '0 spese');
   });
+
+  test('formattaMeseAnno: "Novembre 2026"', () {
+    expect(formattaMeseAnno(DateTime(2026, 11, 5)), 'Novembre 2026');
+    expect(formattaMeseAnno(DateTime(2027, 1, 31)), 'Gennaio 2027');
+  });
 }

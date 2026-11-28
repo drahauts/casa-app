@@ -27,6 +27,12 @@ String formattaDataLunga(DateTime data) =>
 /// "novembre"
 String formattaMese(DateTime data) => DateFormat('MMMM', _lingua).format(data);
 
+/// "Novembre 2026": il titolo di un gruppo di spese.
+String formattaMeseAnno(DateTime data) {
+  final testo = DateFormat('MMMM y', _lingua).format(data);
+  return testo[0].toUpperCase() + testo.substring(1);
+}
+
 /// Legge un importo scritto all'italiana ("1.083,90", "12,5 €").
 /// Restituisce null se il testo è vuoto o non è un numero.
 ///

@@ -3,6 +3,8 @@
 /// si aspetta `TextFormField.validator`).
 library;
 
+import '../ui/formati.dart' show leggiImporto;
+
 final _email = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
 /// Alfabeto del codice d'invito: niente 0, O, 1, I (si confondono).
@@ -40,5 +42,38 @@ String normalizzaCodice(String v) => v.trim().toUpperCase();
 
 String? validaCodice(String? v) {
   if (!_codice.hasMatch(normalizzaCodice(v ?? ''))) return 'Codice non valido';
+  return null;
+}
+
+const lunghezzaMassimaTitolo = 80;
+const lunghezzaMassimaNote = 500;
+
+/// Il più grande importo che il database accetta.
+const importoMassimo = 99999999.99;
+
+String? validaTitolo(String? v) {
+  final testo = (v ?? '').trim();
+  if (testo.isEmpty) return 'Inserisci il titolo';
+  if (testo.length > lunghezzaMassimaTitolo) return 'Massimo 80 caratteri';
+  return null;
+}
+
+/// Maggiore di 0, al massimo 2 decimali e non oltre [importoMassimo].
+String? validaImporto(String? v) {
+  const messaggio = 'Inserisci un importo valido';
+  final importo = leggiImporto(v ?? '');
+  if (importo == null || importo <= 0 || importo > importoMassimo) {
+    return messaggio;
+  }
+  // 12,345 ha 3 decimali: il database lo rifiuterebbe.
+  final centesimi = importo * 100;
+  if ((centesimi - centesimi.round()).abs() > 1e-6) return messaggio;
+  return null;
+}
+
+String? validaNote(String? v) {
+  if ((v ?? '').trim().length > lunghezzaMassimaNote) {
+    return 'Massimo 500 caratteri';
+  }
   return null;
 }

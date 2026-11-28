@@ -11,6 +11,7 @@ class AppException implements Exception {
   static const nessunaConnessione = AppException('Nessuna connessione');
   static const generico = AppException('Qualcosa è andato storto, riprova');
   static const giaInUnaCasa = AppException('Fai già parte di una casa');
+  static const spesaNonTrovata = AppException('Spesa non trovata');
 
   /// Traduce il codice di errore di Supabase Auth (`AuthException.code`).
   factory AppException.fromAuthCode(String? code) {
@@ -27,7 +28,7 @@ class AppException implements Exception {
     }
   }
 
-  /// Traduce il messaggio fisso lanciato dalle RPC `create_home`/`join_home`.
+  /// Traduce il messaggio fisso lanciato dalle nostre RPC (casa e spese).
   factory AppException.fromRpcMessage(String message) {
     switch (message) {
       case 'CODICE_NON_VALIDO':
@@ -36,6 +37,8 @@ class AppException implements Exception {
         return giaInUnaCasa;
       case 'NOME_CASA_NON_VALIDO':
         return const AppException('Inserisci il nome della casa');
+      case 'SPESA_NON_TROVATA':
+        return spesaNonTrovata;
       default:
         return generico;
     }

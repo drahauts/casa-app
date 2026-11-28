@@ -83,4 +83,44 @@ void main() {
       expect(validaCodice(null), 'Codice non valido');
     });
   });
+
+  group('validaTitolo', () {
+    test('vuoto o solo spazi → messaggio', () {
+      expect(validaTitolo('   '), 'Inserisci il titolo');
+      expect(validaTitolo(null), 'Inserisci il titolo');
+    });
+
+    test('81 caratteri → troppo lungo', () {
+      expect(validaTitolo('a' * 81), 'Massimo 80 caratteri');
+    });
+
+    test('80 caratteri con spazi ai bordi → ok', () {
+      expect(validaTitolo('  ${'a' * 80} '), isNull);
+    });
+  });
+
+  group('validaImporto', () {
+    for (final sbagliato in ['', '0', 'abc', '12,345', '100000000', '0,00']) {
+      test('"$sbagliato" → messaggio', () {
+        expect(validaImporto(sbagliato), 'Inserisci un importo valido');
+      });
+    }
+
+    for (final giusto in ['1.083,90', '84.5', '12', '99.999.999,99']) {
+      test('"$giusto" → ok', () {
+        expect(validaImporto(giusto), isNull);
+      });
+    }
+  });
+
+  group('validaNote', () {
+    test('null o vuote → ok', () {
+      expect(validaNote(null), isNull);
+      expect(validaNote(''), isNull);
+    });
+
+    test('501 caratteri → troppo lunghe', () {
+      expect(validaNote('n' * 501), 'Massimo 500 caratteri');
+    });
+  });
 }

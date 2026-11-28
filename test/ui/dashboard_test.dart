@@ -143,10 +143,7 @@ void main() {
   });
 
   testWidgets('GrigliaBento con un numero dispari di figli', (tester) async {
-    await mostraNelKit(
-      tester,
-      GrigliaBento(figli: quattro().take(3).toList()),
-    );
+    await mostraNelKit(tester, GrigliaBento(figli: quattro().take(3).toList()));
     expect(tester.takeException(), isNull);
     expect(find.text('figlio 2'), findsOneWidget);
   });

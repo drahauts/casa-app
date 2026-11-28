@@ -5,14 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'aiuto.dart';
 
 void main() {
-  testWidgets('SfondoCasa funziona anche in un MaterialApp senza il nostro tema',
-      (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: SfondoCasa(child: Text('ciao'))),
-    );
-    expect(tester.takeException(), isNull);
-    expect(find.text('ciao'), findsOneWidget);
-  });
+  testWidgets(
+    'SfondoCasa funziona anche in un MaterialApp senza il nostro tema',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: SfondoCasa(child: Text('ciao'))),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('ciao'), findsOneWidget);
+    },
+  );
 
   testWidgets('SuperficieVetro non usa BackdropFilter', (tester) async {
     await mostraNelKit(tester, const SuperficieVetro(child: Text('vetro')));

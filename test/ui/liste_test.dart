@@ -126,10 +126,7 @@ void main() {
   testWidgets('RigaAttivita: la casella ha un\'area di almeno 48', (
     tester,
   ) async {
-    await mostraNelKit(
-      tester,
-      RigaAttivita(titolo: 'Spesa', onFatta: () {}),
-    );
+    await mostraNelKit(tester, RigaAttivita(titolo: 'Spesa', onFatta: () {}));
     final area = tester.getSize(find.byKey(const Key('casella-attivita')));
     expect(area.width, greaterThanOrEqualTo(48));
     expect(area.height, greaterThanOrEqualTo(48));
