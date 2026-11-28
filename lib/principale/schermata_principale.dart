@@ -15,8 +15,10 @@ import '../spese/spesa.dart';
 import '../spese/spese_controller.dart';
 import '../spese/spese_page.dart';
 import '../spese/spese_repository.dart';
+import '../storico/storico_controller.dart';
+import '../storico/storico_page.dart';
+import '../storico/voce_storico.dart';
 import '../ui/kit.dart';
-import 'in_arrivo.dart';
 
 /// Lo "scheletro" dell'app dopo l'onboarding: le 4 schede e la barra in
 /// basso con il + (spec §7.5).
@@ -52,6 +54,7 @@ class SchermataPrincipale extends StatefulWidget {
 class _SchermataPrincipaleState extends State<SchermataPrincipale> {
   late final SpeseController _spese;
   late final AttivitaController _attivita;
+  late final StoricoController _storico;
   late final SceglitoreFile _sceglitore =
       widget.sceglitore ?? SceglitoreFileReale();
   SchedaCasa _attiva = SchedaCasa.home;
@@ -72,12 +75,19 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
       repository: widget.attivita,
       allegati: widget.allegati,
     )..carica();
+    // Lo Storico si legge quando si apre la sua scheda.
+    _storico = StoricoController(
+      spese: widget.repository,
+      attivita: widget.attivita,
+      oggi: widget.adesso,
+    );
   }
 
   @override
   void dispose() {
     _spese.dispose();
     _attivita.dispose();
+    _storico.dispose();
     super.dispose();
   }
 
@@ -85,6 +95,19 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
     setState(() => _attiva = scheda);
     // Aprendo la scheda si rilegge: l'altra persona può aver cambiato qualcosa.
     if (scheda == SchedaCasa.attivita) _attivita.carica();
+    if (scheda == SchedaCasa.storico) _storico.carica();
+  }
+
+  /// Dallo Storico si apre il modulo dell'elemento; al ritorno si rilegge,
+  /// perché lì si può riaprire un'attività o annullare un pagamento.
+  Future<void> _apriDalloStorico(VoceStorico voce) async {
+    switch (voce) {
+      case VoceSpesa(:final spesa):
+        await _apriSpesa(spesa: spesa);
+      case VoceAttivita(:final attivita):
+        await _apriAttivita(attivita);
+    }
+    await _storico.carica();
   }
 
   Future<void> _piu() async {
@@ -189,7 +212,11 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
                 onApri: _apriAttivita,
                 onAggiungi: _apriAttivita,
               ),
-              const InArrivo(scheda: SchedaCasa.storico),
+              StoricoPage(
+                controller: _storico,
+                onApri: _apriDalloStorico,
+                nomiMembri: _nomiMembri,
+              ),
             ],
           ),
         ),

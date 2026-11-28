@@ -54,7 +54,7 @@ void main() {
     expect(repo.daPagareChiamate, 1);
   });
 
-  testWidgets('la scheda Attività mostra le attività; Storico è "In arrivo"', (
+  testWidgets('le schede Attività e Storico mostrano i loro dati', (
     tester,
   ) async {
     await mostra(tester);
@@ -64,7 +64,8 @@ void main() {
     expect(find.text('Bentornato,'), findsNothing);
 
     await tocca(tester, SchedaCasa.storico);
-    expect(find.text('In arrivo'), findsOneWidget);
+    expect(find.text('Cerca nello storico'), findsOneWidget);
+    expect(find.textContaining('Lo storico è vuoto'), findsOneWidget);
 
     await tocca(tester, SchedaCasa.home);
     expect(find.text('Bentornato,'), findsOneWidget);
@@ -195,5 +196,23 @@ void main() {
     await mostra(tester, scala: 1.5);
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("un'attività fatta compare nello Storico", (tester) async {
+    await mostra(tester);
+    await tocca(tester, SchedaCasa.attivita);
+    final casella = find.byKey(const Key('casella-attivita')).last;
+    await tester.tap(casella);
+    await tester.pumpAndSettle();
+    // Nel test c'è un secondo Scaffold intorno (mostraNelKit): la SnackBar
+    // finirebbe sopra la barra e il tocco su "Storico" premerebbe "Annulla".
+    ScaffoldMessenger.of(
+      tester.element(find.byType(SchermataPrincipale)),
+    ).removeCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    await tocca(tester, SchedaCasa.storico);
+    expect(find.text('Riparare il rubinetto'), findsOneWidget);
+    expect(find.textContaining('Fatta il'), findsOneWidget);
   });
 }
