@@ -35,7 +35,6 @@ class _SplashCasaState extends State<SplashCasa>
   final List<ui.Image> _fotogrammi = [];
   final List<Duration> _durateFotogrammi = [];
   late final Ticker _ticker = createTicker(_avanzaFotogrammi);
-  ui.Codec? _codec;
   var _indiceFotogramma = -1;
   var _ultimoTick = Duration.zero;
   var _tempoFotogramma = Duration.zero;
@@ -66,8 +65,6 @@ class _SplashCasaState extends State<SplashCasa>
       _avviata = true;
       _completata = true;
       if (_ticker.isActive) _ticker.stop();
-      _codec?.dispose();
-      _codec = null;
       _indiceFotogramma = -1;
       _notificaCompletamentoDopoIlFrame();
     } else if (!_avviata) {
@@ -84,7 +81,6 @@ class _SplashCasaState extends State<SplashCasa>
       codec = await ui.instantiateImageCodec(
         dati.buffer.asUint8List(dati.offsetInBytes, dati.lengthInBytes),
       );
-      _codec = codec;
 
       for (var i = 0; i < codec.frameCount; i++) {
         if (!mounted || _riduciMovimento) return;
@@ -106,7 +102,6 @@ class _SplashCasaState extends State<SplashCasa>
       if (mounted) _completaAnimazione();
     } finally {
       codec?.dispose();
-      if (identical(_codec, codec)) _codec = null;
     }
   }
 
@@ -146,7 +141,6 @@ class _SplashCasaState extends State<SplashCasa>
   @override
   void dispose() {
     _ticker.dispose();
-    _codec?.dispose();
     for (final fotogramma in _fotogrammi) {
       fotogramma.dispose();
     }
@@ -202,7 +196,9 @@ class _SplashCasaState extends State<SplashCasa>
   }
 
   Widget get _immagine {
-    if (_completata || _fotogrammi.isEmpty) {
+    if (_completata ||
+        _indiceFotogramma < 0 ||
+        _indiceFotogramma >= _fotogrammi.length) {
       return Semantics(
         label: 'Casa costruita',
         image: true,

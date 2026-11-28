@@ -10,9 +10,16 @@ Finder semantica(String etichetta) => find.byWidgetPredicate(
 Future<void> aspettaPrimoFotogramma(WidgetTester tester) async {
   await tester.runAsync(() async {
     await rootBundle.load('assets/casa_house_build_splash.gif');
-    await Future<void>.delayed(const Duration(milliseconds: 50));
   });
-  await tester.pump();
+  final animazione = semantica('Costruzione della casa');
+  for (var tentativo = 0; tentativo < 100; tentativo++) {
+    await tester.pump();
+    if (animazione.evaluate().isNotEmpty) return;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+  }
+  fail('La GIF non ha mostrato il primo fotogramma entro 2 secondi.');
 }
 
 void main() {
