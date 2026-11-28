@@ -68,6 +68,10 @@ class _SpesePageState extends State<SpesePage> {
                 child: InputChip(
                   avatar: Icon(filtro.icona),
                   label: Text(filtro.etichetta),
+                  // Esplicito: con Material 3 la chip non legge il colore
+                  // dallo stile "a stati" del tema e il testo uscirebbe nero.
+                  labelStyle: Theme.of(context).textTheme.labelMedium!
+                      .copyWith(color: CasaColori.of(context).testo),
                   onDeleted: widget.onTogliFiltro,
                   deleteButtonTooltipMessage: 'Togli il filtro',
                 ),

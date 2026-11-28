@@ -4,6 +4,7 @@ import 'package:casa/spese/spese_controller.dart';
 import 'package:casa/spese/spese_page.dart';
 import 'package:casa/ui/kit.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes.dart';
@@ -153,6 +154,35 @@ void main() {
     await tester.tap(find.byTooltip('Togli il filtro'));
     expect(filtroTolto, CategoriaSpesa.luce);
   });
+
+  for (final luminosita in Brightness.values) {
+    testWidgets('la chip del filtro si legge ($luminosita)', (tester) async {
+      await controller.carica();
+      await mostraNelKit(
+        tester,
+        SpesePage(
+          controller: controller,
+          filtro: CategoriaSpesa.luce,
+          onTogliFiltro: () {},
+          onApri: (_) {},
+          onAggiungi: () {},
+        ),
+        luminosita: luminosita,
+      );
+      await tester.pumpAndSettle();
+
+      final etichetta = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byType(InputChip),
+          matching: find.byWidgetPredicate(
+            (w) => w is RichText && w.text.toPlainText() == 'Luce',
+          ),
+        ),
+      );
+      final c = CasaColori.of(tester.element(find.byType(InputChip)));
+      expect(etichetta.text.style?.color, c.testo);
+    });
+  }
 
   testWidgets('filtro senza spese → frase con la categoria', (tester) async {
     await mostra(tester, filtro: CategoriaSpesa.acqua);
