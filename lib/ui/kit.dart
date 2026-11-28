@@ -21,5 +21,7 @@ export 'formati.dart';
 export 'liste/quadratino_categoria.dart';
 export 'liste/riga_attivita.dart';
 export 'liste/riga_spesa.dart';
+export 'navigazione/barra_casa.dart';
+export 'navigazione/foglio_scelta.dart';
 export 'tema.dart';
 export 'tokens.dart';
