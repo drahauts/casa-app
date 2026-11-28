@@ -84,6 +84,54 @@ void main() {
     expect(find.text('Modifica spesa'), findsOneWidget);
   });
 
+  testWidgets('riquadro Luce → scheda Spese filtrata; ✕ toglie il filtro', (
+    tester,
+  ) async {
+    repo.spese.addAll([
+      Spesa(
+        id: 's1',
+        titolo: 'Bolletta luce',
+        importo: 84,
+        categoria: CategoriaSpesa.luce,
+        scadenza: DateTime(2026, 11, 28),
+      ),
+      Spesa(
+        id: 's2',
+        titolo: 'Affitto',
+        importo: 850,
+        categoria: CategoriaSpesa.affitto,
+        scadenza: DateTime(2026, 11, 27),
+      ),
+    ]);
+    await mostra(tester);
+
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w is RiquadroCategoria && w.categoria == CategoriaSpesa.luce,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Per mese'), findsOneWidget);
+    expect(find.widgetWithText(InputChip, 'Luce'), findsOneWidget);
+    expect(find.text('Affitto'), findsNothing);
+
+    await tester.tap(find.byTooltip('Togli il filtro'));
+    await tester.pumpAndSettle();
+    expect(find.text('Affitto'), findsOneWidget);
+  });
+
+  testWidgets('"Vedi tutte" apre la scheda Spese senza filtro', (
+    tester,
+  ) async {
+    await mostra(tester);
+    await tester.tap(find.text('Vedi tutte'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Per mese'), findsOneWidget);
+    expect(find.byType(InputChip), findsNothing);
+  });
+
   testWidgets('+ → "Attività" apre la scheda Attività', (tester) async {
     await mostra(tester);
 

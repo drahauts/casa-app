@@ -102,7 +102,17 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
             children: [
               DashboardPage(
                 nome: widget.onboarding.profilo?.nome ?? '',
+                controller: _spese,
                 onImpostazioni: _apriImpostazioni,
+                onCategoria: (categoria) => setState(() {
+                  _filtro = categoria;
+                  _attiva = SchedaCasa.spese;
+                }),
+                onVediSpese: () => setState(() {
+                  _filtro = null;
+                  _attiva = SchedaCasa.spese;
+                }),
+                onApri: _apriSpesa,
               ),
               SpesePage(
                 controller: _spese,
