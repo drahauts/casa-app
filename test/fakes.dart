@@ -6,6 +6,8 @@ import 'package:casa/home/home.dart';
 import 'package:casa/home/home_repository.dart';
 import 'package:casa/profile/profile.dart';
 import 'package:casa/profile/profile_repository.dart';
+import 'package:casa/spese/spesa.dart';
+import 'package:casa/spese/spese_repository.dart';
 
 /// Fake dei repository per i test: niente rete, stato in memoria.
 ///
@@ -144,5 +146,124 @@ class FakeHomeRepository implements HomeRepository {
     final trovata = Home(id: 'h1', nome: 'Casa Rossi', codiceInvito: codice);
     casa = trovata;
     return trovata;
+  }
+}
+
+class FakeSpeseRepository implements SpeseRepository {
+  FakeSpeseRepository({List<Spesa>? spese}) : spese = spese ?? [];
+
+  /// Tutte le spese della casa, anche quelle pagate.
+  final List<Spesa> spese;
+  Object? errore;
+  Object? erroreLettura;
+  Completer<void>? attesa;
+
+  int daPagareChiamate = 0;
+  int creaChiamate = 0;
+  int modificaChiamate = 0;
+  int eliminaChiamate = 0;
+  int segnaPagataChiamate = 0;
+  int annullaPagataChiamate = 0;
+  String? ultimaCasa;
+  BozzaSpesa? ultimaBozza;
+  bool? ultimoStimato;
+  var _prossimoId = 100;
+
+  Future<void> _lavora() async {
+    if (attesa != null) await attesa!.future;
+    if (errore != null) throw errore!;
+  }
+
+  Spesa _trova(String id) => spese.firstWhere((s) => s.id == id);
+
+  void _sostituisci(Spesa nuova) {
+    spese[spese.indexWhere((s) => s.id == nuova.id)] = nuova;
+  }
+
+  Spesa _da(
+    String id,
+    BozzaSpesa b, {
+    bool stimato = false,
+    DateTime? pagataIl,
+    String? pagataDa,
+  }) => Spesa(
+    id: id,
+    titolo: b.titolo.trim(),
+    importo: b.importo,
+    categoria: b.categoria,
+    scadenza: b.scadenza,
+    importoVariabile: b.importoVariabile,
+    importoStimato: stimato,
+    note: b.note,
+    pagataIl: pagataIl,
+    pagataDa: pagataDa,
+  );
+
+  @override
+  Future<List<Spesa>> daPagare() async {
+    daPagareChiamate++;
+    if (attesa != null) await attesa!.future;
+    if (erroreLettura != null) throw erroreLettura!;
+    return spese.where((s) => !s.pagata).toList()
+      ..sort((a, b) => a.scadenza.compareTo(b.scadenza));
+  }
+
+  @override
+  Future<Spesa> crea(String homeId, BozzaSpesa bozza) async {
+    creaChiamate++;
+    ultimaCasa = homeId;
+    ultimaBozza = bozza;
+    await _lavora();
+    final nuova = _da('s${_prossimoId++}', bozza);
+    spese.add(nuova);
+    return nuova;
+  }
+
+  @override
+  Future<Spesa> modifica(
+    String id,
+    BozzaSpesa bozza, {
+    required bool importoStimato,
+  }) async {
+    modificaChiamate++;
+    ultimaBozza = bozza;
+    ultimoStimato = importoStimato;
+    await _lavora();
+    final nuova = _da(id, bozza, stimato: importoStimato);
+    _sostituisci(nuova);
+    return nuova;
+  }
+
+  @override
+  Future<void> elimina(String id) async {
+    eliminaChiamate++;
+    await _lavora();
+    spese.removeWhere((s) => s.id == id);
+  }
+
+  @override
+  Future<Spesa> segnaPagata(String id) async {
+    segnaPagataChiamate++;
+    await _lavora();
+    final s = _trova(id);
+    final pagata = _da(
+      id,
+      BozzaSpesa.da(s),
+      stimato: s.importoStimato,
+      pagataIl: DateTime(2026, 11, 26),
+      pagataDa: 'u1',
+    );
+    _sostituisci(pagata);
+    return pagata;
+  }
+
+  @override
+  Future<Spesa> annullaPagata(String id) async {
+    annullaPagataChiamate++;
+    await _lavora();
+    final s = _trova(id);
+    final daPagare = _da(id, BozzaSpesa.da(s), stimato: s.importoStimato);
+    _sostituisci(daPagare);
+    return daPagare;
   }
 }
