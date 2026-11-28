@@ -7,16 +7,24 @@ import 'aiuto.dart';
 void main() {
   setUpAll(preparaFormati);
 
-  testWidgets('QuadratinoCategoria: icona e nome per lo screen reader', (
-    tester,
-  ) async {
-    await mostraNelKit(
-      tester,
-      const QuadratinoCategoria(CategoriaSpesa.internet),
-    );
-    expect(find.byIcon(Icons.wifi_rounded), findsOneWidget);
-    expect(find.bySemanticsLabel('Internet'), findsOneWidget);
-  });
+  testWidgets(
+    'QuadratinoCategoria: illustrazione e nome per lo screen reader',
+    (tester) async {
+      await mostraNelKit(
+        tester,
+        const QuadratinoCategoria(CategoriaSpesa.internet),
+      );
+      // Internet ha il PNG del Wi‑Fi al posto dell'icona.
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is ImmagineIcona && w.percorso == Immagini.wifi,
+        ),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.wifi_rounded), findsNothing);
+      expect(find.bySemanticsLabel('Internet'), findsOneWidget);
+    },
+  );
 
   testWidgets('RigaSpesa da pagare: data breve e importo', (tester) async {
     var toccata = false;
@@ -126,10 +134,7 @@ void main() {
   testWidgets('RigaAttivita: la casella ha un\'area di almeno 48', (
     tester,
   ) async {
-    await mostraNelKit(
-      tester,
-      RigaAttivita(titolo: 'Spesa', onFatta: () {}),
-    );
+    await mostraNelKit(tester, RigaAttivita(titolo: 'Spesa', onFatta: () {}));
     final area = tester.getSize(find.byKey(const Key('casella-attivita')));
     expect(area.width, greaterThanOrEqualTo(48));
     expect(area.height, greaterThanOrEqualTo(48));

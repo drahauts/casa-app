@@ -66,7 +66,7 @@ class _SpesePageState extends State<SpesePage> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: InputChip(
-                  avatar: Icon(filtro.icona),
+                  avatar: IconaCategoria(filtro, dimensione: 18),
                   label: Text(filtro.etichetta),
                   // Esplicito: con Material 3 la chip non legge il colore
                   // dallo stile "a stati" del tema e il testo uscirebbe nero.

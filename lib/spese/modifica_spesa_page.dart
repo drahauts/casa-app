@@ -427,6 +427,7 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
                     const SizedBox(height: Spazi.s),
                     RigaImpostazione(
                       icona: Icons.event_rounded,
+                      immagine: Immagini.calendario,
                       testo: formattaDataLunga(_scadenza),
                       onTap: _occupato ? null : _scegliScadenza,
                     ),
@@ -467,6 +468,7 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
                     ..._collegamento(),
                     const SizedBox(height: Spazi.l),
                     SezioneAllegati(
+                      immagineTitolo: Immagini.ricevuta,
                       controller: _allegati,
                       sceglitore: widget.sceglitore,
                       apriUrl: widget.apriUrl,

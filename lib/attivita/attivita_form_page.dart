@@ -259,6 +259,7 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
                     const SizedBox(height: Spazi.s),
                     RigaImpostazione(
                       icona: Icons.event_rounded,
+                      immagine: Immagini.calendario,
                       testo: scadenza == null
                           ? 'Nessuna'
                           : formattaDataLunga(scadenza),

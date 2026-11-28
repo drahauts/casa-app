@@ -5,6 +5,7 @@ import '../base/superficie_vetro.dart';
 import '../base/testo_sfumato.dart';
 import '../colori.dart';
 import '../formati.dart';
+import '../immagini.dart';
 import '../tokens.dart';
 
 /// La card in cima alla Dashboard: quanto c'è da pagare nel mese (spec §8.2).
@@ -40,7 +41,18 @@ class CardTotale extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Da pagare a ${formattaMese(mese)}', style: testi.bodySmall),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Da pagare a ${formattaMese(mese)}',
+                  style: testi.bodySmall,
+                ),
+              ),
+              const SizedBox(width: Spazi.s),
+              const ImmagineIcona(Immagini.portafoglio, dimensione: 36),
+            ],
+          ),
           const SizedBox(height: Spazi.xs),
           // Con il testo ingrandito l'importo si rimpicciolisce invece di
           // andare a capo o uscire dalla card.
@@ -59,7 +71,10 @@ class CardTotale extends StatelessWidget {
             runSpacing: Spazi.s,
             children: vuota
                 ? const [
-                    ChipCasa('Tutto pagato 🎉', variante: VarianteChip.successo),
+                    ChipCasa(
+                      'Tutto pagato 🎉',
+                      variante: VarianteChip.successo,
+                    ),
                   ]
                 : [
                     if (scadute > 0)

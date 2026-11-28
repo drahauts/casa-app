@@ -18,6 +18,7 @@ export 'dashboard/intestazione_sezione.dart';
 export 'dashboard/riquadro_categoria.dart';
 export 'dashboard/saluto.dart';
 export 'formati.dart';
+export 'immagini.dart';
 export 'liste/quadratino_categoria.dart';
 export 'liste/riga_attivita.dart';
 export 'liste/riga_spesa.dart';

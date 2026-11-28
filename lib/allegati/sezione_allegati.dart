@@ -21,8 +21,11 @@ class SezioneAllegati extends StatefulWidget {
     required this.controller,
     required this.sceglitore,
     this.apriUrl = apriUrlEsterno,
+    this.immagineTitolo,
   });
 
+  /// Un'illustrazione accanto al titolo "Allegati" (la ricevuta nelle spese).
+  final String? immagineTitolo;
   final AllegatiController controller;
   final SceglitoreFile sceglitore;
   final ApriUrl apriUrl;
@@ -135,10 +138,23 @@ class _SezioneAllegatiState extends State<SezioneAllegati> {
     builder: (context, _) {
       final controller = widget.controller;
       final errore = controller.errore;
+      final titolo = Text(
+        'Allegati',
+        style: Theme.of(context).textTheme.titleMedium,
+      );
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Allegati', style: Theme.of(context).textTheme.titleMedium),
+          if (widget.immagineTitolo case final percorso?)
+            Row(
+              children: [
+                ImmagineIcona(percorso, dimensione: 24),
+                const SizedBox(width: Spazi.s),
+                titolo,
+              ],
+            )
+          else
+            titolo,
           const SizedBox(height: Spazi.s),
           Wrap(
             spacing: Spazi.s,

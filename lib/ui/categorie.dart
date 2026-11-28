@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/categoria_spesa.dart';
+import 'immagini.dart';
 
 /// L'icona di ogni categoria (spec §7.2). Colore e icona vanno sempre insieme.
 extension AspettoCategoria on CategoriaSpesa {
@@ -13,6 +14,36 @@ extension AspettoCategoria on CategoriaSpesa {
     CategoriaSpesa.internet => Icons.wifi_rounded,
     CategoriaSpesa.manutenzione => Icons.build_rounded,
     CategoriaSpesa.altro => Icons.category_rounded,
+  };
+
+  /// L'illustrazione PNG, se c'è. Le categorie senza restano con [icona].
+  String? get immagine => switch (this) {
+    CategoriaSpesa.gas => Immagini.fiamma,
+    CategoriaSpesa.luce => Immagini.luce,
+    CategoriaSpesa.acqua => Immagini.acqua,
+    CategoriaSpesa.internet => Immagini.wifi,
+    _ => null,
+  };
+}
+
+/// Il simbolo di una categoria: l'illustrazione se c'è, altrimenti l'icona
+/// nel [colore] dato (o in quello del tema intorno, se è `null`).
+class IconaCategoria extends StatelessWidget {
+  const IconaCategoria(
+    this.categoria, {
+    super.key,
+    required this.dimensione,
+    this.colore,
+  });
+
+  final CategoriaSpesa categoria;
+  final double dimensione;
+  final Color? colore;
+
+  @override
+  Widget build(BuildContext context) => switch (categoria.immagine) {
+    final percorso? => ImmagineIcona(percorso, dimensione: dimensione),
+    null => Icon(categoria.icona, color: colore, size: dimensione),
   };
 }
 

@@ -55,7 +55,12 @@ class RiquadroCategoria extends StatelessWidget {
                   color: colori.quadratino,
                   borderRadius: BorderRadius.circular(Raggi.piccolo),
                 ),
-                child: Icon(categoria.icona, color: colori.icona, size: 22),
+                alignment: Alignment.center,
+                child: IconaCategoria(
+                  categoria,
+                  dimensione: categoria.immagine == null ? 22 : 28,
+                  colore: colori.icona,
+                ),
               ),
               if (scaduta)
                 const Flexible(

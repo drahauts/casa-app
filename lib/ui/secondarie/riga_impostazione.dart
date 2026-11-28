@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../base/superficie_vetro.dart';
 import '../colori.dart';
+import '../immagini.dart';
 import '../tokens.dart';
 
 /// Una riga delle Impostazioni (spec §8.7): icona, testo e, a destra, un
@@ -11,12 +12,16 @@ class RigaImpostazione extends StatelessWidget {
     super.key,
     required this.icona,
     required this.testo,
+    this.immagine,
     this.valore,
     this.finale,
     this.onTap,
   });
 
   final IconData icona;
+
+  /// Un'illustrazione PNG da mostrare al posto di [icona].
+  final String? immagine;
   final String testo;
   final String? valore;
   final Widget? finale;
@@ -37,7 +42,10 @@ class RigaImpostazione extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: Misure.areaMinima),
         child: Row(
           children: [
-            Icon(icona, color: c.testoSecondario, size: 22),
+            if (immagine case final percorso?)
+              ImmagineIcona(percorso, dimensione: 26)
+            else
+              Icon(icona, color: c.testoSecondario, size: 22),
             const SizedBox(width: Spazi.m),
             Expanded(child: Text(testo, style: testi.bodyLarge)),
             if (valore != null) ...[

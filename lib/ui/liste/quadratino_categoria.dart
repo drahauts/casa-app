@@ -31,10 +31,12 @@ class QuadratinoCategoria extends StatelessWidget {
             borderRadius: BorderRadius.circular(Raggi.piccolo),
             border: Border.all(color: colori.bordo),
           ),
-          child: Icon(
-            categoria.icona,
-            color: colori.icona,
-            size: dimensione * 0.55,
+          alignment: Alignment.center,
+          // L'illustrazione ha già margini suoi: può essere un po' più grande.
+          child: IconaCategoria(
+            categoria,
+            dimensione: dimensione * (categoria.immagine == null ? 0.55 : 0.7),
+            colore: colori.icona,
           ),
         ),
       ),
