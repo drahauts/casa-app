@@ -16,6 +16,16 @@ Un assistente digitale per la vita di casa, scritto in **Flutter**: spese (affit
    flutter run -d chrome --dart-define-from-file=env/dev.json
    ```
 
+## Catalogo dei componenti (solo debug)
+
+Il kit UI (`lib/ui/`) ha un catalogo che mostra ogni componente, con il tema scuro o chiaro e il testo a 1×, 1,3× o 1,5×:
+
+```bash
+flutter run -d chrome -t lib/main_catalogo.dart
+```
+
+Il catalogo non serve Supabase e non entra nell'app: in release mostra una pagina vuota.
+
 ## Android (APK)
 
 ```bash

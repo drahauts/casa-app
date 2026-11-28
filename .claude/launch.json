@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "app",
+      "runtimeExecutable": "flutter",
+      "runtimeArgs": ["run", "-d", "web-server", "--web-port", "8080", "--dart-define-from-file=env/dev.json"],
+      "port": 8080
+    },
+    {
+      "name": "catalogo",
+      "runtimeExecutable": "flutter",
+      "runtimeArgs": ["run", "-d", "web-server", "--web-port", "8081", "-t", "lib/main_catalogo.dart"],
+      "port": 8081
+    }
+  ]
+}
