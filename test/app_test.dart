@@ -1,10 +1,10 @@
 import 'package:casa/app.dart';
 import 'package:casa/core/app_exception.dart';
 import 'package:casa/home/home.dart';
+import 'package:casa/impostazioni/impostazioni_page.dart';
 import 'package:casa/onboarding/onboarding_controller.dart';
 import 'package:casa/profile/profile.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
@@ -34,12 +34,14 @@ void main() {
     late FakeAuthRepository auth;
     late FakeProfileRepository profiles;
     late FakeHomeRepository homes;
+    late FakeSpeseRepository spese;
     late OnboardingController controller;
 
     setUp(() {
       auth = FakeAuthRepository();
       profiles = FakeProfileRepository();
       homes = FakeHomeRepository();
+      spese = FakeSpeseRepository();
       controller = OnboardingController(
         auth: auth,
         profiles: profiles,
@@ -49,7 +51,12 @@ void main() {
 
     Future<void> mostra(WidgetTester tester) async {
       await tester.pumpWidget(
-        CasaApp(supabaseConfigured: true, controller: controller),
+        CasaApp(
+          supabaseConfigured: true,
+          controller: controller,
+          spese: spese,
+          adesso: () => DateTime(2026, 11, 26, 10),
+        ),
       );
       await tester.pumpAndSettle();
     }
@@ -87,7 +94,7 @@ void main() {
       expect(find.text('Il tuo nome'), findsOneWidget);
     });
 
-    testWidgets('step=completato mostra nome, casa e codice', (tester) async {
+    void completato() {
       auth.userId = 'u1';
       profiles.profilo = const Profile(id: 'u1', nome: 'Danila');
       homes.casa = const Home(
@@ -95,65 +102,70 @@ void main() {
         nome: 'Casa Rossi',
         codiceInvito: 'ABCD2345',
       );
+    }
+
+    testWidgets('step=completato mostra la Dashboard con il saluto', (
+      tester,
+    ) async {
+      completato();
       await controller.avvia();
       await mostra(tester);
 
-      expect(find.text('Ciao, Danila!'), findsOneWidget);
-      expect(find.text('Casa: Casa Rossi'), findsOneWidget);
+      expect(find.text('Danila 👋'), findsOneWidget);
+      expect(spese.daPagareChiamate, 1);
+    });
+
+    testWidgets('dalle Impostazioni si vedono nome, casa e codice', (
+      tester,
+    ) async {
+      completato();
+      await controller.avvia();
+      await mostra(tester);
+
+      await tester.tap(find.byTooltip('Impostazioni'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Danila'), findsOneWidget);
+      expect(find.text('Casa Rossi'), findsOneWidget);
       expect(find.text('Codice invito: ABCD2345'), findsOneWidget);
     });
 
-    testWidgets('"Copia" mette il codice negli appunti', (tester) async {
-      String? copiato;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          if (call.method == 'Clipboard.setData') {
-            copiato = (call.arguments as Map)['text'] as String?;
-          }
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
-
-      auth.userId = 'u1';
-      profiles.profilo = const Profile(id: 'u1', nome: 'Danila');
-      homes.casa = const Home(
-        id: 'h1',
-        nome: 'Casa Rossi',
-        codiceInvito: 'ABCD2345',
-      );
+    testWidgets('"Esci" dalle Impostazioni porta a "Benvenuto a Casa"', (
+      tester,
+    ) async {
+      completato();
       await controller.avvia();
       await mostra(tester);
-
-      await tester.tap(find.text('Copia'));
-      await tester.pump();
-
-      expect(copiato, 'ABCD2345');
-      expect(find.text('Codice copiato'), findsOneWidget);
-    });
-
-    testWidgets('toccare "Esci" porta a "Benvenuto a Casa"', (tester) async {
-      auth.userId = 'u1';
-      profiles.profilo = const Profile(id: 'u1', nome: 'Danila');
-      homes.casa = const Home(
-        id: 'h1',
-        nome: 'Casa Rossi',
-        codiceInvito: 'ABCD2345',
-      );
-      await controller.avvia();
-      await mostra(tester);
+      await tester.tap(find.byTooltip('Impostazioni'));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('Esci'));
       await tester.pumpAndSettle();
 
       expect(find.text('Benvenuto a Casa'), findsOneWidget);
+      expect(find.byType(ImpostazioniPage), findsNothing);
       expect(auth.signOutChiamate, 1);
+    });
+
+    testWidgets("con un'altra casa si rileggono le sue spese", (tester) async {
+      completato();
+      await controller.avvia();
+      await mostra(tester);
+      await tester.tap(find.byTooltip('Impostazioni'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Esci'));
+      await tester.pumpAndSettle();
+
+      homes.casa = const Home(
+        id: 'h2',
+        nome: 'Casa Bianchi',
+        codiceInvito: 'WXYZ6789',
+      );
+      await controller.accedi('altra@example.com', 'password');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Danila 👋'), findsOneWidget);
+      expect(spese.daPagareChiamate, 2);
     });
 
     testWidgets('se il caricamento fallisce mostra l\'errore e "Riprova"', (

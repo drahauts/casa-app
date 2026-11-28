@@ -1,0 +1,131 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../onboarding/onboarding_controller.dart';
+import '../onboarding/widgets.dart';
+import '../ui/kit.dart';
+
+/// Le Impostazioni (spec §7.5, punto 7), aperte dall'ingranaggio del saluto.
+/// Per ora: profilo, casa con il codice di invito ed "Esci". Face ID,
+/// membri e "Rigenera" arriveranno nelle loro fasi.
+class ImpostazioniPage extends StatelessWidget {
+  const ImpostazioniPage({super.key, required this.controller});
+
+  final OnboardingController controller;
+
+  Future<void> _copia(BuildContext context, String codice) async {
+    await Clipboard.setData(ClipboardData(text: codice));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Codice copiato')));
+  }
+
+  Future<void> _esci(BuildContext context) async {
+    await controller.esci();
+    if (!context.mounted) return;
+    // L'app è tornata al benvenuto: si chiudono le schermate rimaste sopra.
+    if (controller.step == OnboardingStep.benvenuto) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SfondoCasa(
+        child: SafeArea(
+          child: ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => _contenuto(context),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _contenuto(BuildContext context) {
+    final testi = Theme.of(context).textTheme;
+    final profilo = controller.profilo;
+    final casa = controller.casa;
+    return ListView(
+      padding: const EdgeInsets.all(Spazi.l),
+      children: [
+        IntestazioneCasa(
+          titolo: 'Impostazioni',
+          onIndietro: () => Navigator.of(context).maybePop(),
+        ),
+        const SizedBox(height: Spazi.xl),
+        Center(
+          child: _Avatar(
+            nome: profilo?.nome ?? '',
+            fotoPath: profilo?.fotoPath,
+            fotoUrl: controller.fotoUrl,
+          ),
+        ),
+        const SizedBox(height: Spazi.s),
+        Text(
+          profilo?.nome ?? '',
+          style: testi.headlineSmall,
+          textAlign: TextAlign.center,
+        ),
+        if (casa != null) ...[
+          const SizedBox(height: Spazi.xl),
+          const IntestazioneSezione(titolo: 'Casa'),
+          const SizedBox(height: Spazi.s),
+          RigaImpostazione(icona: Icons.home_rounded, testo: casa.nome),
+          const SizedBox(height: Spazi.m),
+          CardCodiceInvito(
+            codice: casa.codiceInvito,
+            onCopia: () => _copia(context, casa.codiceInvito),
+          ),
+          const SizedBox(height: Spazi.s),
+          Text(
+            'Dai questo codice a chi vuole entrare nella casa.',
+            style: testi.bodySmall,
+          ),
+        ],
+        const SizedBox(height: Spazi.xl),
+        MessaggioErrore(controller.errore),
+        const SizedBox(height: Spazi.s),
+        OutlinedButton.icon(
+          onPressed: controller.occupato ? null : () => _esci(context),
+          icon: const Icon(Icons.logout_rounded),
+          label: const Text('Esci'),
+        ),
+      ],
+    );
+  }
+}
+
+/// La foto del profilo (dall'URL firmato), oppure l'iniziale del nome.
+class _Avatar extends StatelessWidget {
+  const _Avatar({
+    required this.nome,
+    required this.fotoPath,
+    required this.fotoUrl,
+  });
+
+  final String nome;
+  final String? fotoPath;
+  final Future<String?> Function(String) fotoUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final senzaFoto = AvatarCasa(nome: nome, dimensione: Misure.avatarGrande);
+    final path = fotoPath;
+    if (path == null) return senzaFoto;
+    return FutureBuilder<String?>(
+      future: fotoUrl(path).catchError((_) => null),
+      builder: (context, snapshot) {
+        final url = snapshot.data;
+        if (url == null) return senzaFoto;
+        return AvatarCasa(
+          nome: nome,
+          foto: NetworkImage(url),
+          dimensione: Misure.avatarGrande,
+        );
+      },
+    );
+  }
+}

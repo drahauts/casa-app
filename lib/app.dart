@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:image_picker/image_picker.dart';
 
-import 'home/home_page.dart';
 import 'onboarding/account_screen.dart';
 import 'onboarding/home_choice_screen.dart';
 import 'onboarding/name_screen.dart';
@@ -10,15 +9,29 @@ import 'onboarding/onboarding_controller.dart';
 import 'onboarding/photo_screen.dart';
 import 'onboarding/welcome_screen.dart';
 import 'onboarding/widgets.dart';
+import 'principale/schermata_principale.dart';
+import 'spese/spese_repository.dart';
 import 'ui/kit.dart';
 
 class CasaApp extends StatelessWidget {
-  const CasaApp({super.key, required this.supabaseConfigured, this.controller});
+  const CasaApp({
+    super.key,
+    required this.supabaseConfigured,
+    this.controller,
+    this.spese,
+    this.adesso = DateTime.now,
+  });
 
   final bool supabaseConfigured;
 
   /// Null quando Supabase non è configurato (non c'è niente da collegare).
   final OnboardingController? controller;
+
+  /// Le spese della casa: serve dopo l'onboarding (passo `completato`).
+  final SpeseRepository? spese;
+
+  /// L'orologio: nei test si usa una data fissa.
+  final DateTime Function() adesso;
 
   @override
   Widget build(BuildContext context) {
@@ -59,9 +72,13 @@ class CasaApp extends StatelessWidget {
         ),
       ),
       OnboardingStep.casa => HomeChoiceScreen(controller: controller),
-      OnboardingStep.completato => HomePage(
-        controller: controller,
-        fotoUrl: controller.fotoUrl,
+      // La chiave cambia con la casa: dopo "Esci" e un altro accesso si
+      // crea un nuovo controller delle spese, senza quelle della casa di prima.
+      OnboardingStep.completato => SchermataPrincipale(
+        key: ValueKey(controller.casa?.id),
+        onboarding: controller,
+        repository: spese!,
+        adesso: adesso,
       ),
     };
   }

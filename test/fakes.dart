@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:casa/auth/auth_repository.dart';
 import 'package:casa/home/home.dart';
 import 'package:casa/home/home_repository.dart';
+import 'package:casa/onboarding/onboarding_controller.dart';
 import 'package:casa/profile/profile.dart';
 import 'package:casa/profile/profile_repository.dart';
 import 'package:casa/spese/spesa.dart';
@@ -266,4 +267,19 @@ class FakeSpeseRepository implements SpeseRepository {
     _sostituisci(daPagare);
     return daPagare;
   }
+}
+
+/// Un controller dell'onboarding già "completato": Danila, Casa Rossi.
+Future<OnboardingController> onboardingCompletato() async {
+  final controller = OnboardingController(
+    auth: FakeAuthRepository(userId: 'u1'),
+    profiles: FakeProfileRepository(
+      profilo: const Profile(id: 'u1', nome: 'Danila'),
+    ),
+    homes: FakeHomeRepository(
+      casa: const Home(id: 'h1', nome: 'Casa Rossi', codiceInvito: 'ABCD2345'),
+    ),
+  );
+  await controller.avvia();
+  return controller;
 }

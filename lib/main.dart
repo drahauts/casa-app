@@ -7,6 +7,7 @@ import 'config/supabase_config.dart';
 import 'home/home_repository.dart';
 import 'onboarding/onboarding_controller.dart';
 import 'profile/profile_repository.dart';
+import 'spese/spese_repository.dart';
 import 'ui/formati.dart';
 
 Future<void> main() async {
@@ -14,6 +15,7 @@ Future<void> main() async {
   await preparaFormati();
 
   OnboardingController? controller;
+  SpeseRepository? spese;
   if (SupabaseConfig.isConfigured) {
     await Supabase.initialize(
       url: SupabaseConfig.url,
@@ -25,6 +27,7 @@ Future<void> main() async {
       profiles: SupabaseProfileRepository(client),
       homes: SupabaseHomeRepository(client),
     );
+    spese = SupabaseSpeseRepository(client);
     // Non si aspetta: intanto l'app mostra il caricamento.
     controller.avvia();
   }
@@ -33,6 +36,7 @@ Future<void> main() async {
     CasaApp(
       supabaseConfigured: SupabaseConfig.isConfigured,
       controller: controller,
+      spese: spese,
     ),
   );
 }
