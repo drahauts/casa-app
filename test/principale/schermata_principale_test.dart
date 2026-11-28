@@ -13,10 +13,14 @@ void main() {
 
   late OnboardingController onboarding;
   late FakeSpeseRepository repo;
+  late FakeAttivitaRepository attivita;
 
   setUp(() async {
     onboarding = await onboardingCompletato();
     repo = FakeSpeseRepository();
+    attivita = FakeAttivitaRepository([
+      attivitaDiProva('a', 'Riparare il rubinetto'),
+    ]);
   });
 
   Future<void> mostra(WidgetTester tester, {double scala = 1.0}) async {
@@ -25,6 +29,9 @@ void main() {
       SchermataPrincipale(
         onboarding: onboarding,
         repository: repo,
+        attivita: attivita,
+        allegati: FakeAllegatiRepository(),
+        sceglitore: FakeSceglitoreFile(),
         adesso: () => DateTime(2026, 11, 26, 10),
       ),
       scala: scala,
@@ -47,11 +54,13 @@ void main() {
     expect(repo.daPagareChiamate, 1);
   });
 
-  testWidgets('Attività e Storico sono "In arrivo"', (tester) async {
+  testWidgets('la scheda Attività mostra le attività; Storico è "In arrivo"', (
+    tester,
+  ) async {
     await mostra(tester);
 
     await tocca(tester, SchedaCasa.attivita);
-    expect(find.text('In arrivo'), findsOneWidget);
+    expect(find.text('Riparare il rubinetto'), findsWidgets);
     expect(find.text('Bentornato,'), findsNothing);
 
     await tocca(tester, SchedaCasa.storico);
@@ -121,9 +130,7 @@ void main() {
     expect(find.text('Affitto'), findsOneWidget);
   });
 
-  testWidgets('"Vedi tutte" apre la scheda Spese senza filtro', (
-    tester,
-  ) async {
+  testWidgets('"Vedi tutte" apre la scheda Spese senza filtro', (tester) async {
     await mostra(tester);
     await tester.tap(find.text('Vedi tutte'));
     await tester.pumpAndSettle();
@@ -132,7 +139,9 @@ void main() {
     expect(find.byType(InputChip), findsNothing);
   });
 
-  testWidgets('+ → "Attività" apre la scheda Attività', (tester) async {
+  testWidgets('+ → "Attività" apre il modulo della nuova attività', (
+    tester,
+  ) async {
     await mostra(tester);
 
     await tester.tap(find.byTooltip('Aggiungi'));
@@ -143,7 +152,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Cosa vuoi aggiungere?'), findsNothing);
-    expect(find.text('In arrivo'), findsOneWidget);
+    expect(find.text('Nuova attività'), findsOneWidget);
+  });
+
+  testWidgets('"5 >" nella Dashboard apre la scheda Attività', (tester) async {
+    attivita.lista
+      ..clear()
+      ..addAll([for (var i = 0; i < 5; i++) attivitaDiProva('a$i', 'Cosa $i')]);
+    await mostra(tester);
+
+    await tester.scrollUntilVisible(find.widgetWithText(TextButton, '5'), 200);
+    expect(find.text('Cosa 3'), findsNothing);
+    await tester.tap(find.widgetWithText(TextButton, '5'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cosa 4'), findsOneWidget);
+    expect(find.text('Bentornato,'), findsNothing);
   });
 
   testWidgets('+ → "Spesa" apre il modulo della nuova spesa', (tester) async {

@@ -55,6 +55,8 @@ void main() {
           supabaseConfigured: true,
           controller: controller,
           spese: spese,
+          attivita: FakeAttivitaRepository([]),
+          allegati: (_) => FakeAllegatiRepository(),
           adesso: () => DateTime(2026, 11, 26, 10),
         ),
       );

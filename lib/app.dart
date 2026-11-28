@@ -10,6 +10,8 @@ import 'onboarding/photo_screen.dart';
 import 'onboarding/welcome_screen.dart';
 import 'onboarding/widgets.dart';
 import 'principale/schermata_principale.dart';
+import 'allegati/allegati_repository.dart';
+import 'attivita/attivita_repository.dart';
 import 'spese/spese_repository.dart';
 import 'ui/kit.dart';
 
@@ -19,6 +21,8 @@ class CasaApp extends StatelessWidget {
     required this.supabaseConfigured,
     this.controller,
     this.spese,
+    this.attivita,
+    this.allegati,
     this.adesso = DateTime.now,
   });
 
@@ -29,6 +33,13 @@ class CasaApp extends StatelessWidget {
 
   /// Le spese della casa: serve dopo l'onboarding (passo `completato`).
   final SpeseRepository? spese;
+
+  /// Le attività della casa (come [spese]).
+  final AttivitaRepository? attivita;
+
+  /// Gli allegati: si creano quando si conosce la casa (servono i percorsi
+  /// `<id della casa>/…` del bucket).
+  final AllegatiRepository Function(String homeId)? allegati;
 
   /// L'orologio: nei test si usa una data fissa.
   final DateTime Function() adesso;
@@ -78,6 +89,8 @@ class CasaApp extends StatelessWidget {
         key: ValueKey(controller.casa?.id),
         onboarding: controller,
         repository: spese!,
+        attivita: attivita!,
+        allegati: allegati!(controller.casa!.id),
         adesso: adesso,
       ),
     };

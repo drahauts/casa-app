@@ -1,5 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../allegati/allegati_repository.dart';
+import '../allegati/sceglitore_file.dart';
+import '../attivita/attivita.dart';
+import '../attivita/attivita_controller.dart';
+import '../attivita/attivita_form_page.dart';
+import '../attivita/attivita_page.dart';
+import '../attivita/attivita_repository.dart';
 import '../dashboard/dashboard_page.dart';
 import '../impostazioni/impostazioni_page.dart';
 import '../onboarding/onboarding_controller.dart';
@@ -14,17 +21,26 @@ import 'in_arrivo.dart';
 /// Lo "scheletro" dell'app dopo l'onboarding: le 4 schede e la barra in
 /// basso con il + (spec §7.5).
 ///
-/// Crea lo [SpeseController] della casa, condiviso da tutte le schede.
+/// Crea lo [SpeseController] e l'[AttivitaController] della casa, condivisi
+/// da tutte le schede.
 class SchermataPrincipale extends StatefulWidget {
   const SchermataPrincipale({
     super.key,
     required this.onboarding,
     required this.repository,
+    required this.attivita,
+    required this.allegati,
+    this.sceglitore,
     this.adesso = DateTime.now,
   });
 
   final OnboardingController onboarding;
   final SpeseRepository repository;
+  final AttivitaRepository attivita;
+  final AllegatiRepository allegati;
+
+  /// Fotocamera, galleria e PDF; nei test un finto.
+  final SceglitoreFile? sceglitore;
 
   /// L'orologio: nei test si usa una data fissa.
   final DateTime Function() adesso;
@@ -35,6 +51,9 @@ class SchermataPrincipale extends StatefulWidget {
 
 class _SchermataPrincipaleState extends State<SchermataPrincipale> {
   late final SpeseController _spese;
+  late final AttivitaController _attivita;
+  late final SceglitoreFile _sceglitore =
+      widget.sceglitore ?? SceglitoreFileReale();
   SchedaCasa _attiva = SchedaCasa.home;
 
   /// La categoria scelta toccando un riquadro della Dashboard.
@@ -49,15 +68,24 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
       adesso: widget.adesso,
     );
     _spese.carica();
+    _attivita = AttivitaController(
+      repository: widget.attivita,
+      allegati: widget.allegati,
+    )..carica();
   }
 
   @override
   void dispose() {
     _spese.dispose();
+    _attivita.dispose();
     super.dispose();
   }
 
-  void _vai(SchedaCasa scheda) => setState(() => _attiva = scheda);
+  void _vai(SchedaCasa scheda) {
+    setState(() => _attiva = scheda);
+    // Aprendo la scheda si rilegge: l'altra persona può aver cambiato qualcosa.
+    if (scheda == SchedaCasa.attivita) _attivita.carica();
+  }
 
   Future<void> _piu() async {
     final scelta = await mostraFoglioScelta(context);
@@ -66,9 +94,30 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
       case SceltaAggiunta.spesa:
         _apriSpesa();
       case SceltaAggiunta.attivita:
-        // Le attività arrivano nella Fase 4: si mostra il segnaposto.
-        _vai(SchedaCasa.attivita);
+        _apriAttivita();
     }
+  }
+
+  /// Il modulo dell'attività: nuova se [attivita] è null.
+  void _apriAttivita([Attivita? attivita]) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AttivitaFormPage(
+          controller: _attivita,
+          allegati: widget.allegati,
+          sceglitore: _sceglitore,
+          attivita: attivita,
+          nomiMembri: _nomiMembri,
+        ),
+      ),
+    );
+  }
+
+  /// Per "Fatta da …": per ora si conosce solo il nome di chi usa l'app
+  /// (la lista dei membri arriva con la casa condivisa, Fase 7).
+  Map<String, String> get _nomiMembri {
+    final profilo = widget.onboarding.profilo;
+    return profilo == null ? const {} : {profilo.id: profilo.nome};
   }
 
   /// Il modulo della spesa: nuova se [spesa] è null.
@@ -113,6 +162,9 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
                   _attiva = SchedaCasa.spese;
                 }),
                 onApri: _apriSpesa,
+                attivita: _attivita,
+                onApriAttivita: _apriAttivita,
+                onVediAttivita: () => _vai(SchedaCasa.attivita),
               ),
               SpesePage(
                 controller: _spese,
@@ -121,7 +173,11 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
                 onApri: _apriSpesa,
                 onAggiungi: _apriSpesa,
               ),
-              const InArrivo(scheda: SchedaCasa.attivita),
+              AttivitaPage(
+                controller: _attivita,
+                onApri: _apriAttivita,
+                onAggiungi: _apriAttivita,
+              ),
               const InArrivo(scheda: SchedaCasa.storico),
             ],
           ),

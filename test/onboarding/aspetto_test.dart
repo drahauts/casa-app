@@ -76,6 +76,8 @@ void main() {
         supabaseConfigured: true,
         controller: controller,
         spese: FakeSpeseRepository(),
+        attivita: FakeAttivitaRepository([]),
+        allegati: (_) => FakeAllegatiRepository(),
       ),
     );
     await tester.pumpAndSettle();

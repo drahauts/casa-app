@@ -1,4 +1,5 @@
 import 'package:casa/core/app_exception.dart';
+import 'package:casa/attivita/attivita_controller.dart';
 import 'package:casa/dashboard/dashboard_page.dart';
 import 'package:casa/spese/spesa.dart';
 import 'package:casa/spese/spese_controller.dart';
@@ -41,6 +42,9 @@ void main() {
 
   late FakeSpeseRepository repo;
   late SpeseController controller;
+  late FakeAttivitaRepository repoAttivita;
+  late AttivitaController attivita;
+  var vediAttivita = 0;
   CategoriaSpesa? categoria;
   Spesa? aperta;
   var vediSpese = 0;
@@ -53,6 +57,14 @@ void main() {
       homeId: 'h1',
       adesso: () => DateTime(2026, 11, 26, 10),
     );
+    repoAttivita = FakeAttivitaRepository([
+      attivitaDiProva('a', 'Riparare il rubinetto'),
+    ]);
+    attivita = AttivitaController(
+      repository: repoAttivita,
+      allegati: FakeAllegatiRepository(),
+    );
+    vediAttivita = 0;
     categoria = null;
     aperta = null;
     vediSpese = 0;
@@ -65,7 +77,10 @@ void main() {
     double scala = 1.0,
     Brightness luminosita = Brightness.dark,
   }) async {
-    if (carica) await controller.carica();
+    if (carica) {
+      await controller.carica();
+      await attivita.carica();
+    }
     await mostraNelKit(
       tester,
       DashboardPage(
@@ -75,6 +90,9 @@ void main() {
         onCategoria: (c) => categoria = c,
         onVediSpese: () => vediSpese++,
         onApri: (s) => aperta = s,
+        attivita: attivita,
+        onApriAttivita: (_) {},
+        onVediAttivita: () => vediAttivita++,
       ),
       scala: scala,
       luminosita: luminosita,
@@ -154,11 +172,43 @@ void main() {
     expect(impostazioni, 1);
   });
 
-  testWidgets('"Da fare" è in arrivo', (tester) async {
+  testWidgets('"Da fare" mostra al massimo 3 attività e "{n} ›"', (
+    tester,
+  ) async {
+    repoAttivita.lista
+      ..clear()
+      ..addAll([for (var i = 0; i < 5; i++) attivitaDiProva('a$i', 'Cosa $i')]);
     await mostra(tester);
-    await tester.scrollUntilVisible(find.text('In arrivo'), 200);
+    await tester.scrollUntilVisible(find.widgetWithText(TextButton, '5'), 200);
 
     expect(find.text('Da fare'), findsOneWidget);
+    expect(find.byType(RigaAttivita), findsNWidgets(3));
+    await tester.tap(find.widgetWithText(TextButton, '5'));
+    expect(vediAttivita, 1);
+  });
+
+  testWidgets('"Da fare" vuoto → "Niente da fare"', (tester) async {
+    repoAttivita.lista.clear();
+    await mostra(tester);
+    await tester.scrollUntilVisible(find.text('Niente da fare'), 200);
+
+    expect(find.widgetWithText(TextButton, '0'), findsNothing);
+  });
+
+  testWidgets('la casella nella Dashboard segna fatta, "Annulla" la rimette', (
+    tester,
+  ) async {
+    await mostra(tester);
+    final casella = find.byKey(const Key('casella-attivita'));
+    await tester.scrollUntilVisible(casella, 200);
+    await tester.tap(casella);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Riparare il rubinetto'), findsNothing);
+    expect(find.text('Attività fatta'), findsOneWidget);
+    await tester.tap(find.text('Annulla'));
+    await tester.pumpAndSettle();
+    expect(find.text('Riparare il rubinetto'), findsOneWidget);
   });
 
   testWidgets('nessuna spesa → "0,00 €" e "Tutto pagato 🎉"', (tester) async {

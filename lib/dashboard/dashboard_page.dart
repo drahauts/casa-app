@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../attivita/attivita.dart';
+import '../attivita/attivita_controller.dart';
+import '../attivita/attivita_page.dart';
 import '../onboarding/widgets.dart';
 import '../principale/in_arrivo.dart';
 import '../spese/calcoli.dart';
@@ -18,6 +21,9 @@ class DashboardPage extends StatelessWidget {
     required this.onCategoria,
     required this.onVediSpese,
     required this.onApri,
+    required this.attivita,
+    required this.onApriAttivita,
+    required this.onVediAttivita,
   });
 
   final String nome;
@@ -28,13 +34,19 @@ class DashboardPage extends StatelessWidget {
   final ValueChanged<CategoriaSpesa> onCategoria;
   final VoidCallback onVediSpese;
   final ValueChanged<Spesa> onApri;
+  final AttivitaController attivita;
+  final ValueChanged<Attivita> onApriAttivita;
+
+  /// Apre la scheda Attività ("{n} ›" sopra "Da fare").
+  final VoidCallback onVediAttivita;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: controller,
+      // Si ridisegna sia per le spese sia per le attività.
+      listenable: Listenable.merge([controller, attivita]),
       builder: (context, _) => RefreshIndicator(
-        onRefresh: controller.carica,
+        onRefresh: _aggiorna,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: paddingScheda(context),
@@ -43,12 +55,49 @@ class DashboardPage extends StatelessWidget {
             const SizedBox(height: Spazi.l),
             ..._spese(context),
             const SizedBox(height: Spazi.xl),
-            // Le attività arrivano nella Fase 4.
-            const IntestazioneSezione(titolo: 'Da fare'),
-            const StatoVuoto(icona: Icons.task_alt_rounded, frase: 'In arrivo'),
+            _daFare(context),
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _aggiorna() async {
+    await Future.wait([controller.carica(), attivita.carica()]);
+  }
+
+  /// "Da fare" (kit §8.3): al massimo 3 attività aperte.
+  Widget _daFare(BuildContext context) {
+    final tutte = attivita.aperte;
+    final prime = tutte.take(3).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        IntestazioneSezione(
+          titolo: 'Da fare',
+          azione: tutte.isEmpty ? null : '${tutte.length}',
+          onAzione: onVediAttivita,
+        ),
+        const SizedBox(height: Spazi.s),
+        if (tutte.isEmpty && attivita.caricamento)
+          const Scheletro(altezza: Misure.areaMinima + Spazi.s * 2)
+        else if (tutte.isEmpty)
+          Text(
+            attivita.errore ?? 'Niente da fare',
+            style: Theme.of(context).textTheme.bodySmall,
+          )
+        else
+          for (final a in prime)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Spazi.s),
+              child: RigaAttivita(
+                titolo: a.titolo,
+                scadenza: a.scadenza,
+                onTap: () => onApriAttivita(a),
+                onFatta: () => segnaFattaConAnnulla(context, attivita, a),
+              ),
+            ),
+      ],
     );
   }
 

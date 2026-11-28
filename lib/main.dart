@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'allegati/allegati_repository.dart';
 import 'app.dart';
+import 'attivita/attivita_repository.dart';
 import 'auth/auth_repository.dart';
 import 'config/supabase_config.dart';
 import 'home/home_repository.dart';
@@ -16,6 +18,8 @@ Future<void> main() async {
 
   OnboardingController? controller;
   SpeseRepository? spese;
+  AttivitaRepository? attivita;
+  AllegatiRepository Function(String homeId)? allegati;
   if (SupabaseConfig.isConfigured) {
     await Supabase.initialize(
       url: SupabaseConfig.url,
@@ -28,6 +32,8 @@ Future<void> main() async {
       homes: SupabaseHomeRepository(client),
     );
     spese = SupabaseSpeseRepository(client);
+    attivita = SupabaseAttivitaRepository(client);
+    allegati = (homeId) => SupabaseAllegatiRepository(client, homeId: homeId);
     // Non si aspetta: intanto l'app mostra il caricamento.
     controller.avvia();
   }
@@ -37,6 +43,8 @@ Future<void> main() async {
       supabaseConfigured: SupabaseConfig.isConfigured,
       controller: controller,
       spese: spese,
+      attivita: attivita,
+      allegati: allegati,
     ),
   );
 }
