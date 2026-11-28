@@ -85,6 +85,27 @@ void main() {
     expect(toccato, isTrue);
   });
 
+  testWidgets('RiquadroCategoria: il badge Scaduta resta su una riga', (
+    tester,
+  ) async {
+    await mostraNelKit(
+      tester,
+      const Center(
+        child: SizedBox(
+          width: 200,
+          child: RiquadroCategoria(
+            categoria: CategoriaSpesa.condominio,
+            totale: 120,
+            spese: 1,
+            scaduta: true,
+          ),
+        ),
+      ),
+    );
+    final badge = tester.getSize(find.text('Scaduta'));
+    expect(badge.height, lessThan(20), reason: 'il badge è andato a capo');
+  });
+
   testWidgets('RiquadroCategoria: 1 spesa · stimata', (tester) async {
     await mostraNelKit(
       tester,

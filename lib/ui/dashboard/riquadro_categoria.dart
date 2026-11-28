@@ -42,7 +42,10 @@ class RiquadroCategoria extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Niente Spacer: con lo Spacer il badge riceveva solo metà dello
+          // spazio libero e "Scaduta" andava a capo.
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
@@ -54,7 +57,6 @@ class RiquadroCategoria extends StatelessWidget {
                 ),
                 child: Icon(categoria.icona, color: colori.icona, size: 22),
               ),
-              const Spacer(),
               if (scaduta)
                 const Flexible(
                   child: ChipCasa('Scaduta', variante: VarianteChip.errore),
