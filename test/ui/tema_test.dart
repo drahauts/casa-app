@@ -57,19 +57,17 @@ void main() {
       expect(tema.textTheme.bodyLarge!.color, colori.testo);
     });
 
-    test(
-      '$nome: pulsante principale primarioPieno, alto 52, 40% da disabilitato',
-      () {
-        final stile = tema.filledButtonTheme.style!;
-        expect(stile.backgroundColor!.resolve({}), colori.primarioPieno);
-        expect(stile.foregroundColor!.resolve({}), colori.suPrimario);
-        final disabilitato = stile.backgroundColor!.resolve({
-          WidgetState.disabled,
-        })!;
-        expect(disabilitato.a, closeTo(0.4, 0.01));
-        expect(stile.minimumSize!.resolve({})!.height, 52);
-      },
-    );
+    test('$nome: pulsante principale primarioPieno, alto 52, 40% da disabilitato',
+        () {
+      final stile = tema.filledButtonTheme.style!;
+      expect(stile.backgroundColor!.resolve({}), colori.primarioPieno);
+      expect(stile.foregroundColor!.resolve({}), colori.suPrimario);
+      final disabilitato = stile.backgroundColor!.resolve({
+        WidgetState.disabled,
+      })!;
+      expect(disabilitato.a, closeTo(0.4, 0.01));
+      expect(stile.minimumSize!.resolve({})!.height, 52);
+    });
 
     test('$nome: campi riempiti in vetro, etichetta sempre sopra', () {
       final campi = tema.inputDecorationTheme;

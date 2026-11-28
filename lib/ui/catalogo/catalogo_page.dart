@@ -78,8 +78,9 @@ class _CatalogoPageState extends State<CatalogoPage> {
     return Theme(
       data: tema,
       child: MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(_scala)),
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(_scala)),
         child: Scaffold(
           body: SfondoCasa(
             child: SafeArea(
@@ -152,15 +153,16 @@ class _CatalogoPageState extends State<CatalogoPage> {
 
   List<Widget> _sezione(String titolo, List<Widget> figli) => [
     const SizedBox(height: Spazi.xl),
-    Text(titolo.toUpperCase(), style: Theme.of(context).textTheme.labelSmall),
+    Text(
+      titolo.toUpperCase(),
+      style: Theme.of(context).textTheme.labelSmall,
+    ),
     const Divider(),
     for (final f in figli) ...[f, const SizedBox(height: Spazi.m)],
   ];
 
   List<Widget> _base() => _sezione('Base', [
-    const SuperficieVetro(
-      child: Text('SuperficieVetro: vetro senza sfocatura'),
-    ),
+    const SuperficieVetro(child: Text('SuperficieVetro: vetro senza sfocatura')),
     const Wrap(
       spacing: Spazi.m,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -310,10 +312,7 @@ class _CatalogoPageState extends State<CatalogoPage> {
     ),
     OutlinedButton(
       onPressed: () async {
-        final data = await scegliData(
-          context,
-          iniziale: DateTime(2026, 11, 25),
-        );
+        final data = await scegliData(context, iniziale: DateTime(2026, 11, 25));
         if (data != null) _messaggio(formattaDataLunga(data));
       },
       child: const Text('Scegli una data'),
@@ -381,8 +380,9 @@ class _CatalogoPageState extends State<CatalogoPage> {
           FilterChip(
             label: Text(f),
             selected: _filtri.contains(f),
-            onSelected: (s) =>
-                setState(() => s ? _filtri.add(f) : _filtri.remove(f)),
+            onSelected: (s) => setState(
+              () => s ? _filtri.add(f) : _filtri.remove(f),
+            ),
           ),
       ],
     ),

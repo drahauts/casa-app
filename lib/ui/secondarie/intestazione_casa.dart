@@ -33,7 +33,10 @@ class IntestazioneCasa extends StatelessWidget {
           const SizedBox(width: Spazi.xs),
         ],
         Expanded(
-          child: Text(titolo, style: Theme.of(context).textTheme.headlineSmall),
+          child: Text(
+            titolo,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
         ),
         ?azione,
       ],

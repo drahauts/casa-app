@@ -84,7 +84,10 @@ void main() {
   });
 
   testWidgets('PulsantePiu: cerchio di 52 con l\'icona add', (tester) async {
-    await mostraNelKit(tester, Center(child: PulsantePiu(onPressed: () {})));
+    await mostraNelKit(
+      tester,
+      Center(child: PulsantePiu(onPressed: () {})),
+    );
     expect(find.byIcon(Icons.add_rounded), findsOneWidget);
     expect(
       tester.getSize(find.byKey(const Key('cerchio-piu'))),

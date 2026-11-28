@@ -32,10 +32,8 @@ void main() {
       tester,
       Builder(
         builder: (context) => TextButton(
-          onPressed: () async => scelta = await scegliData(
-            context,
-            iniziale: DateTime(2026, 11, 25),
-          ),
+          onPressed: () async =>
+              scelta = await scegliData(context, iniziale: DateTime(2026, 11, 25)),
           child: const Text('apri'),
         ),
       ),
@@ -48,38 +46,37 @@ void main() {
     expect(scelta, DateTime(2026, 11, 25));
   });
 
-  testWidgets(
-    'SelettoreCategoria: 8 pastiglie, il tocco su Luce sceglie luce',
-    (tester) async {
-      CategoriaSpesa? scelta;
-      await mostraNelKit(
-        tester,
-        SingleChildScrollView(
-          child: SelettoreCategoria(
-            selezionata: CategoriaSpesa.affitto,
-            onScelta: (c) => scelta = c,
-          ),
+  testWidgets('SelettoreCategoria: 8 pastiglie, il tocco su Luce sceglie luce',
+      (tester) async {
+    CategoriaSpesa? scelta;
+    await mostraNelKit(
+      tester,
+      SingleChildScrollView(
+        child: SelettoreCategoria(
+          selezionata: CategoriaSpesa.affitto,
+          onScelta: (c) => scelta = c,
         ),
-      );
-      for (final c in CategoriaSpesa.values) {
-        expect(find.text(c.etichetta), findsOneWidget);
-      }
-      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-      await tester.tap(find.text('Luce'));
-      expect(scelta, CategoriaSpesa.luce);
-    },
-  );
+      ),
+    );
+    for (final c in CategoriaSpesa.values) {
+      expect(find.text(c.etichetta), findsOneWidget);
+    }
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    await tester.tap(find.text('Luce'));
+    expect(scelta, CategoriaSpesa.luce);
+  });
 
-  testWidgets('AnteprimaAllegato di un PDF mostra icona e nome', (
-    tester,
-  ) async {
+  testWidgets('AnteprimaAllegato di un PDF mostra icona e nome', (tester) async {
     await mostraNelKit(
       tester,
       const Center(child: AnteprimaAllegato(nomeFile: 'bolletta.pdf')),
     );
     expect(find.byIcon(Icons.picture_as_pdf_rounded), findsOneWidget);
     expect(find.text('bolletta.pdf'), findsOneWidget);
-    expect(tester.getSize(find.byType(AnteprimaAllegato)), const Size(72, 72));
+    expect(
+      tester.getSize(find.byType(AnteprimaAllegato)),
+      const Size(72, 72),
+    );
   });
 
   testWidgets('PulsanteAggiungiAllegato: 72×72 e "Aggiungi allegato"', (
@@ -99,9 +96,7 @@ void main() {
     expect(premuto, isTrue);
   });
 
-  testWidgets('CollegamentoSpesaAttivita al tocco chiama onTap', (
-    tester,
-  ) async {
+  testWidgets('CollegamentoSpesaAttivita al tocco chiama onTap', (tester) async {
     var toccato = false;
     await mostraNelKit(
       tester,

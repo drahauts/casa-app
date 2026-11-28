@@ -99,8 +99,9 @@ class BannerConnessione extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Nessuna connessione',
-                  style: Theme.of(context).textTheme.labelMedium!
-                      .copyWith(color: c.suPrimario),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelMedium!.copyWith(color: c.suPrimario),
                 ),
               ),
             ],

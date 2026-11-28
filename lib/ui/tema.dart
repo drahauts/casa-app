@@ -184,8 +184,9 @@ ThemeData _tema(CasaColori c, Brightness luminosita) {
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith(
-          (stati) =>
-              stati.contains(WidgetState.selected) ? c.primarioPieno : c.vetro,
+          (stati) => stati.contains(WidgetState.selected)
+              ? c.primarioPieno
+              : c.vetro,
         ),
         foregroundColor: WidgetStateProperty.resolveWith((stati) {
           final colore = stati.contains(WidgetState.selected)
@@ -218,7 +219,8 @@ ThemeData _tema(CasaColori c, Brightness luminosita) {
             : c.testoSecondario,
       ),
       trackColor: WidgetStateProperty.resolveWith(
-        (stati) => stati.contains(WidgetState.selected) ? c.primario : c.vetro,
+        (stati) =>
+            stati.contains(WidgetState.selected) ? c.primario : c.vetro,
       ),
       trackOutlineColor: WidgetStateProperty.resolveWith(
         (stati) => stati.contains(WidgetState.selected)
@@ -228,12 +230,15 @@ ThemeData _tema(CasaColori c, Brightness luminosita) {
     ),
     chipTheme: ChipThemeData(
       color: WidgetStateProperty.resolveWith(
-        (stati) =>
-            stati.contains(WidgetState.selected) ? c.primarioPieno : c.vetro,
+        (stati) => stati.contains(WidgetState.selected)
+            ? c.primarioPieno
+            : c.vetro,
       ),
       labelStyle: WidgetStateTextStyle.resolveWith(
         (stati) => testi.labelMedium!.copyWith(
-          color: stati.contains(WidgetState.selected) ? c.suPrimario : c.testo,
+          color: stati.contains(WidgetState.selected)
+              ? c.suPrimario
+              : c.testo,
         ),
       ),
       checkmarkColor: c.suPrimario,

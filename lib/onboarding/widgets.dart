@@ -14,8 +14,9 @@ class MessaggioErrore extends StatelessWidget {
     if (testo == null) return const SizedBox.shrink();
     return Text(
       testo,
-      style: Theme.of(context).textTheme.bodyMedium!
-          .copyWith(color: CasaColori.of(context).erroreTesto),
+      style: Theme.of(
+        context,
+      ).textTheme.bodyMedium!.copyWith(color: CasaColori.of(context).erroreTesto),
       textAlign: TextAlign.center,
     );
   }
