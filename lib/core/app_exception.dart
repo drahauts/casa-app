@@ -12,6 +12,7 @@ class AppException implements Exception {
   static const generico = AppException('Qualcosa è andato storto, riprova');
   static const giaInUnaCasa = AppException('Fai già parte di una casa');
   static const spesaNonTrovata = AppException('Spesa non trovata');
+  static const fileVuoto = AppException('Il file è vuoto');
   static const fileTroppoGrande = AppException(
     'Il file è troppo grande (massimo 10 MB)',
   );

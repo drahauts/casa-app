@@ -42,4 +42,19 @@ void main() {
     expect(file.nome.length, 120);
     expect(file.nome, endsWith('.pdf'));
   });
+
+  test('un file vuoto viene rifiutato', () {
+    expect(
+      () => FileScelto.daFile(byte: Uint8List(0), nome: 'vuoto.pdf'),
+      throwsA(same(AppException.fileVuoto)),
+    );
+  });
+
+  test('accorciando il nome non spezza le emoji', () {
+    final nome = '${'a' * 114}😀😀.pdf';
+    final f = FileScelto.daFile(byte: Uint8List.fromList([1]), nome: nome);
+    expect(f.nome.endsWith('.pdf'), isTrue);
+    // Nessuna metà di emoji (surrogato) rimasta da sola.
+    expect(f.nome.runes.every((r) => r < 0xD800 || r > 0xDFFF), isTrue);
+  });
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:casa/attivita/attivita.dart';
 import 'package:casa/attivita/attivita_controller.dart';
 import 'package:casa/attivita/attivita_page.dart';
@@ -111,5 +113,33 @@ void main() {
     );
     await mostra(tester, scala: 1.5);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('due caselle di fila: niente messaggio vuoto', (tester) async {
+    await mostra(tester);
+    repo.attesa = Completer<void>();
+    final caselle = find.byKey(const Key('casella-attivita'));
+    await tester.tap(caselle.at(0));
+    await tester.pump();
+    await tester.tap(caselle.at(0)); // la seconda riga, ora prima
+    await tester.pump();
+    final vuote = find.byWidgetPredicate(
+      (w) =>
+          w is SnackBar && w.content is Text && (w.content as Text).data == '',
+    );
+    expect(vuote, findsNothing);
+    repo.attesa!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Attività fatta'), findsOneWidget);
+  });
+
+  testWidgets('se "Annulla" fallisce lo dice', (tester) async {
+    await mostra(tester);
+    await tester.tap(find.byKey(const Key('casella-attivita')).first);
+    await tester.pumpAndSettle();
+    repo.errore = AppException.nessunaConnessione;
+    await tester.tap(find.text('Annulla'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nessuna connessione'), findsOneWidget);
   });
 }

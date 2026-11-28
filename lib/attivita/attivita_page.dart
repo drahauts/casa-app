@@ -92,13 +92,21 @@ Future<void> segnaFattaConAnnulla(
 ) async {
   final messaggi = ScaffoldMessenger.of(context);
   final ok = await controller.segnaFatta(attivita);
+  // Occupato con un'altra casella: niente da dire (nessun messaggio vuoto).
+  if (!ok && controller.errore == null) return;
   messaggi.showSnackBar(
     SnackBar(
       content: Text(ok ? 'Attività fatta' : controller.errore ?? ''),
       action: ok
           ? SnackBarAction(
               label: 'Annulla',
-              onPressed: () => controller.annullaFatta(attivita),
+              onPressed: () async {
+                final rimessa = await controller.annullaFatta(attivita);
+                final errore = controller.errore;
+                if (!rimessa && errore != null) {
+                  messaggi.showSnackBar(SnackBar(content: Text(errore)));
+                }
+              },
             )
           : null,
       // Con un'azione Flutter la terrebbe per sempre (fix 45d5882 della Fase 3).

@@ -65,7 +65,13 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
   /// La spesa che si sta modificando: diventa non null dopo il primo
   /// salvataggio di una spesa nuova (così un nuovo "Salva" non la duplica).
   Spesa? _spesa;
+
+  /// L'id dell'attività collegata: è questo che si salva. [_collegata] serve
+  /// solo a mostrarne il titolo e può arrivare dopo (o non arrivare, senza
+  /// rete): il collegamento non si perde comunque.
+  String? _attivitaId;
   Attivita? _collegata;
+  bool _scegliendo = false;
   late final AllegatiController _allegati;
 
   /// Una richiesta alla volta: mentre è in corso i pulsanti sono spenti.
@@ -81,13 +87,13 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
     final spesa = widget.spesa;
     _spesa = spesa;
     _collegata = widget.attivitaIniziale;
+    _attivitaId = spesa?.attivitaId ?? widget.attivitaIniziale?.id;
     _allegati = AllegatiController(
       repository: widget.allegati,
       tipo: TipoProprietario.spesa,
       proprietarioId: spesa?.id,
     )..carica();
-    final attivitaId = spesa?.attivitaId;
-    if (attivitaId != null && _collegata == null) _leggiCollegata(attivitaId);
+    if (_attivitaId != null && _collegata == null) _leggiCollegata();
     if (spesa == null) {
       final oggi = widget.controller.oggi;
       _scadenza = DateTime(oggi.year, oggi.month, oggi.day);
@@ -117,29 +123,70 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
     ...await widget.attivita.fatte(),
   ];
 
-  Future<void> _leggiCollegata(String id) async {
+  /// Legge l'attività collegata per mostrarne il titolo. Se non esiste più
+  /// (eliminata), il collegamento si toglie: il database lo ha già messo a null.
+  Future<void> _leggiCollegata() async {
+    final id = _attivitaId;
+    if (id == null) return;
     try {
       final tutte = await _tutteLeAttivita();
       final trovata = tutte.where((a) => a.id == id).firstOrNull;
-      if (mounted) setState(() => _collegata = trovata);
+      if (!mounted || _attivitaId != id) return;
+      setState(() {
+        _collegata = trovata;
+        if (trovata == null) _attivitaId = null;
+      });
     } catch (_) {
-      // Senza rete il collegamento resta, solo non se ne vede il titolo.
+      // Senza rete il collegamento resta (_attivitaId), solo senza titolo.
     }
   }
 
   Future<void> _scegliAttivita() async {
-    final List<Attivita> tutte;
+    if (_occupato || _scegliendo) return;
+    _scegliendo = true;
     try {
-      tutte = await _tutteLeAttivita();
-    } on AppException catch (e) {
-      if (mounted) setState(() => _errore = e.messaggio);
-      return;
+      final List<Attivita> tutte;
+      try {
+        tutte = await _tutteLeAttivita();
+      } on AppException catch (e) {
+        if (mounted) setState(() => _errore = e.messaggio);
+        return;
+      }
+      if (!mounted) return;
+      final scelta = await scegliAttivita(context, attivita: tutte);
+      if (scelta != null && mounted) {
+        setState(() {
+          _collegata = scelta.attivita;
+          _attivitaId = scelta.attivita?.id;
+        });
+      }
+    } finally {
+      _scegliendo = false;
     }
-    if (!mounted) return;
-    final scelta = await scegliAttivita(context, attivita: tutte);
-    if (scelta != null && mounted) {
-      setState(() => _collegata = scelta.attivita);
-    }
+  }
+
+  /// Apre l'attività collegata; al ritorno la rilegge (può essere stata
+  /// rinominata o eliminata).
+  Future<void> _apriCollegata(Attivita attivita) async {
+    if (_occupato) return;
+    await widget.apriAttivita(attivita);
+    await _leggiCollegata();
+  }
+
+  /// Per una spesa già pagata (aperta dallo Storico): annulla il pagamento.
+  Future<void> _annullaDaQui() async {
+    if (_occupato) return;
+    final conferma = await mostraDialogoConferma(
+      context,
+      titolo: 'Annullare il pagamento?',
+      frase: 'La spesa torna tra quelle da pagare.',
+      azione: 'Annulla pagamento',
+    );
+    if (!conferma || !mounted) return;
+    await _esegui(() async {
+      await widget.controller.annullaPagata(_spesa!);
+      _chiudi('Pagamento annullato');
+    });
   }
 
   Future<void> _scegliScadenza() async {
@@ -178,7 +225,7 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
       scadenza: _scadenza,
       importoVariabile: _variabile,
       note: _note.text,
-      attivitaId: _collegata?.id,
+      attivitaId: _attivitaId,
     );
     await _esegui(() async {
       final spesa = _spesa;
@@ -272,6 +319,22 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
 
   List<Widget> _collegamento() {
     final collegata = _collegata;
+    if (collegata == null && _attivitaId != null) {
+      // Collegata, ma il titolo non è (ancora) arrivato.
+      return [
+        const CollegamentoSpesaAttivita(
+          titolo: 'Attività collegata',
+          onTap: _niente,
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: _occupato ? null : _scegliAttivita,
+            child: const Text('Cambia'),
+          ),
+        ),
+      ];
+    }
     if (collegata == null) {
       return [
         OutlinedButton.icon(
@@ -284,7 +347,7 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
     return [
       CollegamentoSpesaAttivita(
         titolo: collegata.titolo,
-        onTap: () => widget.apriAttivita(collegata),
+        onTap: () => _apriCollegata(collegata),
       ),
       Align(
         alignment: Alignment.centerRight,
@@ -418,7 +481,19 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
                         occupato: _occupato,
                       ),
                     ),
-                    if (_modifica) ...[
+                    if (_spesa case final spesa? when spesa.pagata) ...[
+                      const SizedBox(height: Spazi.m),
+                      Text(
+                        'Pagata il ${formattaDataLunga(spesa.pagataIl!)}',
+                        style: testi.bodyMedium!.copyWith(color: c.successo),
+                      ),
+                      const SizedBox(height: Spazi.s),
+                      OutlinedButton.icon(
+                        onPressed: _occupato ? null : _annullaDaQui,
+                        icon: const Icon(Icons.undo_rounded),
+                        label: const Text('Annulla pagamento'),
+                      ),
+                    ] else if (_modifica) ...[
                       const SizedBox(height: Spazi.m),
                       OutlinedButton.icon(
                         onPressed: _occupato ? null : _segnaPagata,
@@ -436,3 +511,5 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
     );
   }
 }
+
+void _niente() {}

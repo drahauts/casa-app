@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:casa/allegati/allegato.dart';
+import 'package:casa/allegati/file_scelto.dart';
 import 'package:casa/attivita/attivita.dart';
 import 'package:casa/core/app_exception.dart';
 import 'package:casa/spese/modifica_spesa_page.dart';
@@ -31,6 +33,7 @@ void main() {
   late FakeAttivitaRepository attivita;
   late FakeAllegatiRepository allegati;
   late List<Attivita> apertaAttivita;
+  late FakeSceglitoreFile sceglitore;
 
   setUp(() async {
     attivita = FakeAttivitaRepository([
@@ -38,6 +41,12 @@ void main() {
     ]);
     allegati = FakeAllegatiRepository();
     apertaAttivita = [];
+    sceglitore = FakeSceglitoreFile(
+      file: FileScelto.daFile(
+        byte: Uint8List.fromList([1]),
+        nome: 'fattura.pdf',
+      ),
+    );
     repo = FakeSpeseRepository(spese: [_luce]);
     controller = SpeseController(
       repository: repo,
@@ -68,7 +77,7 @@ void main() {
                   attivitaIniziale: attivitaIniziale,
                   attivita: attivita,
                   allegati: allegati,
-                  sceglitore: FakeSceglitoreFile(),
+                  sceglitore: sceglitore,
                   apriAttivita: (a) async => apertaAttivita.add(a),
                 ),
               ),
@@ -388,5 +397,77 @@ void main() {
       expect(allegati.eliminaConId, 's1');
       expect(repo.eliminaChiamate, 1);
     });
+  });
+
+  group('correzioni della revisione', () {
+    final collegata = Spesa(
+      id: 's2',
+      titolo: 'Idraulico',
+      importo: 120,
+      categoria: CategoriaSpesa.manutenzione,
+      scadenza: DateTime(2026, 12, 5),
+      attivitaId: 't1',
+    );
+
+    testWidgets("se l'attività non si legge, salvando il collegamento resta", (
+      tester,
+    ) async {
+      attivita.errore = AppException.nessunaConnessione;
+      repo.spese.add(collegata);
+      await apri(tester, spesa: collegata);
+      expect(find.text('Attività collegata'), findsWidgets);
+      expect(find.text("Collega a un'attività"), findsNothing);
+      await salva(tester);
+      expect(repo.ultimaBozza?.attivitaId, 't1');
+    });
+
+    testWidgets('una spesa pagata non offre "Segna come pagata"', (
+      tester,
+    ) async {
+      final pagata = Spesa(
+        id: 's3',
+        titolo: 'Affitto',
+        importo: 850,
+        categoria: CategoriaSpesa.affitto,
+        scadenza: DateTime(2026, 11, 1),
+        pagataIl: DateTime(2026, 11, 2),
+      );
+      repo.spese.add(pagata);
+      await apri(tester, spesa: pagata);
+      expect(find.text('Segna come pagata'), findsNothing);
+      final annulla = find.text('Annulla pagamento');
+      await tester.ensureVisible(annulla);
+      await tester.tap(annulla);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Annulla pagamento'));
+      await tester.pumpAndSettle();
+      expect(repo.annullaPagataChiamate, 1);
+    });
+
+    testWidgets(
+      'allegato non caricato: resta aperta e il secondo Salva non duplica',
+      (tester) async {
+        allegati.fallisciAlla = 1;
+        await apri(tester);
+        await compilaLuce(tester);
+        final aggiungi = find.bySemanticsLabel('Aggiungi allegato');
+        await tester.ensureVisible(aggiungi);
+        await tester.tap(aggiungi);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Scegli un PDF'));
+        await tester.pumpAndSettle();
+        await salva(tester);
+        expect(find.text('Modifica spesa'), findsOneWidget);
+        expect(find.text('Nessuna connessione'), findsOneWidget);
+        expect(repo.creaChiamate, 1);
+        allegati.fallisciAlla = null;
+        await salva(tester);
+        expect(repo.creaChiamate, 1);
+        expect(repo.modificaChiamate, 1);
+        expect(allegati.chiamateCarica, 2);
+        expect(allegati.lista, hasLength(1));
+        expect(find.text('Apri'), findsOneWidget);
+      },
+    );
   });
 }

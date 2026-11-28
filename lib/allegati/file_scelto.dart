@@ -1,5 +1,8 @@
 import 'dart:typed_data';
 
+// Solo per `.characters`: accorcia il nome senza spezzare le emoji.
+import 'package:flutter/widgets.dart' show StringCharacters;
+
 import '../core/app_exception.dart';
 
 const dimensioneMassimaAllegato = 10 * 1024 * 1024;
@@ -13,6 +16,7 @@ class FileScelto {
   });
 
   static FileScelto daFile({required Uint8List byte, required String nome}) {
+    if (byte.isEmpty) throw AppException.fileVuoto;
     if (byte.length > dimensioneMassimaAllegato) {
       throw AppException.fileTroppoGrande;
     }
@@ -30,8 +34,13 @@ class FileScelto {
     };
     final base = punto < 0 ? pulito : pulito.substring(0, punto);
     final maxBase = 120 - estensione.length - 1;
-    final nomeLimitato =
-        '${base.substring(0, base.length.clamp(0, maxBase))}.$estensione';
+    // Per caratteri visibili e non per unità UTF-16: un'emoji tagliata a
+    // metà darebbe un testo non valido e il database lo rifiuterebbe.
+    var corto = base.characters.take(maxBase).toString();
+    while (corto.length > maxBase) {
+      corto = corto.characters.skipLast(1).toString();
+    }
+    final nomeLimitato = '$corto.$estensione';
     return FileScelto(byte: byte, nome: nomeLimitato, tipoMime: tipoMime);
   }
 

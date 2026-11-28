@@ -90,7 +90,12 @@ class _SezioneAllegatiState extends State<SezioneAllegati> {
       return;
     }
     if (allegato.pdf) {
-      final aperto = await widget.apriUrl(Uri.parse(url));
+      bool aperto;
+      try {
+        aperto = await widget.apriUrl(Uri.parse(url));
+      } catch (_) {
+        aperto = false;
+      }
       if (!aperto && mounted) _messaggio('Impossibile aprire il file');
     } else {
       await Navigator.of(context).push(
