@@ -74,6 +74,17 @@ void main() {
     expect(find.text('In arrivo'), findsOneWidget);
   });
 
+  testWidgets('+ → "Spesa" apre il modulo della nuova spesa', (tester) async {
+    await mostra(tester);
+
+    await tester.tap(find.byTooltip('Aggiungi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Spesa'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nuova spesa'), findsOneWidget);
+  });
+
   testWidgets('l\'ingranaggio apre le Impostazioni', (tester) async {
     await mostra(tester);
 

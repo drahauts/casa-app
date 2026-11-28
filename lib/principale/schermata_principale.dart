@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../dashboard/dashboard_page.dart';
 import '../impostazioni/impostazioni_page.dart';
 import '../onboarding/onboarding_controller.dart';
+import '../spese/modifica_spesa_page.dart';
+import '../spese/spesa.dart';
 import '../spese/spese_controller.dart';
 import '../spese/spese_repository.dart';
 import '../ui/kit.dart';
@@ -58,11 +60,20 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
     if (!mounted || scelta == null) return;
     switch (scelta) {
       case SceltaAggiunta.spesa:
-        break;
+        _apriSpesa();
       case SceltaAggiunta.attivita:
         // Le attività arrivano nella Fase 4: si mostra il segnaposto.
         _vai(SchedaCasa.attivita);
     }
+  }
+
+  /// Il modulo della spesa: nuova se [spesa] è null.
+  void _apriSpesa([Spesa? spesa]) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ModificaSpesaPage(controller: _spese, spesa: spesa),
+      ),
+    );
   }
 
   void _apriImpostazioni() {
