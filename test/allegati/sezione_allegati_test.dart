@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:casa/allegati/allegati_controller.dart';
 import 'package:casa/allegati/allegato.dart';
 import 'package:casa/allegati/file_scelto.dart';
