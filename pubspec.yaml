@@ -40,6 +40,9 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: ^0.20.3
+  file_picker: ^13.4.1
+  uuid: ^4.6.0
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

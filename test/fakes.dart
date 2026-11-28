@@ -1,6 +1,10 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:casa/allegati/allegati_repository.dart';
+import 'package:casa/allegati/allegato.dart';
+import 'package:casa/allegati/file_scelto.dart';
+import 'package:casa/core/app_exception.dart';
 import 'package:casa/auth/auth_repository.dart';
 import 'package:casa/home/home.dart';
 import 'package:casa/home/home_repository.dart';
@@ -292,4 +296,62 @@ void comeUnTelefono(WidgetTester tester) {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+}
+
+/// Allegati in memoria: conta caricamenti, letture ed eliminazioni.
+class FakeAllegatiRepository implements AllegatiRepository {
+  final lista = <Allegato>[];
+  int chiamateCarica = 0;
+  int chiamateLettura = 0;
+  List<String> ultimiPercorsiFirmati = [];
+  int? fallisciAlla;
+  Completer<void>? attesa;
+  int chiamateElimina = 0;
+  bool firmaFallisce = false;
+
+  @override
+  Future<List<Allegato>> di(TipoProprietario tipo, String id) async {
+    chiamateLettura++;
+    return lista;
+  }
+
+  @override
+  Future<Allegato> carica(
+    TipoProprietario tipo,
+    String id,
+    FileScelto file,
+  ) async {
+    chiamateCarica++;
+    if (attesa != null) await attesa!.future;
+    if (fallisciAlla == chiamateCarica) throw AppException.nessunaConnessione;
+    final allegato = Allegato(
+      id: 'a$chiamateCarica',
+      path: 'h/a$chiamateCarica.pdf',
+      nomeFile: file.nome,
+      tipoMime: file.tipoMime,
+      dimensione: file.byte.length,
+      caricatoIl: DateTime(2026),
+    );
+    lista.add(allegato);
+    return allegato;
+  }
+
+  @override
+  Future<void> elimina(Allegato allegato) async {
+    chiamateElimina++;
+    lista.remove(allegato);
+  }
+
+  @override
+  Future<void> eliminaCon(
+    TipoProprietario tipo,
+    String id,
+    Future<void> Function() eliminaRiga,
+  ) => eliminaRiga();
+  @override
+  Future<Map<String, String>> urlFirmati(List<String> paths) async {
+    ultimiPercorsiFirmati = paths;
+    if (firmaFallisce) throw AppException.nessunaConnessione;
+    return {for (final path in paths) path: 'https://foto.test/$path'};
+  }
 }
