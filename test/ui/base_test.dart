@@ -1,4 +1,3 @@
-import 'package:casa/ui/colori.dart';
 import 'package:casa/ui/kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
