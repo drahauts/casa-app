@@ -1,0 +1,38 @@
+import 'package:flutter/material.dart';
+
+import '../base/pulsanti.dart';
+import '../tokens.dart';
+
+/// "Bentornato," e sotto "{nome} 👋", con il pulsante delle Impostazioni a
+/// destra (spec §8.2).
+class Saluto extends StatelessWidget {
+  const Saluto({super.key, required this.nome, this.onImpostazioni});
+
+  final String nome;
+  final VoidCallback? onImpostazioni;
+
+  @override
+  Widget build(BuildContext context) {
+    final testi = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Bentornato,', style: testi.bodySmall),
+              const SizedBox(height: Spazi.xs / 2),
+              Text('$nome 👋', style: testi.headlineSmall),
+            ],
+          ),
+        ),
+        const SizedBox(width: Spazi.s),
+        PulsanteCerchio(
+          icona: Icons.settings_rounded,
+          etichetta: 'Impostazioni',
+          onPressed: onImpostazioni,
+        ),
+      ],
+    );
+  }
+}

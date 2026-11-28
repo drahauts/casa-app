@@ -36,4 +36,10 @@ void main() {
     test('vuoto → null', () => expect(leggiImporto(''), isNull));
     test('abc → null', () => expect(leggiImporto('abc'), isNull));
   });
+
+  test('plurale: 1 spesa, 4 spese, 0 spese', () {
+    expect(plurale(1, 'spesa', 'spese'), '1 spesa');
+    expect(plurale(4, 'spesa', 'spese'), '4 spese');
+    expect(plurale(0, 'spesa', 'spese'), '0 spese');
+  });
 }

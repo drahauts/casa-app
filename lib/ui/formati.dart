@@ -38,3 +38,7 @@ num? leggiImporto(String testo) {
   if (pulito.isEmpty) return null;
   return num.tryParse(pulito);
 }
+
+/// "1 spesa", "4 spese": il numero con la parola al singolare o al plurale.
+String plurale(int n, String singolare, String plurale) =>
+    '$n ${n == 1 ? singolare : plurale}';
