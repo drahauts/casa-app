@@ -63,6 +63,56 @@ abstract final class Misure {
 
   /// La sfocatura della barra di navigazione (spec §7.6).
   static const sigmaBarra = 12.0;
+
+  /// Larghezza / altezza dei riquadri delle categorie nella griglia a 2 colonne.
+  static const aspettoRiquadro = 1.45;
+
+  /// Lo stesso rapporto quando il riquadro occupa tutta la riga (testo
+  /// ingrandito, una colonna): più basso, per non allungare la Dashboard.
+  static const aspettoRiquadroLargo = 2.6;
+
+  /// Il margine interno dei riquadri delle categorie.
+  static const paddingRiquadro = Spazi.m + Spazi.xs / 2;
+
+  /// L'altezza massima dell'illustrazione 3D nei riquadri delle categorie.
+  static const illustrazioneRiquadro = 96.0;
+
+  /// Larghezza / altezza delle illustrazioni delle categorie (1312×1199).
+  static const aspettoIllustrazione = 1.1;
+
+  /// La distanza dell'illustrazione dal bordo del riquadro, più piccola del
+  /// padding del testo: l'illustrazione si appoggia nell'angolo.
+  static const margineIllustrazione = Spazi.xs + Spazi.xs / 2;
+
+  /// Lo spazio minimo tra il testo e l'illustrazione.
+  static const distanzaIllustrazione = Spazi.xs;
+
+  /// La parte (in proporzione) dell'angolo in alto a sinistra
+  /// dell'illustrazione che può stare accanto al testo: gli oggetti 3D sono
+  /// arrotondati, lì l'immagine è trasparente.
+  static const angoloLiberoIllustrazione = 0.2;
+
+  /// Quanti riquadri per pagina nel carosello: 2×2 …
+  static const riquadriPerPagina = 4;
+
+  /// … oppure 2 quando la griglia è a una colonna.
+  static const riquadriPerPaginaUnaColonna = 2;
+
+  /// L'icona 3D del "+" nella card che aggiunge una spesa.
+  static const iconaAggiungi = 52.0;
+
+  /// Il bordo tratteggiato della card "+": lunghezza del trattino, spazio
+  /// tra due trattini e spessore.
+  static const trattino = 7.0;
+  static const spazioTrattino = 5.0;
+  static const spessoreTratteggio = 1.5;
+
+  /// L'illustrazione 3D in cima ai dialoghi di conferma.
+  static const illustrazioneDialogo = 96.0;
+
+  /// I puntini di passi e pagine: lato del puntino e larghezza di quello attivo.
+  static const puntino = 6.0;
+  static const puntinoAttivo = 20.0;
 }
 
 /// Durate e curva delle animazioni (spec §7.8).

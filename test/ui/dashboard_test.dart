@@ -194,7 +194,10 @@ void main() {
       final rettangolo = tester.getRect(card);
       expect(immagine.left, greaterThan(rettangolo.center.dx));
       expect(immagine.center.dy, greaterThan(rettangolo.center.dy));
-      expect(immagine.right, lessThanOrEqualTo(rettangolo.right - Spazi.m));
+      expect(
+        immagine.right,
+        lessThanOrEqualTo(rettangolo.right - Misure.margineIllustrazione),
+      );
       expect(find.textContaining('spes'), findsNothing);
       dimensioni.add(tester.getSize(card));
     }

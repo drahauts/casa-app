@@ -76,6 +76,8 @@ flutter:
     - assets/casa_house_build_splash.gif
     - assets/casa_house.png
     - assets/condominio.png
+    - assets/cestino.png
+    - assets/icon_Add.png
     - assets/manutenzion.png
     - assets/altro.png
     - assets/lock.png

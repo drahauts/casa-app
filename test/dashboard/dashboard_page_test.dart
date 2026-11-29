@@ -10,6 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 import '../fakes.dart';
 import '../ui/aiuto.dart';
 
+/// La lista verticale della Dashboard (c'è anche il carosello orizzontale).
+final _listaVerticale = find
+    .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
+    .first;
+
 /// Oggi è il 26/11/2026: l'affitto è scaduto, la luce (stimata) scade a fine
 /// mese, il gas a dicembre.
 List<Spesa> _spese() => [
@@ -151,7 +156,11 @@ void main() {
       ),
     );
     await mostra(tester);
-    await tester.scrollUntilVisible(find.text('Da fare'), 200);
+    await tester.scrollUntilVisible(
+      find.text('Da fare'),
+      200,
+      scrollable: _listaVerticale,
+    );
 
     expect(find.byType(RigaSpesa), findsNWidgets(3));
     expect(find.text('Internet'), findsNothing);
@@ -162,7 +171,11 @@ void main() {
 
   testWidgets('"Vedi tutte" e il tocco su una riga', (tester) async {
     await mostra(tester);
-    await tester.scrollUntilVisible(find.text('Da fare'), 200);
+    await tester.scrollUntilVisible(
+      find.text('Da fare'),
+      200,
+      scrollable: _listaVerticale,
+    );
 
     await tester.tap(find.text('Vedi tutte'));
     await tester.tap(find.text('Bolletta luce'));
@@ -186,7 +199,11 @@ void main() {
       ..clear()
       ..addAll([for (var i = 0; i < 5; i++) attivitaDiProva('a$i', 'Cosa $i')]);
     await mostra(tester);
-    await tester.scrollUntilVisible(find.widgetWithText(TextButton, '5'), 200);
+    await tester.scrollUntilVisible(
+      find.widgetWithText(TextButton, '5'),
+      200,
+      scrollable: _listaVerticale,
+    );
 
     expect(find.text('Da fare'), findsOneWidget);
     expect(find.byType(RigaAttivita), findsNWidgets(3));
@@ -197,7 +214,11 @@ void main() {
   testWidgets('"Da fare" vuoto → "Niente da fare"', (tester) async {
     repoAttivita.lista.clear();
     await mostra(tester);
-    await tester.scrollUntilVisible(find.text('Niente da fare'), 200);
+    await tester.scrollUntilVisible(
+      find.text('Niente da fare'),
+      200,
+      scrollable: _listaVerticale,
+    );
 
     expect(find.widgetWithText(TextButton, '0'), findsNothing);
   });
@@ -207,7 +228,9 @@ void main() {
   ) async {
     await mostra(tester);
     final casella = find.byKey(const Key('casella-attivita'));
-    await tester.scrollUntilVisible(casella, 200);
+    await tester.scrollUntilVisible(casella, 200, scrollable: _listaVerticale);
+    await tester.ensureVisible(casella);
+    await tester.pumpAndSettle();
     await tester.tap(casella);
     await tester.pumpAndSettle();
 

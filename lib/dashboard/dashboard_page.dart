@@ -24,6 +24,7 @@ class DashboardPage extends StatelessWidget {
     required this.attivita,
     required this.onApriAttivita,
     required this.onVediAttivita,
+    this.onAggiungiSpesa,
   });
 
   final String nome;
@@ -39,6 +40,9 @@ class DashboardPage extends StatelessWidget {
 
   /// Apre la scheda Attività ("{n} ›" sopra "Da fare").
   final VoidCallback onVediAttivita;
+
+  /// La card "+" tra le categorie apre una nuova spesa.
+  final VoidCallback? onAggiungiSpesa;
 
   @override
   Widget build(BuildContext context) {
@@ -150,21 +154,20 @@ class DashboardPage extends StatelessWidget {
         spese: totale.spese,
         stimate: totale.stimate,
       ),
-      if (riquadri.isNotEmpty) ...[
+      if (riquadri.isNotEmpty || onAggiungiSpesa != null) ...[
         const SizedBox(height: Spazi.l),
-        GrigliaBento(
-          figli: [
+        CaroselloCategorie(
+          categorie: [
             for (final r in riquadri)
-              RiquadroCategoria(
-                dati: DatiRiquadroCategoria.perCategoria(
-                  categoria: r.categoria,
-                  importo: r.totale,
-                  colori: CasaColori.of(context).categorie[r.categoria]!,
-                  stimata: r.stimata,
-                ),
-                onTap: () => onCategoria(r.categoria),
+              DatiRiquadroCategoria.perCategoria(
+                categoria: r.categoria,
+                importo: r.totale,
+                colori: CasaColori.of(context).categorie[r.categoria]!,
+                stimata: r.stimata,
               ),
           ],
+          onCategoria: onCategoria,
+          onAggiungi: onAggiungiSpesa,
         ),
       ],
       const SizedBox(height: Spazi.xl),

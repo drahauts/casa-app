@@ -8,6 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 import '../fakes.dart';
 import '../ui/aiuto.dart';
 
+/// La lista verticale della Dashboard (c'è anche il carosello orizzontale).
+final _listaVerticale = find
+    .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
+    .first;
+
 void main() {
   setUpAll(preparaFormati);
 
@@ -133,6 +138,11 @@ void main() {
 
   testWidgets('"Vedi tutte" apre la scheda Spese senza filtro', (tester) async {
     await mostra(tester);
+    await tester.scrollUntilVisible(
+      find.text('Vedi tutte'),
+      200,
+      scrollable: _listaVerticale,
+    );
     await tester.tap(find.text('Vedi tutte'));
     await tester.pumpAndSettle();
 
@@ -162,7 +172,14 @@ void main() {
       ..addAll([for (var i = 0; i < 5; i++) attivitaDiProva('a$i', 'Cosa $i')]);
     await mostra(tester);
 
-    await tester.scrollUntilVisible(find.widgetWithText(TextButton, '5'), 200);
+    await tester.scrollUntilVisible(
+      find.widgetWithText(TextButton, '5'),
+      200,
+      scrollable: _listaVerticale,
+    );
+    // Il pulsante resta sopra la barra di navigazione.
+    await tester.drag(_listaVerticale, const Offset(0, -200));
+    await tester.pumpAndSettle();
     expect(find.text('Cosa 3'), findsNothing);
     await tester.tap(find.widgetWithText(TextButton, '5'));
     await tester.pumpAndSettle();
@@ -206,9 +223,8 @@ void main() {
     await tester.pumpAndSettle();
     // Nel test c'è un secondo Scaffold intorno (mostraNelKit): la SnackBar
     // finirebbe sopra la barra e il tocco su "Storico" premerebbe "Annulla".
-    ScaffoldMessenger.of(
-      tester.element(find.byType(SchermataPrincipale)),
-    ).removeCurrentSnackBar();
+    ScaffoldMessenger.of(tester.element(find.byType(SchermataPrincipale)))
+        .removeCurrentSnackBar();
     await tester.pumpAndSettle();
 
     await tocca(tester, SchedaCasa.storico);

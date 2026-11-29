@@ -213,6 +213,7 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
                 attivita: _attivita,
                 onApriAttivita: _apriAttivita,
                 onVediAttivita: () => _vai(SchedaCasa.attivita),
+                onAggiungiSpesa: () => _apriSpesa(),
               ),
               SpesePage(
                 controller: _spese,
