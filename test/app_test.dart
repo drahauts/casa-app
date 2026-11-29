@@ -14,7 +14,7 @@ import 'fakes.dart';
 
 Future<void> aspettaAnimazionePronta(WidgetTester tester) async {
   await tester.runAsync(() async {
-    await rootBundle.load('assets/casa_house.png');
+    await rootBundle.load('assets/icon/casa_house.png');
   });
   final animazione = find.byWidgetPredicate(
     (widget) =>

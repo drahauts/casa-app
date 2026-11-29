@@ -58,7 +58,7 @@ void main() {
       isA<AssetImage>().having(
         (immagine) => immagine.assetName,
         'assetName',
-        'assets/casa_house.png',
+        'assets/icon/casa_house.png',
       ),
     );
     expect(
