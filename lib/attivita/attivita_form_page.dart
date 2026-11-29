@@ -108,8 +108,9 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
     });
     try {
       final membri = await widget.controller.repository.nomiMembri();
-      if (mounted)
+      if (mounted) {
         setState(() => _nomiMembri = {...widget.nomiMembri, ...membri});
+      }
     } catch (_) {
       if (mounted) setState(() => _erroreMembri = true);
     } finally {
