@@ -21,9 +21,20 @@ void main() {
   }) async {
     await mostraNelKit(
       tester,
-      ImpostazioniPage(controller: controller),
+      const SizedBox(),
       scala: scala,
       luminosita: luminosita,
+    );
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: app.theme,
+        locale: app.locale,
+        supportedLocales: app.supportedLocales,
+        localizationsDelegates: app.localizationsDelegates,
+        builder: app.builder,
+        home: ImpostazioniPage(controller: controller),
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -57,7 +68,7 @@ void main() {
     );
     await mostra(tester);
 
-    await tester.tap(find.text('Copia'));
+    await tester.tap(find.text('Codice invito: ABCD2345'));
     await tester.pump();
 
     expect(copiato, 'ABCD2345');
@@ -73,8 +84,36 @@ void main() {
 
     await tester.tap(find.text('Esci'));
     await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Esci'));
+    await tester.pumpAndSettle();
 
     expect(find.text('Spesa pagata'), findsNothing);
+  });
+
+  testWidgets('annullare uscita mantiene account e mostra icona conferma', (
+    tester,
+  ) async {
+    await mostra(tester);
+    final step = controller.step;
+    await tester.tap(find.text('Esci'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vuoi uscire dal tuo account?'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is ResizeImage &&
+            (widget.image as ResizeImage).imageProvider ==
+                const AssetImage('assets/icon/confirm.png'),
+      ),
+      findsOneWidget,
+    );
+    expect(controller.step, step);
+    await tester.tap(find.text('Annulla'));
+    await tester.pumpAndSettle();
+    expect(controller.step, step);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Copia'), findsNothing);
   });
 
   for (final luminosita in Brightness.values) {

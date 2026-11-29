@@ -26,6 +26,23 @@ class SpeseController extends ChangeNotifier {
   final Duration timeoutLettura;
 
   List<Spesa> _spese = const [];
+  List<Spesa> _pagate = const [];
+  bool caricamentoPagate = false;
+  String? errorePagate;
+  List<Spesa> get tutte => [..._spese, ..._pagate];
+
+  Future<void> caricaPagate() async {
+    caricamentoPagate = true;
+    try {
+      _pagate = await _repository.pagate().timeout(timeoutLettura);
+      errorePagate = null;
+    } catch (_) {
+      errorePagate = AppException.generico.messaggio;
+    }
+    caricamentoPagate = false;
+    _avvisa();
+  }
+
   bool _caricamento = true;
   String? _errore;
   bool _distrutto = false;
@@ -72,6 +89,9 @@ class SpeseController extends ChangeNotifier {
       bozza,
       importoStimato: stimato,
     );
+    if (nuova.pagata) {
+      _pagate = [..._pagate.where((s) => s.id != nuova.id), nuova];
+    }
     _imposta([..._senza(spesa.id), nuova]);
     _avvisa();
     return nuova;
@@ -79,12 +99,14 @@ class SpeseController extends ChangeNotifier {
 
   Future<void> elimina(Spesa spesa) async {
     await _repository.elimina(spesa.id);
+    _pagate = _pagate.where((s) => s.id != spesa.id).toList();
     _imposta(_senza(spesa.id));
     _avvisa();
   }
 
   Future<Spesa> segnaPagata(Spesa spesa) async {
     final pagata = await _repository.segnaPagata(spesa.id);
+    _pagate = [..._pagate.where((s) => s.id != spesa.id), pagata];
     _imposta(_senza(spesa.id));
     _avvisa();
     return pagata;
@@ -92,6 +114,7 @@ class SpeseController extends ChangeNotifier {
 
   Future<Spesa> annullaPagata(Spesa spesa) async {
     final daPagare = await _repository.annullaPagata(spesa.id);
+    _pagate = _pagate.where((s) => s.id != spesa.id).toList();
     _imposta([..._senza(spesa.id), daPagare]);
     _avvisa();
     return daPagare;

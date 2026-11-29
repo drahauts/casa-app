@@ -1,22 +1,25 @@
 import 'package:flutter/material.dart';
 
-/// Le illustrazioni PNG in `assets/` (registrate nel `pubspec.yaml`).
+/// Le illustrazioni PNG in `assets/icon/` (registrate nel `pubspec.yaml`).
 abstract final class Immagini {
-  static const fiamma = 'assets/fire.png';
-  static const luce = 'assets/luce.png';
-  static const acqua = 'assets/water.png';
-  static const wifi = 'assets/Wi‑Fi.png';
-  static const calendario = 'assets/calenar.png';
-  static const portafoglio = 'assets/wallet.png';
-  static const casa = 'assets/casa_house.png';
-  static const condominio = 'assets/condominio.png';
-  static const manutenzione = 'assets/manutenzion.png';
-  static const altro = 'assets/altro.png';
-  static const ricevuta = 'assets/receipe.png';
-  static const lucchetto = 'assets/lock.png';
-  static const apple = 'assets/apple_sign_in.png';
-  static const google = 'assets/google_sign_in.png';
-  static const googleIos = 'assets/google_sign_in_ios.png';
+  static const fiamma = 'assets/icon/fire.png';
+  static const luce = 'assets/icon/luce.png';
+  static const acqua = 'assets/icon/water.png';
+  static const wifi = 'assets/icon/Wi‑Fi.png';
+  static const calendario = 'assets/icon/calenar.png';
+  static const portafoglio = 'assets/icon/wallet.png';
+  static const casa = 'assets/icon/casa_house.png';
+  static const condominio = 'assets/icon/condominio.png';
+  static const manutenzione = 'assets/icon/manutenzion.png';
+  static const altro = 'assets/icon/altro.png';
+  static const ricevuta = 'assets/icon/receipe.png';
+  static const conferma = 'assets/icon/confirm.png';
+  static const cestino = 'assets/icon/cestino.png';
+  static const aggiungi = 'assets/icon/icon_Add.png';
+  static const lucchetto = 'assets/icon/lock.png';
+  static const apple = 'assets/icon/apple_sign_in.png';
+  static const google = 'assets/icon/google_sign_in.png';
+  static const googleIos = 'assets/icon/google_sign_in_ios.png';
 }
 
 /// Un'illustrazione usata come icona: quadrata, decorativa (il significato

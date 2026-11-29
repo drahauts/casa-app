@@ -21,6 +21,15 @@ class ImpostazioniPage extends StatelessWidget {
   }
 
   Future<void> _esci(BuildContext context) async {
+    if (controller.occupato) return;
+    final conferma = await mostraDialogoConferma(
+      context,
+      titolo: 'Vuoi uscire dal tuo account?',
+      frase: 'Potrai accedere di nuovo quando vuoi.',
+      azione: 'Esci',
+      illustrazione: Immagini.conferma,
+    );
+    if (!conferma || !context.mounted || controller.occupato) return;
     await controller.esci();
     if (!context.mounted) return;
     // L'app è tornata al benvenuto: si chiudono le schermate rimaste sopra.
@@ -36,6 +45,23 @@ class ImpostazioniPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
+      bottomNavigationBar: ColoredBox(
+        color: CasaColori.of(context).sfondo,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(Spazi.l),
+            child: ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) => OutlinedButton.icon(
+                onPressed: controller.occupato ? null : () => _esci(context),
+                icon: const Icon(Icons.logout_rounded),
+                label: const Text('Esci'),
+              ),
+            ),
+          ),
+        ),
+      ),
       body: SfondoCasa(
         child: SafeArea(
           child: ListenableBuilder(
@@ -90,12 +116,6 @@ class ImpostazioniPage extends StatelessWidget {
         ],
         const SizedBox(height: Spazi.xl),
         MessaggioErrore(controller.errore),
-        const SizedBox(height: Spazi.s),
-        OutlinedButton.icon(
-          onPressed: controller.occupato ? null : () => _esci(context),
-          icon: const Icon(Icons.logout_rounded),
-          label: const Text('Esci'),
-        ),
       ],
     );
   }

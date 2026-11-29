@@ -93,6 +93,41 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('ricerca e stato restano attivi cambiando vista', (tester) async {
+    await mostra(tester);
+    await tester.enterText(find.byType(SearchBar), 'lu');
+    await tester.pumpAndSettle();
+    expect(find.text('Affitto'), findsNothing);
+    expect(find.text('Luce'), findsOneWidget);
+    await tester.tap(find.text('Per categoria'));
+    await tester.pumpAndSettle();
+    expect(find.text('Luce'), findsNWidgets(2));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Scadute'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nessuna spesa corrisponde ai filtri'), findsOneWidget);
+  });
+
+  testWidgets('filtri avanzati si applicano e si ripristinano', (tester) async {
+    await mostra(tester);
+    await tester.tap(find.byTooltip('Filtri'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Importo minimo'),
+      '100',
+    );
+    await tester.ensureVisible(find.text('Applica filtri'));
+    await tester.tap(find.text('Applica filtri'));
+    await tester.pumpAndSettle();
+    expect(find.text('Luce'), findsNothing);
+    expect(find.text('Affitto'), findsOneWidget);
+    await tester.tap(find.byTooltip('Filtri'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Reimposta'));
+    await tester.tap(find.text('Reimposta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Luce'), findsOneWidget);
+  });
+
   double y(WidgetTester tester, String testo) =>
       tester.getTopLeft(find.text(testo).first).dy;
 
@@ -131,7 +166,7 @@ void main() {
   ) async {
     await mostra(tester);
 
-    expect(find.text('Scaduta il 25 nov'), findsOneWidget);
+    expect(find.text('Scaduta'), findsOneWidget);
     expect(find.text(formattaImporto(84, stimato: true)), findsWidgets);
   });
 
@@ -187,16 +222,16 @@ void main() {
   testWidgets('filtro senza spese → frase con la categoria', (tester) async {
     await mostra(tester, filtro: CategoriaSpesa.acqua);
 
-    expect(find.text('Nessuna spesa di Acqua da pagare'), findsOneWidget);
+    expect(find.text('Nessuna spesa corrisponde ai filtri'), findsOneWidget);
   });
 
-  testWidgets('lista vuota → "Nessuna spesa da pagare" e "Aggiungi spesa"', (
+  testWidgets('lista vuota → "Nessuna spesa presente" e "Aggiungi spesa"', (
     tester,
   ) async {
     repo.spese.clear();
     await mostra(tester);
 
-    expect(find.text('Nessuna spesa da pagare'), findsOneWidget);
+    expect(find.text('Nessuna spesa presente'), findsOneWidget);
     await tester.tap(find.text('Aggiungi spesa'));
     expect(aggiungi, 1);
   });

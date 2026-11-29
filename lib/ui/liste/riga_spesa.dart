@@ -20,6 +20,7 @@ class RigaSpesa extends StatelessWidget {
     required this.data,
     this.stato = StatoSpesa.daPagare,
     this.stimata = false,
+    this.mostraBadge = false,
     this.pagataDa,
     this.onTap,
   });
@@ -32,6 +33,7 @@ class RigaSpesa extends StatelessWidget {
   final DateTime data;
   final StatoSpesa stato;
   final bool stimata;
+  final bool mostraBadge;
 
   /// Il nome di chi ha pagato (solo per [StatoSpesa.pagata]).
   final String? pagataDa;
@@ -83,15 +85,48 @@ class RigaSpesa extends StatelessWidget {
               children: [
                 Text(titolo, style: testi.bodyLarge),
                 const SizedBox(height: Spazi.xs / 2),
-                sotto,
+                if (mostraBadge)
+                  Wrap(
+                    spacing: Spazi.s,
+                    runSpacing: Spazi.xs,
+                    children: [
+                      Text(breve, style: testi.bodySmall),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Spazi.s,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color:
+                              (stato == StatoSpesa.pagata
+                                      ? c.successo
+                                      : stato == StatoSpesa.scaduta
+                                      ? c.errore
+                                      : c.primario)
+                                  .withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(switch (stato) {
+                          StatoSpesa.pagata => 'Pagata',
+                          StatoSpesa.scaduta => 'Scaduta',
+                          StatoSpesa.daPagare => 'Da pagare',
+                        }, style: testi.labelSmall),
+                      ),
+                    ],
+                  )
+                else
+                  sotto,
               ],
             ),
           ),
           const SizedBox(width: Spazi.s),
-          Text(
-            formattaImporto(importo, stimato: stimata),
-            style: testi.titleSmall,
+          Flexible(
+            child: Text(
+              formattaImporto(importo, stimato: stimata),
+              style: testi.titleSmall,
+            ),
           ),
+          if (mostraBadge) Icon(Icons.chevron_right_rounded, color: c.primario),
         ],
       ),
     );

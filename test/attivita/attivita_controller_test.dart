@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:casa/allegati/allegato.dart';
+import 'package:casa/attivita/attivita.dart';
 import 'package:casa/attivita/attivita_controller.dart';
 import 'package:casa/core/app_exception.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,49 @@ import 'package:flutter_test/flutter_test.dart';
 import '../fakes.dart';
 
 void main() {
+  test('completate seguono completa, annulla, modifica ed elimina', () async {
+    final repo = FakeAttivitaRepository([attivitaDiProva('a', 'Prima')]);
+    final controller = AttivitaController(
+      repository: repo,
+      allegati: FakeAllegatiRepository(),
+    );
+    await controller.carica();
+    await controller.caricaCompletate();
+    await controller.segnaFatta(controller.aperte.single);
+    expect(controller.aperte, isEmpty);
+    expect(controller.completate.single.id, 'a');
+    await controller.salva(id: 'a', titolo: 'Modificata');
+    expect(controller.completate.single.titolo, 'Modificata');
+    await controller.annullaFatta(controller.completate.single);
+    expect(controller.completate, isEmpty);
+    expect(controller.aperte.single.titolo, 'Modificata');
+    await controller.segnaFatta(controller.aperte.single);
+    await controller.elimina(controller.completate.single);
+    expect(controller.completate, isEmpty);
+    controller.dispose();
+  });
+
+  test(
+    'lettura completate concorrente con completamento non perde attività',
+    () async {
+      final repo = _FatteInAttesa([attivitaDiProva('a', 'Prima')]);
+      final controller = AttivitaController(
+        repository: repo,
+        allegati: FakeAllegatiRepository(),
+      );
+      await controller.carica();
+      final lettura = controller.caricaCompletate();
+      final stessaLettura = controller.caricaCompletate();
+      expect(identical(lettura, stessaLettura), isTrue);
+      await controller.segnaFatta(controller.aperte.single);
+      repo.risposta.complete([]);
+      await lettura;
+      expect(controller.completate.single.id, 'a');
+      expect(repo.chiamate, 2);
+      controller.dispose();
+    },
+  );
+
   test('ordina prima le scadenze e mette in fondo quelle senza data', () async {
     final repo = FakeAttivitaRepository([
       attivitaDiProva('b', 'Senza data'),
@@ -149,4 +193,15 @@ void main() {
     await controller.annullaFatta(seconda);
     expect(controller.aperte.map((a) => a.id), ['a', 'b', 'c']);
   });
+}
+
+class _FatteInAttesa extends FakeAttivitaRepository {
+  _FatteInAttesa(super.lista);
+  final risposta = Completer<List<Attivita>>();
+  int chiamate = 0;
+  @override
+  Future<List<Attivita>> fatte() {
+    chiamate++;
+    return chiamate == 1 ? risposta.future : super.fatte();
+  }
 }

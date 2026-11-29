@@ -14,7 +14,7 @@ import 'fakes.dart';
 
 Future<void> aspettaAnimazionePronta(WidgetTester tester) async {
   await tester.runAsync(() async {
-    await rootBundle.load('assets/casa_house.png');
+    await rootBundle.load('assets/icon/casa_house.png');
   });
   final animazione = find.byWidgetPredicate(
     (widget) =>
@@ -201,6 +201,8 @@ void main() {
 
       await tester.tap(find.text('Esci'));
       await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Esci'));
+      await tester.pumpAndSettle();
 
       expect(find.text('Benvenuto a Casa'), findsOneWidget);
       expect(find.byType(ImpostazioniPage), findsNothing);
@@ -214,6 +216,8 @@ void main() {
       await tester.tap(find.byTooltip('Impostazioni'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Esci'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Esci'));
       await tester.pumpAndSettle();
 
       homes.casa = const Home(

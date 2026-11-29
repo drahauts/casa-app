@@ -66,22 +66,26 @@ dev_dependencies:
 flutter:
 
   assets:
-    - assets/fire.png
-    - assets/luce.png
-    - assets/water.png
-    - assets/Wi‑Fi.png
-    - assets/calenar.png
-    - assets/wallet.png
-    - assets/receipe.png
+    - assets/icon/app_icon.png
+    - assets/icon/confirm.png
+    - assets/icon/fire.png
+    - assets/icon/luce.png
+    - assets/icon/water.png
+    - assets/icon/Wi‑Fi.png
+    - assets/icon/calenar.png
+    - assets/icon/wallet.png
+    - assets/icon/receipe.png
     - assets/casa_house_build_splash.gif
-    - assets/casa_house.png
-    - assets/condominio.png
-    - assets/manutenzion.png
-    - assets/altro.png
-    - assets/lock.png
-    - assets/apple_sign_in.png
-    - assets/google_sign_in.png
-    - assets/google_sign_in_ios.png
+    - assets/icon/casa_house.png
+    - assets/icon/condominio.png
+    - assets/icon/cestino.png
+    - assets/icon/icon_Add.png
+    - assets/icon/manutenzion.png
+    - assets/icon/altro.png
+    - assets/icon/lock.png
+    - assets/icon/apple_sign_in.png
+    - assets/icon/google_sign_in.png
+    - assets/icon/google_sign_in_ios.png
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

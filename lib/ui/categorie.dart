@@ -192,7 +192,8 @@ const coloriCategorieScuro = <CategoriaSpesa, ColoriCategoria>{
   ),
 };
 
-/// Chiaro: dal pastello 100 al 200, testo scuro, icona in tonalità 700.
+/// Chiaro: dal pastello 100 al 300 (sfumatura ben visibile), testo scuro,
+/// icona in tonalità 700.
 const _testoChiaro = Color(0xFF18181B);
 const _bordoChiaro = Color(0x0D000000); // nero 5%
 const _quadratinoChiaro = Color(0xB3FFFFFF); // bianco 70%
@@ -202,7 +203,7 @@ const coloriCategorieChiaro = <CategoriaSpesa, ColoriCategoria>{
     sfondo: LinearGradient(
       begin: _inizio,
       end: _fine,
-      colors: [Color(0xFFDBEAFE), Color(0xFFBFDBFE)],
+      colors: [Color(0xFFDBEAFE), Color(0xFF93C5FD)],
     ),
     testo: _testoChiaro,
     bordo: _bordoChiaro,
@@ -213,7 +214,7 @@ const coloriCategorieChiaro = <CategoriaSpesa, ColoriCategoria>{
     sfondo: LinearGradient(
       begin: _inizio,
       end: _fine,
-      colors: [Color(0xFFFCE7F3), Color(0xFFFBCFE8)],
+      colors: [Color(0xFFFCE7F3), Color(0xFFF9A8D4)],
     ),
     testo: _testoChiaro,
     bordo: _bordoChiaro,
@@ -224,7 +225,7 @@ const coloriCategorieChiaro = <CategoriaSpesa, ColoriCategoria>{
     sfondo: LinearGradient(
       begin: _inizio,
       end: _fine,
-      colors: [Color(0xFFFEF9C3), Color(0xFFFEF08A)],
+      colors: [Color(0xFFFEF9C3), Color(0xFFFDE047)],
     ),
     testo: _testoChiaro,
     bordo: _bordoChiaro,
@@ -235,7 +236,7 @@ const coloriCategorieChiaro = <CategoriaSpesa, ColoriCategoria>{
     sfondo: LinearGradient(
       begin: _inizio,
       end: _fine,
-      colors: [Color(0xFFFFEDD5), Color(0xFFFED7AA)],
+      colors: [Color(0xFFFFEDD5), Color(0xFFFDBA74)],
     ),
     testo: _testoChiaro,
     bordo: _bordoChiaro,
@@ -246,7 +247,7 @@ const coloriCategorieChiaro = <CategoriaSpesa, ColoriCategoria>{
     sfondo: LinearGradient(
       begin: _inizio,
       end: _fine,
-      colors: [Color(0xFFCFFAFE), Color(0xFFA5F3FC)],
+      colors: [Color(0xFFCFFAFE), Color(0xFF67E8F9)],
     ),
     testo: _testoChiaro,
     bordo: _bordoChiaro,
@@ -257,7 +258,7 @@ const coloriCategorieChiaro = <CategoriaSpesa, ColoriCategoria>{
     sfondo: LinearGradient(
       begin: _inizio,
       end: _fine,
-      colors: [Color(0xFFD1FAE5), Color(0xFFA7F3D0)],
+      colors: [Color(0xFFD1FAE5), Color(0xFF6EE7B7)],
     ),
     testo: _testoChiaro,
     bordo: _bordoChiaro,
@@ -268,7 +269,7 @@ const coloriCategorieChiaro = <CategoriaSpesa, ColoriCategoria>{
     sfondo: LinearGradient(
       begin: _inizio,
       end: _fine,
-      colors: [Color(0xFFFEF3C7), Color(0xFFFDE68A)],
+      colors: [Color(0xFFFEF3C7), Color(0xFFFCD34D)],
     ),
     testo: _testoChiaro,
     bordo: _bordoChiaro,
@@ -279,7 +280,7 @@ const coloriCategorieChiaro = <CategoriaSpesa, ColoriCategoria>{
     sfondo: LinearGradient(
       begin: _inizio,
       end: _fine,
-      colors: [Color(0xFFF1F5F9), Color(0xFFE2E8F0)],
+      colors: [Color(0xFFF1F5F9), Color(0xFFCBD5E1)],
     ),
     testo: _testoChiaro,
     bordo: _bordoChiaro,

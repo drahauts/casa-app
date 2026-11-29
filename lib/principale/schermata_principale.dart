@@ -65,6 +65,8 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
 
   /// La categoria scelta toccando un riquadro della Dashboard.
   CategoriaSpesa? _filtro;
+  bool _prossime = false;
+  int _ingressoSpese = 0;
   var _attivitaVisitata = false;
 
   @override
@@ -202,10 +204,14 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
                 controller: _spese,
                 onImpostazioni: _apriImpostazioni,
                 onCategoria: (categoria) => setState(() {
+                  _ingressoSpese++;
                   _filtro = categoria;
+                  _prossime = false;
                   _attiva = SchedaCasa.spese;
                 }),
                 onVediSpese: () => setState(() {
+                  _ingressoSpese++;
+                  _prossime = true;
                   _filtro = null;
                   _attiva = SchedaCasa.spese;
                 }),
@@ -213,10 +219,13 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
                 attivita: _attivita,
                 onApriAttivita: _apriAttivita,
                 onVediAttivita: () => _vai(SchedaCasa.attivita),
+                onAggiungiSpesa: () => _apriSpesa(),
               ),
               SpesePage(
                 controller: _spese,
                 filtro: _filtro,
+                prossime: _prossime,
+                ingresso: _ingressoSpese,
                 onTogliFiltro: () => setState(() => _filtro = null),
                 onApri: (spesa) => _apriSpesa(spesa: spesa),
                 onAggiungi: () => _apriSpesa(),

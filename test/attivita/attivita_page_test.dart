@@ -47,6 +47,7 @@ void main() {
       ),
       scala: scala,
     );
+    await tester.pumpAndSettle();
   }
 
   testWidgets('mostra le attività aperte; un tocco apre il dettaglio', (
@@ -70,7 +71,9 @@ void main() {
     repo.lista.clear();
     await mostra(tester);
     expect(find.text('Nessuna attività da fare'), findsOneWidget);
-    await tester.tap(find.text('Aggiungi attività'));
+    await tester.ensureVisible(find.text('Nuova attività'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nuova attività'));
     expect(aggiungi, 1);
   });
 
@@ -113,6 +116,76 @@ void main() {
     );
     await mostra(tester, scala: 1.5);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ricerca, schede e filtri avanzati mantengono le selezioni', (
+    tester,
+  ) async {
+    await mostra(tester);
+    await tester.enterText(find.byType(SearchBar), 'rubinetto');
+    await tester.pumpAndSettle();
+    expect(find.text('Cambiare la lampadina'), findsNothing);
+    await tester.tap(find.byKey(const Key('casella-attivita')).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(SegmentedButton<bool>, 'Completate'));
+    await tester.pumpAndSettle();
+    expect(find.text('Riparare il rubinetto'), findsOneWidget);
+    expect(find.byType(Checkbox), findsOneWidget);
+    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
+    await tester.tap(find.byTooltip('Filtri attività'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<PrioritaAttivita>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Alta').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Applica filtri'));
+    await tester.tap(find.text('Applica filtri'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nessuna attività corrisponde ai filtri'), findsOneWidget);
+    await tester.ensureVisible(find.text('Reimposta filtri'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reimposta filtri'));
+    await tester.pumpAndSettle();
+    expect(find.text('Riparare il rubinetto'), findsOneWidget);
+    expect(
+      tester.widget<SearchBar>(find.byType(SearchBar)).controller!.text,
+      isEmpty,
+    );
+  });
+
+  testWidgets(
+    'ultima attività nella seconda pagina: completa e torna a pagina valida',
+    (tester) async {
+      repo.lista
+        ..clear()
+        ..addAll([
+          for (var i = 0; i < 4; i++) attivitaDiProva('a$i', 'Cosa $i'),
+        ]);
+      await mostra(tester);
+      await tester.drag(find.byType(PageView), const Offset(-800, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Cosa 3'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('casella-attivita')).last);
+      await tester.pumpAndSettle();
+      expect(find.text('Cosa 3'), findsNothing);
+      expect(find.byType(IndicatorePassi), findsNothing);
+      expect(find.text('Cosa 0'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(aperta, isNull);
+    },
+  );
+
+  testWidgets('Completate vuota e ricerca senza risultati sono distinguibili', (
+    tester,
+  ) async {
+    await mostra(tester);
+    await tester.tap(find.widgetWithText(SegmentedButton<bool>, 'Completate'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nessuna attività completata'), findsOneWidget);
+    await tester.enterText(find.byType(SearchBar), 'inesistente');
+    await tester.pumpAndSettle();
+    expect(find.text('Nessuna attività corrisponde ai filtri'), findsOneWidget);
+    expect(find.text('Nuova attività'), findsNothing);
   });
 
   testWidgets('due caselle di fila: niente messaggio vuoto', (tester) async {

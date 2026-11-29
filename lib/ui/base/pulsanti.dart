@@ -115,9 +115,13 @@ class PulsanteCerchio extends StatelessWidget {
     required this.icona,
     required this.etichetta,
     required this.onPressed,
+    this.colore,
   });
 
   final IconData icona;
+
+  /// Il colore dell'icona; di base quello del testo.
+  final Color? colore;
 
   /// Per il tooltip e lo screen reader: l'icona non ha testo accanto.
   final String etichetta;
@@ -130,7 +134,7 @@ class PulsanteCerchio extends StatelessWidget {
       onPressed: onPressed,
       tooltip: etichetta,
       icon: Icon(icona),
-      color: c.testo,
+      color: colore ?? c.testo,
       style: IconButton.styleFrom(
         backgroundColor: c.vetro,
         side: BorderSide(color: c.vetroBordo),

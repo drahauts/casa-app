@@ -4,6 +4,7 @@ import '../base/superficie_vetro.dart';
 import '../colori.dart';
 import '../formati.dart';
 import '../tokens.dart';
+import '../base/indicazione_scadenza.dart';
 
 /// Un'attività in una lista (spec §8.3): casella a sinistra, titolo e la
 /// scadenza sotto. Toccando la casella si segna come fatta; toccando il
@@ -21,6 +22,7 @@ class RigaAttivita extends StatelessWidget {
     this.fattaDa,
     this.onFatta,
     this.onTap,
+    this.oggi,
   });
 
   final String titolo;
@@ -33,6 +35,9 @@ class RigaAttivita extends StatelessWidget {
   final String? fattaDa;
   final VoidCallback? onFatta;
   final VoidCallback? onTap;
+
+  /// Nella dashboard usa la variante compatta con data relativa.
+  final DateTime? oggi;
 
   String? get _sotto {
     final fattaIl = this.fattaIl;
@@ -87,7 +92,9 @@ class RigaAttivita extends StatelessWidget {
                     height: 22,
                     decoration: BoxDecoration(
                       color: fatta ? c.successo : null,
-                      borderRadius: BorderRadius.circular(Raggi.casella),
+                      borderRadius: BorderRadius.circular(
+                        oggi == null ? Raggi.casella : Raggi.pillola,
+                      ),
                       border: Border.all(
                         color: fatta ? c.successo : c.testoSecondario,
                         width: 2,
@@ -115,7 +122,10 @@ class RigaAttivita extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(titolo, style: testi.bodyLarge),
-                  if (sotto != null) ...[
+                  if (oggi != null && scadenza != null) ...[
+                    const SizedBox(height: Spazi.xs / 2),
+                    IndicazioneScadenza(data: scadenza!, oggi: oggi!),
+                  ] else if (sotto != null) ...[
                     const SizedBox(height: Spazi.xs / 2),
                     Text(sotto, style: testi.bodySmall),
                   ],
@@ -131,6 +141,8 @@ class RigaAttivita extends StatelessWidget {
               ),
             ),
           ),
+          if (oggi != null && onTap != null)
+            Icon(Icons.chevron_right_rounded, color: c.primario),
         ],
       ),
     );

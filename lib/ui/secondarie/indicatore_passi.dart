@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import '../colori.dart';
 import '../tokens.dart';
 
-/// I puntini dei passi dell'onboarding (spec §8.7): quello attivo è
-/// allungato e `primario`.
+/// I puntini dei passi dell'onboarding (spec §8.7) e delle pagine del
+/// carosello delle categorie: quello attivo è allungato e `primario`.
 class IndicatorePassi extends StatelessWidget {
   const IndicatorePassi({
     super.key,
     required this.totale,
     required this.attivo,
+    this.etichetta = 'Passo',
   });
 
   final int totale;
@@ -17,12 +18,15 @@ class IndicatorePassi extends StatelessWidget {
   /// Da 0 a [totale] - 1.
   final int attivo;
 
+  /// Per i lettori di schermo: "{etichetta} 2 di 4".
+  final String etichetta;
+
   @override
   Widget build(BuildContext context) {
     final c = CasaColori.of(context);
     final durata = Movimento.durata(context, Movimento.media);
     return Semantics(
-      label: 'Passo ${attivo + 1} di $totale',
+      label: '$etichetta ${attivo + 1} di $totale',
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -32,8 +36,8 @@ class IndicatorePassi extends StatelessWidget {
               duration: durata,
               curve: Movimento.curva,
               margin: const EdgeInsets.symmetric(horizontal: Spazi.xs / 2),
-              width: i == attivo ? 20 : 6,
-              height: 6,
+              width: i == attivo ? Misure.puntinoAttivo : Misure.puntino,
+              height: Misure.puntino,
               decoration: BoxDecoration(
                 color: i == attivo
                     ? c.primario

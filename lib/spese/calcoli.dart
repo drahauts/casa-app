@@ -6,7 +6,36 @@
 library;
 
 import '../core/categoria_spesa.dart';
+import '../core/scadenze.dart';
 import 'spesa.dart';
+
+/// Tutte le scadenze rilevanti, senza duplicati e senza limite di righe.
+List<Spesa> scadenzeEntroSetteGiorni(List<Spesa> spese, DateTime oggi) {
+  final viste = <String>{};
+  return _ordinate(spese)
+      .where(
+        (s) => giorniAllaScadenza(s.scadenza, oggi) <= 7 && viste.add(s.id),
+      )
+      .toList();
+}
+
+/// Un'unica selezione alimenta sia il riepilogo sia le date delle categorie.
+class RiepilogoScadenze {
+  RiepilogoScadenze(List<Spesa> spese, DateTime oggi)
+    : pagamenti = List.unmodifiable(scadenzeEntroSetteGiorni(spese, oggi));
+
+  final List<Spesa> pagamenti;
+  int get centesimi => pagamenti.fold(0, (somma, s) => somma + s.centesimi);
+  num get totale => centesimi / 100;
+  bool get stimato => pagamenti.any((s) => s.importoStimato);
+
+  DateTime? prossimaPerCategoria(CategoriaSpesa categoria) {
+    for (final s in pagamenti) {
+      if (s.categoria == categoria) return s.scadenza;
+    }
+    return null;
+  }
+}
 
 /// Il totale "Da pagare a {mese}" (spec §7.4).
 class RiepilogoMese {

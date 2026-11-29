@@ -2,18 +2,19 @@
 -- collegamento delle spese (expenses.attivita_id).
 --
 -- Gira dentro una transazione annullata (begin ... rollback).
--- A e B sono nella stessa casa, C è in un'altra casa.
+-- A, B e D sono nella stessa casa, C è in un'altra casa.
 
 begin;
 
 insert into auth.users (id, instance_id, aud, role, email) values
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'test-a@example.com'),
   ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'test-b@example.com'),
-  ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'test-c@example.com');
+  ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'test-c@example.com'),
+  ('00000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'test-d@example.com');
 
 set local role authenticated;
 
--- ===== Preparazione: A crea la casa, B ci entra, C crea la sua =====
+-- ===== Preparazione: A crea la casa, B e D ci entrano, C crea la sua =====
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
 do $$
 declare
@@ -25,6 +26,9 @@ begin
 end $$;
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}';
+select 1 from public.join_home(current_setting('test.codice_a'));
+
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}';
 select 1 from public.join_home(current_setting('test.codice_a'));
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated"}';
@@ -211,7 +215,8 @@ begin
   end if;
 end $$;
 
--- A carica un PDF su un'attività personale e poi consegna l'attività a B.
+-- A carica un PDF su un'attività personale e poi la consegna a B restando
+-- riservata: la vedono solo A (chi l'ha creata) e B (l'assegnatario).
 do $$
 declare
   a uuid := auth.uid();
@@ -244,12 +249,13 @@ begin
     id_attivita, 'Appuntamento', null, date '2026-12-02', b, true, 'alta',
     540::smallint, 660::smallint
   );
-  if esito is distinct from jsonb_build_object('id', id_attivita)
-    or exists (select 1 from public.tasks where id = id_attivita)
-    or exists (select 1 from public.attachments where id = allegato)
-    or exists (select 1 from storage.objects where bucket_id = 'allegati' and name = percorso)
+  if esito->>'titolo' is distinct from 'Appuntamento'
+    or (esito->>'assegnata_a')::uuid is distinct from b
+    or not exists (select 1 from public.tasks where id = id_attivita)
+    or not exists (select 1 from public.attachments where id = allegato)
+    or not exists (select 1 from storage.objects where bucket_id = 'allegati' and name = percorso)
   then
-    raise exception 'FAIL: A ha ancora accesso dopo la consegna privata';
+    raise exception 'FAIL: A (chi l''ha creata) non vede più l''attività riservata';
   end if;
   perform set_config('test.attivita_privata', id_attivita::text, true);
   perform set_config('test.file_privato', percorso, true);
@@ -290,6 +296,83 @@ begin
   exception when check_violation then
     null;
   end;
+end $$;
+
+-- D (stessa casa, né creatore né assegnatario) non vede l'attività riservata.
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}';
+do $$
+declare
+  id_attivita uuid := current_setting('test.attivita_privata')::uuid;
+begin
+  if exists (select 1 from public.tasks where id = id_attivita)
+    or exists (select 1 from public.attachments where attivita_id = id_attivita)
+    or exists (
+      select 1 from storage.objects
+      where bucket_id = 'allegati' and name = current_setting('test.file_privato')
+    )
+  then
+    raise exception 'FAIL: D vede un''attività riservata ad A e B';
+  end if;
+  update public.tasks set titolo = 'Rubata' where id = id_attivita;
+  delete from public.tasks where id = id_attivita;
+  begin
+    perform public.salva_attivita(
+      id_attivita, 'Rubata', null, null, auth.uid(), false, null, null, null
+    );
+    raise exception 'FAIL: D modifica un''attività riservata ad A e B';
+  exception when raise_exception then
+    if sqlerrm <> 'ATTIVITA_NON_ACCESSIBILE' then raise; end if;
+  end;
+end $$;
+
+-- A (chi l'ha creata) la apre a tutta la casa: ora D la vede.
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
+do $$
+declare
+  id_attivita uuid := current_setting('test.attivita_privata')::uuid;
+  esito jsonb;
+begin
+  esito := public.salva_attivita(
+    id_attivita, 'Appuntamento', null, date '2026-12-02',
+    '00000000-0000-0000-0000-00000000000b', false, 'alta',
+    540::smallint, 660::smallint
+  );
+  if esito->>'titolo' is distinct from 'Appuntamento' then
+    raise exception 'FAIL: A non riesce a modificare la sua attività riservata';
+  end if;
+
+  -- Un'attività assegnata a sé stessi e riservata: solo A.
+  esito := public.salva_attivita(
+    null, 'Solo mia', null, null, auth.uid(), true, null, null, null
+  );
+  perform set_config('test.attivita_solo_a', esito->>'id', true);
+end $$;
+
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000d","role":"authenticated"}';
+do $$
+begin
+  if not exists (
+    select 1 from public.tasks
+    where id = current_setting('test.attivita_privata')::uuid
+      and titolo = 'Appuntamento' and not solo_assegnatario
+  ) then
+    raise exception 'FAIL: D non vede l''attività aperta a tutta la casa';
+  end if;
+  if exists (
+    select 1 from public.tasks where id = current_setting('test.attivita_solo_a')::uuid
+  ) then
+    raise exception 'FAIL: D vede un''attività riservata solo ad A';
+  end if;
+end $$;
+
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}';
+do $$
+begin
+  if exists (
+    select 1 from public.tasks where id = current_setting('test.attivita_solo_a')::uuid
+  ) then
+    raise exception 'FAIL: B vede un''attività riservata solo ad A';
+  end if;
 end $$;
 
 -- Caso 10: anon non legge le attività.

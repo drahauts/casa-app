@@ -170,14 +170,14 @@ void main() {
     tester,
   ) async {
     const illustrazioni = {
-      CategoriaSpesa.affitto: 'assets/casa_house.png',
-      CategoriaSpesa.condominio: 'assets/condominio.png',
-      CategoriaSpesa.luce: 'assets/luce.png',
-      CategoriaSpesa.gas: 'assets/fire.png',
-      CategoriaSpesa.acqua: 'assets/water.png',
-      CategoriaSpesa.internet: 'assets/Wi‑Fi.png',
-      CategoriaSpesa.manutenzione: 'assets/manutenzion.png',
-      CategoriaSpesa.altro: 'assets/altro.png',
+      CategoriaSpesa.affitto: 'assets/icon/casa_house.png',
+      CategoriaSpesa.condominio: 'assets/icon/condominio.png',
+      CategoriaSpesa.luce: 'assets/icon/luce.png',
+      CategoriaSpesa.gas: 'assets/icon/fire.png',
+      CategoriaSpesa.acqua: 'assets/icon/water.png',
+      CategoriaSpesa.internet: 'assets/icon/Wi‑Fi.png',
+      CategoriaSpesa.manutenzione: 'assets/icon/manutenzion.png',
+      CategoriaSpesa.altro: 'assets/icon/altro.png',
     };
     final dimensioni = <Size>[];
 
@@ -194,7 +194,10 @@ void main() {
       final rettangolo = tester.getRect(card);
       expect(immagine.left, greaterThan(rettangolo.center.dx));
       expect(immagine.center.dy, greaterThan(rettangolo.center.dy));
-      expect(immagine.right, lessThanOrEqualTo(rettangolo.right - Spazi.m));
+      expect(
+        immagine.right,
+        lessThanOrEqualTo(rettangolo.right - Misure.margineIllustrazione),
+      );
       expect(find.textContaining('spes'), findsNothing);
       dimensioni.add(tester.getSize(card));
     }

@@ -1,6 +1,24 @@
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
+import '../core/scadenze.dart';
+
+String formattaScadenza(
+  DateTime data,
+  DateTime oggi, {
+  bool pagamento = false,
+}) {
+  final giorni = giorniAllaScadenza(data, oggi);
+  if (giorni < 0) {
+    return pagamento
+        ? 'Scaduta'
+        : 'Scaduta da ${plurale(-giorni, 'giorno', 'giorni')}';
+  }
+  if (giorni == 0) return pagamento ? 'Scade oggi' : 'Oggi';
+  if (giorni == 1) return 'Domani';
+  return 'Tra $giorni giorni';
+}
+
 const _lingua = 'it_IT';
 
 /// Carica i nomi italiani di mesi e giorni. Va chiamata una volta all'avvio
