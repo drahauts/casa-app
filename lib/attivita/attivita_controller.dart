@@ -13,12 +13,53 @@ class AttivitaController extends ChangeNotifier {
     required this.repository,
     required this.allegati,
     this.timeoutLettura = const Duration(seconds: 10),
+    this.adesso = DateTime.now,
   });
 
+  final DateTime Function() adesso;
+  DateTime get oggi => adesso();
   final AttivitaRepository repository;
   final AllegatiRepository allegati;
   final Duration timeoutLettura;
   List<Attivita> _aperte = [];
+  List<Attivita> _completate = [];
+  List<Attivita> get completate => List.unmodifiable(_completate);
+  bool _caricamentoCompletate = false;
+  bool get caricamentoCompletate => _caricamentoCompletate;
+  bool _completateCaricate = false;
+  bool get completateCaricate => _completateCaricate;
+  String? _erroreCompletate;
+  String? get erroreCompletate => _erroreCompletate;
+  Future<void>? _richiestaCompletate;
+  int _versioneDati = 0;
+
+  Future<void> caricaCompletate() =>
+      _richiestaCompletate ??= _leggiCompletate();
+
+  Future<void> _leggiCompletate() async {
+    _caricamentoCompletate = true;
+    _avvisa();
+    try {
+      // Una risposta iniziata prima di una scrittura non deve ripristinare dati vecchi.
+      int versione;
+      List<Attivita> lette;
+      do {
+        versione = _versioneDati;
+        lette = await repository.fatte().timeout(timeoutLettura);
+      } while (versione != _versioneDati && !_distrutto);
+      if (_distrutto) return;
+      _completate = List.of(lette);
+      _completateCaricate = true;
+      _erroreCompletate = null;
+    } catch (e) {
+      _erroreCompletate = _messaggio(e);
+    } finally {
+      _caricamentoCompletate = false;
+      _richiestaCompletate = null;
+      _avvisa();
+    }
+  }
+
   bool _caricamento = true;
   bool _occupato = false;
   bool _distrutto = false;
@@ -70,6 +111,10 @@ class AttivitaController extends ChangeNotifier {
       );
       esito = risultato;
       final visibile = risultato.visibile;
+      _completate = [
+        ..._completate.where((a) => a.id != risultato.id),
+        if (visibile != null && visibile.fatta) visibile,
+      ];
       _aperte = _ordina([
         ..._aperte.where((a) => a.id != risultato.id),
         if (visibile != null && !visibile.fatta) visibile,
@@ -93,6 +138,10 @@ class AttivitaController extends ChangeNotifier {
     var ok = false;
     await _esegui(() async {
       final aggiornata = await repository.segnaFatta(attivita.id, fatta: fatta);
+      _completate = [
+        ..._completate.where((a) => a.id != attivita.id),
+        if (fatta) aggiornata,
+      ];
       _aperte = fatta
           ? _aperte.where((a) => a.id != attivita.id).toList()
           : _ordina([..._aperte.where((a) => a.id != attivita.id), aggiornata]);
@@ -113,6 +162,7 @@ class AttivitaController extends ChangeNotifier {
         () => repository.elimina(attivita.id),
       );
       _aperte = _aperte.where((a) => a.id != attivita.id).toList();
+      _completate = _completate.where((a) => a.id != attivita.id).toList();
       ok = true;
     });
     return ok;
@@ -125,6 +175,7 @@ class AttivitaController extends ChangeNotifier {
     _avvisa();
     try {
       await azione();
+      _versioneDati++;
     } catch (e) {
       _errore = _messaggio(e);
     } finally {
