@@ -43,7 +43,7 @@ class _SplashCasaState extends State<SplashCasa> with TickerProviderStateMixin {
   static const _rapportoCasa = 431 / 393;
   static const _cacheWidthCasa = 1050;
   static const _cacheWidthIcona = 280;
-  static final _scalaIcona = Tween<double>(begin: 1, end: 0.80);
+  static final _scalaIcona = Tween<double>(begin: 1, end: 0.40);
   static const _latoICona = 160.0;
   static const _icone = [
     _SplashIcona(
