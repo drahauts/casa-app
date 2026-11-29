@@ -9,6 +9,7 @@ import 'onboarding/home_choice_screen.dart';
 import 'onboarding/name_screen.dart';
 import 'onboarding/onboarding_controller.dart';
 import 'onboarding/photo_screen.dart';
+import 'onboarding/recupero_password_screen.dart';
 import 'onboarding/welcome_screen.dart';
 import 'onboarding/widgets.dart';
 import 'avvio/splash_casa.dart';
@@ -139,9 +140,26 @@ Widget _schermata(OnboardingController controller, CasaStartupData dati) {
   return switch (controller.step) {
     OnboardingStep.caricamento => _Caricamento(controller: controller),
     OnboardingStep.benvenuto => WelcomeScreen(
-      onInizia: controller.vaiAdAccount,
+      onAccedi: controller.vaiAdAccount,
     ),
-    OnboardingStep.account => AccountScreen(controller: controller),
+    OnboardingStep.account => AccountScreen.accesso(
+      key: const ValueKey(OnboardingStep.account),
+      controller: controller,
+    ),
+    OnboardingStep.registrazione => AccountScreen.registrazione(
+      key: const ValueKey(OnboardingStep.registrazione),
+      controller: controller,
+    ),
+    OnboardingStep.recupero => RecuperoPasswordScreen(
+      key: const ValueKey(OnboardingStep.recupero),
+      controller: controller,
+      nuovaPassword: false,
+    ),
+    OnboardingStep.nuovaPassword => RecuperoPasswordScreen(
+      key: const ValueKey(OnboardingStep.nuovaPassword),
+      controller: controller,
+      nuovaPassword: true,
+    ),
     OnboardingStep.nome => NameScreen(controller: controller),
     OnboardingStep.foto => PhotoScreen(
       controller: controller,

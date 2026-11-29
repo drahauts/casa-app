@@ -58,7 +58,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
         final occupato = controller.occupato;
         final byte = _byte;
         return SchermataOnboarding(
-          passo: 2,
+          passo: 1,
           titolo: 'La tua foto',
           frase: 'Facoltativa: la vedranno le persone della tua casa.',
           corpo: SingleChildScrollView(

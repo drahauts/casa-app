@@ -49,7 +49,7 @@ class _HomeChoiceScreenState extends State<HomeChoiceScreen> {
           final controller = widget.controller;
           final occupato = controller.occupato;
           return SchermataOnboarding(
-            passo: 3,
+            passo: 2,
             titolo: 'La tua casa',
             corpo: Column(
               children: [

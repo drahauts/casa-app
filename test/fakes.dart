@@ -38,6 +38,20 @@ class FakeAuthRepository implements AuthRepository {
   int signUpChiamate = 0;
   int signInChiamate = 0;
   int signOutChiamate = 0;
+  bool confermaEmailRichiesta = false;
+  final _eventi = StreamController<EventoAuth>.broadcast(sync: true);
+  EsitoSocial esitoSocial = EsitoSocial.autenticato;
+  ProviderSocial? ultimoProvider;
+  String? emailRecupero;
+  String? nuovaPassword;
+
+  @override
+  bool recuperoInCorso = false;
+
+  @override
+  Stream<EventoAuth> get eventi => _eventi.stream;
+
+  void notifica(EventoAuth evento) => _eventi.add(evento);
 
   @override
   String? get currentUserId => userId;
@@ -51,7 +65,31 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> signUp({required String email, required String password}) async {
     signUpChiamate++;
     await _lavora();
-    userId = idDopoAccesso;
+    if (!confermaEmailRichiesta) userId = idDopoAccesso;
+  }
+
+  @override
+  Future<EsitoSocial> signInSocial(ProviderSocial provider) async {
+    ultimoProvider = provider;
+    await _lavora();
+    if (esitoSocial == EsitoSocial.autenticato) {
+      userId = idDopoAccesso;
+      notifica(EventoAuth.accesso);
+    }
+    return esitoSocial;
+  }
+
+  @override
+  Future<void> inviaLinkRecupero(String email) async {
+    await _lavora();
+    emailRecupero = email;
+  }
+
+  @override
+  Future<void> aggiornaPassword(String password) async {
+    await _lavora();
+    nuovaPassword = password;
+    recuperoInCorso = false;
   }
 
   @override
@@ -66,6 +104,7 @@ class FakeAuthRepository implements AuthRepository {
     signOutChiamate++;
     await _lavora();
     userId = null;
+    recuperoInCorso = false;
   }
 }
 

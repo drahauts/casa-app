@@ -136,6 +136,9 @@ class CasaColori extends ThemeExtension<CasaColori> {
     colors: [Color(0xFF8B5CF6), Color(0xFF0EA5E9)],
   );
 
+  /// Velo sul gradiente dei pulsanti per dare contrasto al testo bianco.
+  static const veloPulsantePrimario = Color(0x47000000);
+
   /// I colori del tema corrente. Se il tema non ha l'estensione (per esempio
   /// in un test con un `MaterialApp` semplice), sceglie in base alla luminosità.
   static CasaColori of(BuildContext context) {
@@ -219,11 +222,7 @@ class CasaColori extends ThemeExtension<CasaColori> {
       )!,
       categorie: {
         for (final cat in CategoriaSpesa.values)
-          cat: ColoriCategoria.lerp(
-            categorie[cat]!,
-            other.categorie[cat]!,
-            t,
-          ),
+          cat: ColoriCategoria.lerp(categorie[cat]!, other.categorie[cat]!, t),
       },
     );
   }

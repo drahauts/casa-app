@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:casa/auth/auth_repository.dart';
 import 'package:casa/core/app_exception.dart';
 import 'package:casa/home/home.dart';
 import 'package:casa/onboarding/onboarding_controller.dart';
@@ -134,6 +135,119 @@ void main() {
     await c.avvia();
     c.vaiAdAccount();
     expect(c.step, OnboardingStep.account);
+  });
+
+  test(
+    'un accesso Google ritrova profilo e casa dello stesso utente',
+    () async {
+      final c = crea();
+      await c.avvia();
+      profiles.profilo = danila;
+      homes.casa = casaRossi;
+      c.vaiAdAccount();
+      await c.accediCon(ProviderSocial.google);
+      expect(c.step, OnboardingStep.completato);
+      expect(c.casa, casaRossi);
+      expect(c.sessione, 1);
+    },
+  );
+
+  test('un accesso Apple senza profilo riparte dal nome', () async {
+    final c = crea();
+    await c.avvia();
+    c.vaiARegistrazione();
+    await c.accediCon(ProviderSocial.apple);
+    expect(c.step, OnboardingStep.nome);
+  });
+
+  test('aprire il browser non equivale a ricevere una sessione', () async {
+    final c = crea();
+    await c.avvia();
+    c.vaiAdAccount();
+    auth.esitoSocial = EsitoSocial.trasferitoAlBrowser;
+    await c.accediCon(ProviderSocial.google);
+    expect(c.step, OnboardingStep.account);
+
+    auth.userId = danila.id;
+    profiles.profilo = danila;
+    auth.notifica(EventoAuth.accesso);
+    await Future<void>.delayed(Duration.zero);
+    expect(c.step, OnboardingStep.casa);
+  });
+
+  test('annullare il provider lascia aperto il login senza errori', () async {
+    final c = crea();
+    await c.avvia();
+    c.vaiAdAccount();
+    auth.esitoSocial = EsitoSocial.annullato;
+    await c.accediCon(ProviderSocial.google);
+    expect(c.step, OnboardingStep.account);
+    expect(c.occupato, isFalse);
+    expect(c.errore, isNull);
+    expect(auth.userId, isNull);
+  });
+
+  test(
+    'un errore del provider riabilita il form e mostra il messaggio',
+    () async {
+      final c = crea();
+      await c.avvia();
+      c.vaiARegistrazione();
+      auth.errore = AppException.nessunaConnessione;
+      await c.accediCon(ProviderSocial.apple);
+      expect(c.step, OnboardingStep.registrazione);
+      expect(c.occupato, isFalse);
+      expect(c.errore, AppException.nessunaConnessione.messaggio);
+    },
+  );
+
+  test('registrazione senza sessione torna al login con un avviso', () async {
+    final c = crea();
+    await c.avvia();
+    c.vaiARegistrazione();
+    auth.confermaEmailRichiesta = true;
+    await c.registrati('a@b.it', 'password1');
+    expect(c.step, OnboardingStep.account);
+    expect(c.avviso, contains('confermare'));
+    expect(c.profilo, isNull);
+  });
+
+  test('richiedere il link non crea una sessione', () async {
+    final c = crea();
+    await c.avvia();
+    c.vaiARecupero('a@b.it');
+    await c.inviaLinkRecupero(' a@b.it ');
+    expect(auth.emailRecupero, 'a@b.it');
+    expect(c.step, OnboardingStep.recupero);
+    expect(c.avviso, startsWith('Se l’indirizzo'));
+    expect(auth.userId, isNull);
+  });
+
+  test(
+    'il callback di recupero apre la nuova password anche con casa già pronta',
+    () async {
+      final c = crea();
+      await c.avvia();
+      profiles.profilo = danila;
+      homes.casa = casaRossi;
+      auth.userId = danila.id;
+      auth.recuperoInCorso = true;
+      auth.notifica(EventoAuth.recupero);
+      await Future<void>.delayed(Duration.zero);
+      expect(c.step, OnboardingStep.nuovaPassword);
+      await c.aggiornaPassword('password2');
+      expect(auth.nuovaPassword, 'password2');
+      expect(c.step, OnboardingStep.completato);
+    },
+  );
+
+  test('la sessione di recupero riapre il form dopo un riavvio', () async {
+    auth.userId = danila.id;
+    auth.recuperoInCorso = true;
+    final c = crea();
+    await c.avvia();
+    expect(c.step, OnboardingStep.nuovaPassword);
+    expect(homes.getMineChiamate, 0);
   });
 
   test('registrati ok → nome', () async {

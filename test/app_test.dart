@@ -104,14 +104,26 @@ void main() {
       expect(find.text('Benvenuto a Casa'), findsOneWidget);
     });
 
-    testWidgets('"Inizia" porta alla schermata dell\'account', (tester) async {
+    testWidgets('dal benvenuto si apre il login e si può cambiare schermata', (
+      tester,
+    ) async {
       await controller.avvia();
       await mostra(tester);
 
-      await tester.tap(find.text('Inizia'));
+      await tester.tap(find.text('Accedi'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Registrati'), findsOneWidget);
+      expect(find.text('Bentornato!'), findsOneWidget);
+      expect(find.byType(SegmentedButton), findsNothing);
+      await tester.ensureVisible(find.text('Registrati'));
+      await tester.tap(find.text('Registrati'));
+      await tester.pumpAndSettle();
+      expect(find.text('Crea account'), findsOneWidget);
+      expect(find.text('Password dimenticata?'), findsNothing);
+      await tester.ensureVisible(find.text('Accedi'));
+      await tester.tap(find.text('Accedi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bentornato!'), findsOneWidget);
     });
 
     testWidgets('step=nome mostra la schermata del nome', (tester) async {
@@ -120,6 +132,26 @@ void main() {
       await mostra(tester);
 
       expect(find.text('Il tuo nome'), findsOneWidget);
+    });
+
+    testWidgets('il recupero riprende l’email del login e invia il link', (
+      tester,
+    ) async {
+      await controller.avvia();
+      controller.vaiAdAccount();
+      await mostra(tester);
+      final email = find.widgetWithText(TextFormField, 'Email');
+      await tester.enterText(email, 'danila@example.com');
+      await tester.ensureVisible(find.text('Password dimenticata?'));
+      await tester.tap(find.text('Password dimenticata?'));
+      await tester.pumpAndSettle();
+      expect(find.text('Recupera la password'), findsOneWidget);
+      expect(find.text('danila@example.com'), findsOneWidget);
+      await tester.ensureVisible(find.text('Invia il link'));
+      await tester.tap(find.text('Invia il link'));
+      await tester.pumpAndSettle();
+      expect(auth.emailRecupero, 'danila@example.com');
+      expect(find.textContaining('Se l’indirizzo è associato'), findsOneWidget);
     });
 
     void completato() {

@@ -95,7 +95,7 @@ ThemeData _tema(CasaColori c, Brightness luminosita) {
   WidgetStateProperty<Color> quarantaPerCento(Color colore) =>
       WidgetStateProperty.resolveWith(
         (stati) => stati.contains(WidgetState.disabled)
-            ? colore.withValues(alpha: colore.a * 0.4)
+            ? colore.withValues(alpha: colore.a * Misure.opacitaDisabilitato)
             : colore,
       );
 
@@ -122,7 +122,11 @@ ThemeData _tema(CasaColori c, Brightness luminosita) {
     ),
     border: bordo(c.vetroBordo),
     enabledBorder: bordo(c.vetroBordo),
-    disabledBorder: bordo(c.vetroBordo.withValues(alpha: c.vetroBordo.a * 0.4)),
+    disabledBorder: bordo(
+      c.vetroBordo.withValues(
+        alpha: c.vetroBordo.a * Misure.opacitaDisabilitato,
+      ),
+    ),
     focusedBorder: bordo(c.primario, 2),
     errorBorder: bordo(c.erroreTesto),
     focusedErrorBorder: bordo(c.erroreTesto, 2),
@@ -184,16 +188,15 @@ ThemeData _tema(CasaColori c, Brightness luminosita) {
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith(
-          (stati) => stati.contains(WidgetState.selected)
-              ? c.primarioPieno
-              : c.vetro,
+          (stati) =>
+              stati.contains(WidgetState.selected) ? c.primarioPieno : c.vetro,
         ),
         foregroundColor: WidgetStateProperty.resolveWith((stati) {
           final colore = stati.contains(WidgetState.selected)
               ? c.suPrimario
               : c.testoSecondario;
           return stati.contains(WidgetState.disabled)
-              ? colore.withValues(alpha: 0.4)
+              ? colore.withValues(alpha: Misure.opacitaDisabilitato)
               : colore;
         }),
         side: WidgetStatePropertyAll(BorderSide(color: c.vetroBordo)),
@@ -219,8 +222,7 @@ ThemeData _tema(CasaColori c, Brightness luminosita) {
             : c.testoSecondario,
       ),
       trackColor: WidgetStateProperty.resolveWith(
-        (stati) =>
-            stati.contains(WidgetState.selected) ? c.primario : c.vetro,
+        (stati) => stati.contains(WidgetState.selected) ? c.primario : c.vetro,
       ),
       trackOutlineColor: WidgetStateProperty.resolveWith(
         (stati) => stati.contains(WidgetState.selected)
@@ -230,9 +232,8 @@ ThemeData _tema(CasaColori c, Brightness luminosita) {
     ),
     chipTheme: ChipThemeData(
       color: WidgetStateProperty.resolveWith(
-        (stati) => stati.contains(WidgetState.selected)
-            ? c.primarioPieno
-            : c.vetro,
+        (stati) =>
+            stati.contains(WidgetState.selected) ? c.primarioPieno : c.vetro,
       ),
       // Il chip risolve per stato solo il *colore* dell'etichetta
       // (WidgetStateColor): un WidgetStateTextStyle qui verrebbe letto come

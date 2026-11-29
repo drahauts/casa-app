@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 
-import '../core/validators.dart';
+import '../auth/auth_repository.dart';
 import '../ui/kit.dart';
 import 'onboarding_controller.dart';
 import 'widgets.dart';
+import 'widgets_autenticazione.dart';
 
-enum _Modalita { registrazione, accesso }
-
-/// Crea un account oppure accedi con email e password.
+/// Due schermate distinte condividono il form di accesso e registrazione.
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key, required this.controller});
+  const AccountScreen.accesso({super.key, required this.controller})
+    : registrazione = false;
+
+  const AccountScreen.registrazione({super.key, required this.controller})
+    : registrazione = true;
 
   final OnboardingController controller;
+  final bool registrazione;
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -21,7 +25,6 @@ class _AccountScreenState extends State<AccountScreen> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  var _modalita = _Modalita.registrazione;
 
   @override
   void dispose() {
@@ -31,99 +34,116 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   void _invia() {
-    if (!_form.currentState!.validate()) return;
-    final email = _email.text.trim();
-    final password = _password.text;
-    if (_modalita == _Modalita.registrazione) {
-      widget.controller.registrati(email, password);
+    final controller = widget.controller;
+    if (controller.occupato || !_form.currentState!.validate()) return;
+    if (widget.registrazione) {
+      controller.registrati(_email.text.trim(), _password.text);
     } else {
-      widget.controller.accedi(email, password);
+      controller.accedi(_email.text.trim(), _password.text);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final registrazione = _modalita == _Modalita.registrazione;
+    final controller = widget.controller;
+    final registrazione = widget.registrazione;
     return ListenableBuilder(
-      listenable: widget.controller,
+      listenable: controller,
       builder: (context, _) {
-        final controller = widget.controller;
-        return SchermataOnboarding(
-          passo: 0,
-          titolo: registrazione ? 'Crea account' : 'Accedi',
-          frase: 'Ti serve per ritrovare i tuoi dati su ogni telefono.',
-          corpo: SingleChildScrollView(
-            padding: const EdgeInsets.all(Spazi.l),
-            child: Form(
-              key: _form,
-              child: AutofillGroup(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SegmentedButton<_Modalita>(
-                      segments: const [
-                        ButtonSegment(
-                          value: _Modalita.registrazione,
-                          label: Text('Crea account'),
-                        ),
-                        ButtonSegment(
-                          value: _Modalita.accesso,
-                          label: Text('Accedi'),
-                        ),
-                      ],
-                      selected: {_modalita},
-                      onSelectionChanged: controller.occupato
-                          ? null
-                          : (scelta) =>
-                                setState(() => _modalita = scelta.first),
-                    ),
-                    const SizedBox(height: Spazi.xl),
-                    TextFormField(
-                      controller: _email,
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
-                        errorMaxLines: 2,
+        final occupato = controller.occupato;
+        return LayoutAutenticazione(
+          intestazione: IntestazioneAutenticazione(
+            titolo: registrazione ? 'Crea account' : 'Bentornato!',
+            sottotitolo: registrazione
+                ? 'Inizia a organizzare la tua casa.'
+                : 'Accedi alla tua casa.',
+            illustrazione: registrazione
+                ? Immagini.portafoglio
+                : Immagini.lucchetto,
+          ),
+          corpo: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Form(
+                key: _form,
+                child: AutofillGroup(
+                  onDisposeAction: AutofillContextAction.cancel,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      CampoEmail(controller: _email, abilitato: !occupato),
+                      const SizedBox(height: Spazi.m),
+                      CampoPassword(
+                        controller: _password,
+                        nuova: registrazione,
+                        abilitato: !occupato,
+                        onInvia: _invia,
                       ),
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
-                      autocorrect: false,
-                      textInputAction: TextInputAction.next,
-                      validator: validaEmail,
-                    ),
-                    const SizedBox(height: Spazi.l),
-                    TextFormField(
-                      controller: _password,
-                      decoration: const InputDecoration(
-                        labelText: 'Password',
-                        errorMaxLines: 2,
-                      ),
-                      obscureText: true,
-                      autofillHints: [
-                        registrazione
-                            ? AutofillHints.newPassword
-                            : AutofillHints.password,
-                      ],
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) {
-                        if (!controller.occupato) _invia();
-                      },
-                      validator: validaPassword,
-                    ),
-                    const SizedBox(height: Spazi.l),
-                    MessaggioErrore(controller.errore),
-                    const SizedBox(height: Spazi.s),
-                    FilledButton(
-                      key: const Key('account-invia'),
-                      onPressed: controller.occupato ? null : _invia,
-                      child: EtichettaPulsante(
-                        testo: registrazione ? 'Registrati' : 'Accedi',
-                        occupato: controller.occupato,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
+              if (!registrazione)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: occupato
+                        ? null
+                        : () => controller.vaiARecupero(_email.text),
+                    child: const Text('Password dimenticata?'),
+                  ),
+                ),
+              if (controller.errore case final errore?) ...[
+                const SizedBox(height: Spazi.s),
+                MessaggioErrore(errore),
+              ],
+              if (controller.avviso case final avviso?) ...[
+                const SizedBox(height: Spazi.s),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(avviso, textAlign: TextAlign.center),
+                ),
+              ],
+              const SizedBox(height: Spazi.l),
+              PulsantePrimario(
+                key: const Key('account-invia'),
+                testo: registrazione ? 'Registrati' : 'Accedi',
+                onPressed: occupato ? null : _invia,
+                occupato: occupato && controller.socialInCorso == null,
+              ),
+              const SizedBox(height: Spazi.l),
+              if (controller.socialInCorso != null) ...[
+                Semantics(
+                  liveRegion: true,
+                  child: const Text(
+                    'Accesso in corso…',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const SizedBox(height: Spazi.s),
+                const Center(child: CircularProgressIndicator()),
+              ],
+              AlternativeSocial(
+                onApple: occupato
+                    ? null
+                    : () => controller.accediCon(ProviderSocial.apple),
+                onGoogle: occupato
+                    ? null
+                    : () => controller.accediCon(ProviderSocial.google),
+              ),
+              const SizedBox(height: Spazi.s),
+              CollegamentoAutenticazione(
+                domanda: registrazione
+                    ? 'Hai già un account?'
+                    : 'Non hai un account?',
+                azione: registrazione ? 'Accedi' : 'Registrati',
+                onPressed: occupato
+                    ? null
+                    : registrazione
+                    ? controller.vaiAdAccount
+                    : controller.vaiARegistrazione,
+              ),
+            ],
           ),
         );
       },

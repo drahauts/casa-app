@@ -14,6 +14,9 @@ enum OnboardingStep {
   caricamento,
   benvenuto,
   account,
+  registrazione,
+  recupero,
+  nuovaPassword,
   nome,
   foto,
   casa,
@@ -30,17 +33,26 @@ class OnboardingController extends ChangeNotifier {
     required this._profiles,
     required this._homes,
     this.timeoutLettura = const Duration(seconds: 10),
-  });
+  }) {
+    _eventiAuth = _auth.eventi.listen(_riceviEvento, onError: _erroreCallback);
+  }
 
   final AuthRepository _auth;
   final ProfileRepository _profiles;
   final HomeRepository _homes;
   final Duration timeoutLettura;
+  late final StreamSubscription<EventoAuth> _eventiAuth;
 
   OnboardingStep _step = OnboardingStep.caricamento;
   bool _occupato = false;
   var _sessione = 0;
   String? _errore;
+  String? _avviso;
+  String? _utenteLetto;
+  String _emailRecupero = '';
+  ProviderSocial? _socialInCorso;
+  bool _eventoDaApplicare = false;
+  bool _disposto = false;
   Profile? _profilo;
   Home? _casa;
   String? _nomeInBozza;
@@ -51,6 +63,9 @@ class OnboardingController extends ChangeNotifier {
   bool get occupato => _occupato;
   int get sessione => _sessione;
   String? get errore => _errore;
+  String? get avviso => _avviso;
+  String get emailRecupero => _emailRecupero;
+  ProviderSocial? get socialInCorso => _socialInCorso;
   Profile? get profilo => _profilo;
   Home? get casa => _casa;
   String? get nomeInBozza => _nomeInBozza;
@@ -89,9 +104,21 @@ class OnboardingController extends ChangeNotifier {
 
   Future<void> avvia() => _esegui(_ricalcola);
 
-  void vaiAdAccount() {
+  void vaiAdAccount() => _mostra(OnboardingStep.account);
+
+  void vaiARegistrazione() => _mostra(OnboardingStep.registrazione);
+
+  void vaiARecupero(String email) {
+    if (_occupato) return;
+    _emailRecupero = email.trim();
+    _mostra(OnboardingStep.recupero);
+  }
+
+  void _mostra(OnboardingStep passo) {
+    if (_occupato) return;
     _errore = null;
-    _step = OnboardingStep.account;
+    _avviso = null;
+    _step = passo;
     notifyListeners();
   }
 
@@ -99,22 +126,91 @@ class OnboardingController extends ChangeNotifier {
     await _auth.signUp(email: email, password: password);
     _sessione++;
     if (_auth.currentUserId == null) {
-      // Nessuna sessione (per esempio se la conferma email fosse attiva).
-      await _ricalcola();
+      _step = OnboardingStep.account;
+      _avviso = 'Se la registrazione va a buon fine, riceverai un link per confermare l’email.';
       return;
     }
     // Un account nuovo non ha ancora profilo né casa: niente da rileggere.
     // Così, se la rete cade subito dopo, non si resta bloccati qui.
     _profilo = null;
     _casa = null;
+    _utenteLetto = _auth.currentUserId;
     _step = OnboardingStep.nome;
   });
 
   Future<void> accedi(String email, String password) => _esegui(() async {
     await _auth.signIn(email: email, password: password);
     _sessione++;
+    _step = OnboardingStep.caricamento;
     await _ricalcola();
   });
+
+  Future<void> accediCon(ProviderSocial provider) => _esegui(() async {
+    _socialInCorso = provider;
+    notifyListeners();
+    try {
+      final esito = await _auth.signInSocial(provider);
+      if (esito != EsitoSocial.autenticato) return;
+      if (_auth.currentUserId == null) throw AppException.generico;
+      _sessione++;
+      _step = OnboardingStep.caricamento;
+      await _ricalcola();
+    } finally {
+      _socialInCorso = null;
+    }
+  });
+
+  Future<void> inviaLinkRecupero(String email) => _esegui(() async {
+    if (_step != OnboardingStep.recupero) return;
+    await _auth.inviaLinkRecupero(email.trim());
+    _avviso = 'Se l’indirizzo è associato a un account, riceverai un link per cambiare la password.';
+  });
+
+  Future<void> aggiornaPassword(String password) => _esegui(() async {
+    if (_step != OnboardingStep.nuovaPassword || !_auth.recuperoInCorso) {
+      throw const AppException('Apri un nuovo link di recupero.');
+    }
+    await _auth.aggiornaPassword(password);
+    _sessione++;
+    _step = OnboardingStep.caricamento;
+    await _ricalcola();
+  });
+
+  void _riceviEvento(EventoAuth evento) {
+    final uid = _auth.currentUserId;
+    if (_disposto) return;
+    if (evento == EventoAuth.uscita && uid != null) return;
+    if (evento != EventoAuth.recupero && uid == _utenteLetto) return;
+    _eventoDaApplicare = true;
+    if (!_occupato) unawaited(_applicaEvento());
+  }
+
+  Future<void> _applicaEvento() async {
+    _eventoDaApplicare = false;
+    if (_auth.currentUserId == _utenteLetto &&
+        (!_auth.recuperoInCorso || _step == OnboardingStep.nuovaPassword)) {
+      return;
+    }
+    await _esegui(() async {
+      _sessione++;
+      _nomeInBozza = null;
+      _profilo = null;
+      _casa = null;
+      _fotoUrlCache.clear();
+      _fotoUrlInCorso.clear();
+      _step = OnboardingStep.caricamento;
+      await _ricalcola();
+    });
+  }
+
+  void _erroreCallback(Object errore, StackTrace traccia) {
+    if (_disposto || _auth.currentUserId != null) return;
+    _step = OnboardingStep.account;
+    _errore = errore is AppException
+        ? errore.messaggio
+        : 'Il link di accesso o recupero non è valido. Riprova.';
+    notifyListeners();
+  }
 
   /// Il nome resta solo in memoria: si salva insieme alla foto.
   void impostaNome(String nome) {
@@ -164,9 +260,11 @@ class OnboardingController extends ChangeNotifier {
   Future<void> esci() => _esegui(() async {
     await _auth.signOut();
     _sessione++;
+    _utenteLetto = null;
     _profilo = null;
     _casa = null;
     _nomeInBozza = null;
+    _emailRecupero = '';
     _fotoUrlCache.clear();
     _fotoUrlInCorso.clear();
     _step = OnboardingStep.benvenuto;
@@ -174,7 +272,9 @@ class OnboardingController extends ChangeNotifier {
 
   /// Calcola il passo dallo stato salvato su Supabase.
   Future<void> _ricalcola() async {
-    if (_auth.currentUserId == null) {
+    final uid = _auth.currentUserId;
+    if (uid == null) {
+      _utenteLetto = null;
       _profilo = null;
       _casa = null;
       _fotoUrlCache.clear();
@@ -182,7 +282,14 @@ class OnboardingController extends ChangeNotifier {
       _step = OnboardingStep.benvenuto;
       return;
     }
+    if (_auth.recuperoInCorso) {
+      _utenteLetto = uid;
+      _step = OnboardingStep.nuovaPassword;
+      return;
+    }
+    _utenteLetto = uid;
     final profilo = await _profiles.getMine().timeout(timeoutLettura);
+    if (uid != _auth.currentUserId || _auth.recuperoInCorso) return;
     if (profilo == null) {
       _profilo = null;
       _casa = null;
@@ -192,6 +299,7 @@ class OnboardingController extends ChangeNotifier {
       return;
     }
     final casa = await _homes.getMine().timeout(timeoutLettura);
+    if (uid != _auth.currentUserId || _auth.recuperoInCorso) return;
     if (_profilo?.fotoPath != profilo.fotoPath) _fotoUrlCache.clear();
     _profilo = profilo;
     _casa = casa;
@@ -202,9 +310,10 @@ class OnboardingController extends ChangeNotifier {
   /// è in corso viene ignorata (niente doppie richieste da un doppio tocco).
   /// Se l'operazione fallisce, il passo non cambia e [errore] ha il messaggio.
   Future<void> _esegui(Future<void> Function() operazione) async {
-    if (_occupato) return;
+    if (_occupato || _disposto) return;
     _occupato = true;
     _errore = null;
+    _avviso = null;
     notifyListeners();
     try {
       await operazione();
@@ -216,7 +325,17 @@ class OnboardingController extends ChangeNotifier {
       _errore = AppException.generico.messaggio;
     } finally {
       _occupato = false;
-      notifyListeners();
+      if (!_disposto) {
+        notifyListeners();
+        if (_eventoDaApplicare) await _applicaEvento();
+      }
     }
+  }
+
+  @override
+  void dispose() {
+    _disposto = true;
+    unawaited(_eventiAuth.cancel());
+    super.dispose();
   }
 }

@@ -33,6 +33,70 @@ class EtichettaPulsante extends StatelessWidget {
   }
 }
 
+/// Il pulsante principale del flusso di accesso, con gradiente del tema.
+class PulsantePrimario extends StatelessWidget {
+  const PulsantePrimario({
+    super.key,
+    required this.testo,
+    required this.onPressed,
+    this.occupato = false,
+  });
+
+  final String testo;
+  final VoidCallback? onPressed;
+  final bool occupato;
+
+  @override
+  Widget build(BuildContext context) {
+    final colori = CasaColori.of(context);
+    final raggio = BorderRadius.circular(Raggi.medio);
+    final disabilitato = onPressed == null || occupato;
+    final testoTema = Theme.of(context).textTheme.labelLarge!;
+
+    return Semantics(
+      button: true,
+      enabled: !disabilitato,
+      label: testo,
+      onTap: disabilitato ? null : onPressed,
+      child: ExcludeSemantics(
+        child: Opacity(
+          opacity: disabilitato ? Misure.opacitaDisabilitato : 1,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: colori.sfumatura,
+              borderRadius: raggio,
+            ),
+            child: Material(
+              color: CasaColori.veloPulsantePrimario,
+              borderRadius: raggio,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: disabilitato ? null : onPressed,
+                borderRadius: raggio,
+                child: SizedBox(
+                  height: Misure.altezzaPulsante,
+                  child: Center(
+                    child: IconTheme(
+                      data: IconThemeData(color: colori.suPrimario),
+                      child: DefaultTextStyle(
+                        style: testoTema.copyWith(color: colori.suPrimario),
+                        child: EtichettaPulsante(
+                          testo: testo,
+                          occupato: occupato,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Lo stile del pulsante distruttivo ("Esci dalla casa", "Elimina"):
 /// come il principale, ma in `errore` (spec §8.5).
 ButtonStyle stileDistruttivo(BuildContext context) {

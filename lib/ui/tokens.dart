@@ -48,6 +48,9 @@ abstract final class Misure {
   static const avatarGrande = 72.0;
   static const quadratino = 40.0;
   static const anteprimaAllegato = 72.0;
+  static const illustrazioneAutenticazione = 180.0;
+  static const pulsanteSocial = 56.0;
+  static const opacitaDisabilitato = 0.4;
 
   /// Sul web l'app resta larga come un telefono (spec §4).
   static const larghezzaMassima = 480.0;
