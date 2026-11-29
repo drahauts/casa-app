@@ -201,6 +201,8 @@ void main() {
 
       await tester.tap(find.text('Esci'));
       await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Esci'));
+      await tester.pumpAndSettle();
 
       expect(find.text('Benvenuto a Casa'), findsOneWidget);
       expect(find.byType(ImpostazioniPage), findsNothing);
@@ -214,6 +216,8 @@ void main() {
       await tester.tap(find.byTooltip('Impostazioni'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Esci'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Esci'));
       await tester.pumpAndSettle();
 
       homes.casa = const Home(

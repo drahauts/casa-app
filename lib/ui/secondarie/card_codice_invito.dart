@@ -4,8 +4,9 @@ import '../base/superficie_vetro.dart';
 import '../colori.dart';
 import '../tokens.dart';
 
-/// Il codice d'invito della casa (spec §8.7): grande, con le lettere
-/// spaziate e le cifre a larghezza fissa, più "Copia" e "Rigenera".
+/// Il codice d'invito della casa, con lettere spaziate e cifre a larghezza fissa.
+/// Toccando il codice lo si copia negli appunti.
+/// "Rigenera" opzionale.
 class CardCodiceInvito extends StatelessWidget {
   const CardCodiceInvito({
     super.key,
@@ -31,40 +32,48 @@ class CardCodiceInvito extends StatelessWidget {
         children: [
           // Un solo testo: "Codice invito: ABCD2345". Se lo spazio non basta,
           // il codice va a capo sotto l'etichetta.
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: 'Codice invito: ',
-                  style: testi.labelMedium!.copyWith(color: c.testoSecondario),
-                ),
-                TextSpan(
-                  text: codice,
-                  style: testi.headlineSmall!.copyWith(
-                    letterSpacing: 4,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+          Semantics(
+            button: true,
+            hint: 'Tocca per copiare il codice',
+            child: InkWell(
+              onTap: onCopia,
+              borderRadius: BorderRadius.circular(Raggi.medio),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Spazi.s),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: 'Codice invito: ',
+                        style: testi.labelMedium!.copyWith(
+                          color: c.testoSecondario,
+                        ),
+                      ),
+                      TextSpan(
+                        text: codice,
+                        style: testi.headlineSmall!.copyWith(
+                          letterSpacing: 4,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
-          const SizedBox(height: Spazi.s),
-          Wrap(
-            spacing: Spazi.s,
-            children: [
-              TextButton.icon(
-                onPressed: onCopia,
-                icon: const Icon(Icons.copy_rounded, size: 18),
-                label: const Text('Copia'),
-              ),
-              if (onRigenera != null)
-                TextButton.icon(
-                  onPressed: onRigenera,
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: const Text('Rigenera'),
-                ),
-            ],
-          ),
+          if (onRigenera != null)
+            Wrap(
+              spacing: Spazi.s,
+              children: [
+                if (onRigenera != null)
+                  TextButton.icon(
+                    onPressed: onRigenera,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('Rigenera'),
+                  ),
+              ],
+            ),
         ],
       ),
     );

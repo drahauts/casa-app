@@ -13,6 +13,7 @@ abstract final class Immagini {
   static const manutenzione = 'assets/icon/manutenzion.png';
   static const altro = 'assets/icon/altro.png';
   static const ricevuta = 'assets/icon/receipe.png';
+  static const conferma = 'assets/icon/confirm.png';
   static const cestino = 'assets/icon/cestino.png';
   static const aggiungi = 'assets/icon/icon_Add.png';
   static const lucchetto = 'assets/icon/lock.png';

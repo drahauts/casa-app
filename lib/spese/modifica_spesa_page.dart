@@ -287,6 +287,7 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
       frase: '«${spesa.titolo}» verrà cancellata per sempre.',
       azione: 'Elimina',
       distruttiva: true,
+      illustrazione: Immagini.cestino,
     );
     if (!conferma || !mounted) return;
     await _esegui(() async {
