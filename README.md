@@ -28,9 +28,11 @@ Il catalogo non serve Supabase e non entra nell'app: in release mostra una pagin
 
 ## Android (APK)
 
-```bash
-flutter build apk --release --dart-define-from-file=env/dev.json
+```powershell
+.\tool\build_apk.ps1
 ```
+
+Lo script controlla `env/dev.json` e lancia `flutter build apk --release --dart-define-from-file=env/dev.json`. Non usare `flutter build apk` da solo: senza `--dart-define-from-file` l'app mostra "Supabase non configurato".
 
 Il file si trova in `build/app/outputs/flutter-apk/app-release.apk`. Si installa mandando il file al telefono, dopo aver permesso l'installazione da "origini sconosciute".
 
