@@ -53,42 +53,43 @@ class SupabaseAllegatiRepository implements AllegatiRepository {
   ) => traduciErrori(() async {
     final id = _nuovoId();
     final path = '$homeId/$id.${file.estensione}';
-    await _client.storage
-        .from(_bucket)
-        .uploadBinary(
-          path,
-          file.byte,
-          fileOptions: FileOptions(contentType: file.tipoMime),
-        );
+    final row = await _client
+        .from(_tabella)
+        .insert({
+          'id': id,
+          'home_id': homeId,
+          tipo.colonna: proprietarioId,
+          'path': path,
+          'nome_file': file.nome,
+          'tipo_mime': file.tipoMime,
+          'dimensione': file.byte.length,
+        })
+        .select()
+        .single();
     try {
-      final row = await _client
-          .from(_tabella)
-          .insert({
-            'id': id,
-            'home_id': homeId,
-            tipo.colonna: proprietarioId,
-            'path': path,
-            'nome_file': file.nome,
-            'tipo_mime': file.tipoMime,
-            'dimensione': file.byte.length,
-          })
-          .select()
-          .single();
-      return Allegato.fromJson(row);
+      await _client.storage
+          .from(_bucket)
+          .uploadBinary(
+            path,
+            file.byte,
+            fileOptions: FileOptions(contentType: file.tipoMime),
+          );
     } catch (_) {
       try {
         await _client.storage.from(_bucket).remove([path]);
       } catch (_) {}
+      try {
+        await _client.from(_tabella).delete().eq('id', id);
+      } catch (_) {}
       rethrow;
     }
+    return Allegato.fromJson(row);
   });
 
   @override
   Future<void> elimina(Allegato allegato) => traduciErrori(() async {
+    await _client.storage.from(_bucket).remove([allegato.path]);
     await _client.from(_tabella).delete().eq('id', allegato.id);
-    try {
-      await _client.storage.from(_bucket).remove([allegato.path]);
-    } catch (_) {}
   });
 
   @override
@@ -102,12 +103,10 @@ class SupabaseAllegatiRepository implements AllegatiRepository {
         .select('path')
         .eq(tipo.colonna, proprietarioId);
     final paths = rows.map((r) => r['path'] as String).toList();
-    await eliminaRiga();
     if (paths.isNotEmpty) {
-      try {
-        await _client.storage.from(_bucket).remove(paths);
-      } catch (_) {}
+      await _client.storage.from(_bucket).remove(paths);
     }
+    await eliminaRiga();
   });
 
   @override

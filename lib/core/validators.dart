@@ -3,6 +3,8 @@
 /// si aspetta `TextFormField.validator`).
 library;
 
+import 'package:flutter/widgets.dart' show StringCharacters;
+
 import '../ui/formati.dart' show leggiImporto;
 
 final _email = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
@@ -78,14 +80,22 @@ String? validaNote(String? v) {
   return null;
 }
 
+const lunghezzaMassimaTitoloAttivita = 50;
+const lunghezzaMassimaDescrizioneAttivita = 100;
+
 String? validaTitoloAttivita(String? v) {
   final testo = (v ?? '').trim();
   if (testo.isEmpty) return 'Inserisci il titolo dell\'attività';
-  if (testo.length > 100) return 'Massimo 100 caratteri';
+  if (testo.characters.length > lunghezzaMassimaTitoloAttivita) {
+    return 'Massimo $lunghezzaMassimaTitoloAttivita caratteri';
+  }
   return null;
 }
 
 String? validaDescrizione(String? v) {
-  if ((v ?? '').trim().length > 1000) return 'Massimo 1000 caratteri';
+  if ((v ?? '').trim().characters.length >
+      lunghezzaMassimaDescrizioneAttivita) {
+    return 'Massimo $lunghezzaMassimaDescrizioneAttivita caratteri';
+  }
   return null;
 }

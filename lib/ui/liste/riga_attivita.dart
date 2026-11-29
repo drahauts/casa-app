@@ -13,6 +13,9 @@ class RigaAttivita extends StatelessWidget {
     super.key,
     required this.titolo,
     this.scadenza,
+    this.inizioMinuti,
+    this.fineMinuti,
+    this.priorita,
     this.fatta = false,
     this.fattaIl,
     this.fattaDa,
@@ -22,6 +25,9 @@ class RigaAttivita extends StatelessWidget {
 
   final String titolo;
   final DateTime? scadenza;
+  final int? inizioMinuti;
+  final int? fineMinuti;
+  final String? priorita;
   final bool fatta;
   final DateTime? fattaIl;
   final String? fattaDa;
@@ -35,7 +41,16 @@ class RigaAttivita extends StatelessWidget {
       return fattaDa == null ? quando : '$quando da $fattaDa';
     }
     final scadenza = this.scadenza;
-    return scadenza == null ? null : formattaDataBreve(scadenza);
+    if (scadenza == null) return null;
+    final data = formattaDataBreve(scadenza);
+    final inizio = inizioMinuti;
+    final fine = fineMinuti;
+    if (inizio != null && fine != null) {
+      return '$data · ${formattaOra(inizio)}–${formattaOra(fine)}';
+    }
+    if (inizio != null) return '$data · dalle ${formattaOra(inizio)}';
+    if (fine != null) return '$data · entro le ${formattaOra(fine)}';
+    return data;
   }
 
   @override
@@ -43,6 +58,7 @@ class RigaAttivita extends StatelessWidget {
     final c = CasaColori.of(context);
     final testi = Theme.of(context).textTheme;
     final sotto = _sotto;
+    final priorita = this.priorita;
     final durata = Movimento.durata(context, Movimento.breve);
     return SuperficieVetro(
       padding: const EdgeInsets.fromLTRB(Spazi.xs, Spazi.xs, Spazi.m, Spazi.xs),
@@ -103,6 +119,14 @@ class RigaAttivita extends StatelessWidget {
                     const SizedBox(height: Spazi.xs / 2),
                     Text(sotto, style: testi.bodySmall),
                   ],
+                  if (priorita != null)
+                    Chip(
+                      label: Text(
+                        priorita,
+                        semanticsLabel: 'Priorità $priorita',
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
                 ],
               ),
             ),
