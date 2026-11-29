@@ -129,6 +129,32 @@ void main() {
     expect(allegati.lista.single.nomeFile, 'fattura.pdf');
   });
 
+  testWidgets('i menu mobili si aprono sotto il campo senza coprirlo', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await monta(tester, utenteId: 'u1', scala: 1.5);
+
+    final assegnatario = find.byKey(const Key('attivita-assegnatario'));
+    await tocca(tester, assegnatario);
+    expect(
+      tester.getTopLeft(find.text('Nessuno').hitTestable().last).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(assegnatario).dy),
+    );
+    await tocca(tester, find.text('Luca').last);
+
+    final visibilita = find.byKey(const Key('attivita-visibilita'));
+    await tocca(tester, visibilita);
+    expect(
+      tester.getTopLeft(find.text('Tutta la casa').hitTestable().last).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(visibilita).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('consegna privata con PDF sparisce dalla lista del mittente', (
     tester,
   ) async {

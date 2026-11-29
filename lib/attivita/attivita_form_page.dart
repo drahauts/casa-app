@@ -313,20 +313,11 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DropdownButtonFormField<String>(
+        _MenuAttivita<String>(
           key: const Key('attivita-assegnatario'),
-          isExpanded: true,
-          initialValue: assegnataA ?? '',
-          decoration: const InputDecoration(labelText: 'Assegna a'),
-          items: [
-            const DropdownMenuItem(value: '', child: Text('Nessuno')),
-            DropdownMenuItem(value: utenteId, child: const Text('Me')),
-            for (final membro in membri.entries)
-              DropdownMenuItem(
-                value: membro.key,
-                child: Text(membro.value, overflow: TextOverflow.ellipsis),
-              ),
-          ],
+          valore: assegnataA ?? '',
+          etichetta: 'Assegna a',
+          opzioni: {'': 'Nessuno', utenteId: 'Me', ...membri},
           onChanged: _occupato
               ? null
               : (id) => setState(() {
@@ -344,19 +335,17 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
           ),
         const SizedBox(height: Spazi.s),
         if (assegnataA != null && assegnataA != utenteId)
-          DropdownButtonFormField<bool>(
-            key: ValueKey(assegnataA),
-            isExpanded: true,
-            initialValue: _soloAssegnatario,
-            decoration: const InputDecoration(labelText: 'Chi può vederla'),
-            items: const [
-              DropdownMenuItem(value: false, child: Text('Tutta la casa')),
-              DropdownMenuItem(value: true, child: Text("Solo l’assegnatario")),
-            ],
+          _MenuAttivita<bool>(
+            key: const Key('attivita-visibilita'),
+            valore: _soloAssegnatario,
+            etichetta: 'Chi può vederla',
+            opzioni: const {
+              false: 'Tutta la casa',
+              true: 'Solo l’assegnatario',
+            },
             onChanged: _occupato
                 ? null
-                : (valore) =>
-                      setState(() => _soloAssegnatario = valore ?? false),
+                : (valore) => setState(() => _soloAssegnatario = valore),
           )
         else
           Text(
@@ -586,6 +575,129 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
                         ),
                       ),
                     ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuAttivita<T extends Object> extends StatelessWidget {
+  const _MenuAttivita({
+    super.key,
+    required this.etichetta,
+    required this.valore,
+    required this.opzioni,
+    required this.onChanged,
+  });
+
+  final String etichetta;
+  final T valore;
+  final Map<T, String> opzioni;
+  final ValueChanged<T>? onChanged;
+
+  Future<void> _apri(BuildContext context, MenuController controller) async {
+    final focus = FocusManager.instance.primaryFocus;
+    if (focus?.context?.findAncestorWidgetOfExactType<EditableText>() != null) {
+      focus?.unfocus();
+    }
+    final scorrimento = Scrollable.maybeOf(context)?.position;
+    // L'ancora chiude il menu se il modulo scorre, anche per mostrare il cursore.
+    do {
+      await WidgetsBinding.instance.endOfFrame;
+    } while (context.mounted &&
+        (scorrimento?.isScrollingNotifier.value ?? false));
+    if (context.mounted && !controller.isOpen) controller.open();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colori = CasaColori.of(context);
+    final testo = Theme.of(context).textTheme.bodyMedium;
+    final menu = DropdownMenuTheme.of(context).menuStyle ?? const MenuStyle();
+    final abilitato = onChanged != null;
+    return LayoutBuilder(
+      builder: (context, vincoli) => MenuAnchor(
+        alignmentOffset: const Offset(0, Spazi.xs),
+        crossAxisUnconstrained: false,
+        style: menu.copyWith(
+          alignment: AlignmentDirectional.bottomStart,
+          elevation: const WidgetStatePropertyAll(0),
+          side: WidgetStatePropertyAll(BorderSide(color: colori.primario)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(vertical: Spazi.xs),
+          ),
+          minimumSize: WidgetStatePropertyAll(Size(vincoli.maxWidth, 0)),
+          maximumSize: WidgetStatePropertyAll(
+            Size(vincoli.maxWidth, Misure.areaMinima * 4 + Spazi.s),
+          ),
+        ),
+        menuChildren: [
+          for (final opzione in opzioni.entries)
+            MenuItemButton(
+              style: const ButtonStyle(
+                minimumSize: WidgetStatePropertyAll(Size(0, Misure.areaMinima)),
+              ),
+              trailingIcon: opzione.key == valore
+                  ? Icon(Icons.check_rounded, color: colori.primario, size: 20)
+                  : null,
+              onPressed: abilitato ? () => onChanged!(opzione.key) : null,
+              child: Text(
+                opzione.value,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+        ],
+        builder: (context, controller, _) => Semantics(
+          button: true,
+          enabled: abilitato,
+          expanded: controller.isOpen,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(Raggi.medio),
+            onTap: !abilitato
+                ? null
+                : () {
+                    if (controller.isOpen) {
+                      controller.close();
+                    } else {
+                      _apri(context, controller);
+                    }
+                  },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Misure.areaMinima),
+              child: InputDecorator(
+                isFocused: controller.isOpen,
+                decoration: InputDecoration(
+                  labelText: etichetta,
+                  enabled: abilitato,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: Spazi.l,
+                    vertical: Spazi.s,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        opzioni[valore]!,
+                        style: testo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: Spazi.s),
+                    Icon(
+                      controller.isOpen
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      color: colori.testoSecondario,
+                    ),
                   ],
                 ),
               ),
