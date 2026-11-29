@@ -413,9 +413,18 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
                       onIndietro: () => Navigator.of(context).maybePop(),
                       azione: attivita == null
                           ? null
-                          : IconButton(
+                          : IconButton.filledTonal(
+                              key: const Key('attivita-elimina'),
                               onPressed: _occupato ? null : _elimina,
                               tooltip: 'Elimina attività',
+                              style: IconButton.styleFrom(
+                                backgroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .errorContainer,
+                                foregroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .error,
+                              ),
                               icon: const Icon(Icons.delete_outline_rounded),
                             ),
                     ),
