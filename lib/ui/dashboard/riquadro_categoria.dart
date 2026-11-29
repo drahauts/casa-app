@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/categoria_spesa.dart';
 import '../base/superficie_vetro.dart';
+import '../base/indicazione_scadenza.dart';
 import '../categorie.dart';
 import '../formati.dart';
 import '../tokens.dart';
@@ -17,6 +18,8 @@ class DatiRiquadroCategoria {
     required this.illustrazione,
     required this.colori,
     this.stimata = false,
+    this.scadenza,
+    this.oggi,
   });
 
   factory DatiRiquadroCategoria.perCategoria({
@@ -24,12 +27,16 @@ class DatiRiquadroCategoria {
     required num importo,
     required ColoriCategoria colori,
     bool stimata = false,
+    DateTime? scadenza,
+    DateTime? oggi,
   }) => DatiRiquadroCategoria(
     categoria: categoria,
     importo: importo,
     illustrazione: categoria.illustrazioneCard,
     colori: colori,
     stimata: stimata,
+    scadenza: scadenza,
+    oggi: oggi,
   );
 
   final CategoriaSpesa categoria;
@@ -37,6 +44,8 @@ class DatiRiquadroCategoria {
   final String illustrazione;
   final ColoriCategoria colori;
   final bool stimata;
+  final DateTime? scadenza;
+  final DateTime? oggi;
 
   String get titolo => categoria.etichetta;
 }
@@ -79,6 +88,19 @@ class RiquadroCategoria extends StatelessWidget {
         child: CustomMultiChildLayout(
           delegate: _LayoutRiquadro(),
           children: [
+            if (dati.scadenza != null && dati.oggi != null)
+              LayoutId(
+                id: _Parte.scadenza,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: IndicazioneScadenza(
+                    data: dati.scadenza!,
+                    oggi: dati.oggi!,
+                    pagamento: true,
+                  ),
+                ),
+              ),
             LayoutId(
               id: _Parte.titolo,
               child: Text(
@@ -120,7 +142,7 @@ class RiquadroCategoria extends StatelessWidget {
   }
 }
 
-enum _Parte { titolo, importo, illustrazione }
+enum _Parte { titolo, importo, illustrazione, scadenza }
 
 /// Titolo e importo in alto a sinistra; poi l'illustrazione nell'angolo in
 /// basso a destra, grande quanto basta a non toccare nessuno dei due.
@@ -141,6 +163,24 @@ class _LayoutRiquadro extends MultiChildLayoutDelegate {
     final importo = layoutChild(_Parte.importo, testo);
     positionChild(_Parte.importo, Offset(p, p + titolo.height));
 
+    Size? scadenza;
+    if (hasChild(_Parte.scadenza)) {
+      scadenza = layoutChild(
+        _Parte.scadenza,
+        BoxConstraints(
+          maxWidth: math.max(0, (size.width - p * 2) * .65),
+          maxHeight: math.max(
+            0,
+            size.height - p * 2 - titolo.height - importo.height,
+          ),
+        ),
+      );
+      positionChild(
+        _Parte.scadenza,
+        Offset(p, size.height - p - scadenza.height),
+      );
+    }
+
     const m = Misure.margineIllustrazione;
     const d = Misure.distanzaIllustrazione;
     const r = Misure.aspettoIllustrazione;
@@ -157,6 +197,7 @@ class _LayoutRiquadro extends MultiChildLayoutDelegate {
       (size.width - m * 2) / r,
       altezzaMassima(p + titolo.width, p + titolo.height),
       altezzaMassima(p + importo.width, p + titolo.height + importo.height),
+      if (scadenza != null) altezzaMassima(p + scadenza.width, size.height - p),
     ].reduce(math.min).clamp(0.0, double.infinity);
     final illustrazione = Size(altezza * r, altezza);
     layoutChild(_Parte.illustrazione, BoxConstraints.tight(illustrazione));

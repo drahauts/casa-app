@@ -3,6 +3,7 @@ library;
 
 export '../core/categoria_spesa.dart';
 export 'base/avatar_casa.dart';
+export 'base/indicazione_scadenza.dart';
 export 'base/chip_casa.dart';
 export 'base/pulsanti.dart';
 export 'base/sfondo_casa.dart';
@@ -13,6 +14,7 @@ export 'categorie.dart';
 export 'colori.dart';
 export 'cornice_casa.dart';
 export 'dashboard/card_totale.dart';
+export 'dashboard/card_scadenze.dart';
 export 'dashboard/carosello_categorie.dart';
 export 'dashboard/griglia_bento.dart';
 export 'dashboard/intestazione_sezione.dart';

@@ -11,7 +11,7 @@ import '../spese/spese_controller.dart';
 import '../ui/kit.dart';
 
 /// La Dashboard (spec §7.5, punto 2; kit §8.2–8.3): il totale da pagare nel
-/// mese, i riquadri delle categorie, le spese in scadenza e "Da fare".
+/// mese, i riquadri delle categorie, il riepilogo delle scadenze e le prossime attività.
 class DashboardPage extends StatelessWidget {
   const DashboardPage({
     super.key,
@@ -70,7 +70,7 @@ class DashboardPage extends StatelessWidget {
     await Future.wait([controller.carica(), attivita.carica()]);
   }
 
-  /// "Da fare" (kit §8.3): al massimo 3 attività aperte.
+  /// Le prime 3 attività aperte, già ordinate dal controller.
   Widget _daFare(BuildContext context) {
     final tutte = attivita.aperte;
     final prime = tutte.take(3).toList();
@@ -78,8 +78,8 @@ class DashboardPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         IntestazioneSezione(
-          titolo: 'Da fare',
-          azione: tutte.isEmpty ? null : '${tutte.length}',
+          titolo: 'Prossime attività',
+          azione: 'Vedi tutte',
           onAzione: onVediAttivita,
         ),
         const SizedBox(height: Spazi.s),
@@ -99,7 +99,7 @@ class DashboardPage extends StatelessWidget {
                 scadenza: a.scadenza,
                 inizioMinuti: a.inizioMinuti,
                 fineMinuti: a.fineMinuti,
-                priorita: a.priorita?.etichetta,
+                oggi: controller.oggi,
                 onTap: () => onApriAttivita(a),
                 onFatta: () => segnaFattaConAnnulla(context, attivita, a),
               ),
@@ -140,7 +140,7 @@ class DashboardPage extends StatelessWidget {
     final oggi = controller.oggi;
     final totale = riepilogoMese(controller.spese, oggi);
     final riquadri = riquadriDelMese(controller.spese, oggi);
-    final prossime = inScadenza(controller.spese);
+    final prossime = RiepilogoScadenze(controller.spese, oggi);
     return [
       if (errore != null) ...[
         MessaggioErrore(errore),
@@ -164,6 +164,8 @@ class DashboardPage extends StatelessWidget {
                 importo: r.totale,
                 colori: CasaColori.of(context).categorie[r.categoria]!,
                 stimata: r.stimata,
+                scadenza: prossime.prossimaPerCategoria(r.categoria),
+                oggi: oggi,
               ),
           ],
           onCategoria: onCategoria,
@@ -171,30 +173,12 @@ class DashboardPage extends StatelessWidget {
         ),
       ],
       const SizedBox(height: Spazi.xl),
-      IntestazioneSezione(
-        titolo: 'In scadenza',
-        azione: 'Vedi tutte',
-        onAzione: onVediSpese,
+      CardScadenze(
+        pagamenti: prossime.pagamenti.length,
+        totale: prossime.totale,
+        stimato: prossime.stimato,
+        onTap: onVediSpese,
       ),
-      const SizedBox(height: Spazi.s),
-      if (prossime.isEmpty)
-        Text(
-          'Nessuna spesa in scadenza',
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-      for (final s in prossime)
-        Padding(
-          padding: const EdgeInsets.only(bottom: Spazi.s),
-          child: RigaSpesa(
-            categoria: s.categoria,
-            titolo: s.titolo,
-            importo: s.importo,
-            data: s.scadenza,
-            stato: s.scadutaIl(oggi) ? StatoSpesa.scaduta : StatoSpesa.daPagare,
-            stimata: s.importoStimato,
-            onTap: () => onApri(s),
-          ),
-        ),
     ];
   }
 }

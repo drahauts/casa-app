@@ -51,7 +51,6 @@ void main() {
   late AttivitaController attivita;
   var vediAttivita = 0;
   CategoriaSpesa? categoria;
-  Spesa? aperta;
   var vediSpese = 0;
   var impostazioni = 0;
 
@@ -71,7 +70,6 @@ void main() {
     );
     vediAttivita = 0;
     categoria = null;
-    aperta = null;
     vediSpese = 0;
     impostazioni = 0;
   });
@@ -94,7 +92,7 @@ void main() {
         onImpostazioni: () => impostazioni++,
         onCategoria: (c) => categoria = c,
         onVediSpese: () => vediSpese++,
-        onApri: (s) => aperta = s,
+        onApri: (_) {},
         attivita: attivita,
         onApriAttivita: (_) {},
         onVediAttivita: () => vediAttivita++,
@@ -125,7 +123,7 @@ void main() {
         .widgetList<RiquadroCategoria>(find.byType(RiquadroCategoria))
         .map((r) => r.categoria);
     expect(riquadri, [CategoriaSpesa.affitto, CategoriaSpesa.luce]);
-    expect(find.text('Scaduta'), findsNothing);
+    expect(find.text('Scaduta'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(RiquadroCategoria),
@@ -143,45 +141,23 @@ void main() {
     expect(categoria, CategoriaSpesa.luce);
   });
 
-  testWidgets('"In scadenza": al massimo 3 righe, prima la scaduta', (
+  testWidgets('riepilogo entro 7 giorni include arretrate e apre Spese', (
     tester,
   ) async {
-    repo.spese.add(
-      Spesa(
-        id: 'x',
-        titolo: 'Internet',
-        importo: 29.9,
-        categoria: CategoriaSpesa.internet,
-        scadenza: DateTime(2027, 1, 10),
-      ),
-    );
     await mostra(tester);
     await tester.scrollUntilVisible(
-      find.text('Da fare'),
+      find.byType(CardScadenze),
       200,
       scrollable: _listaVerticale,
     );
-
-    expect(find.byType(RigaSpesa), findsNWidgets(3));
-    expect(find.text('Internet'), findsNothing);
-    expect(find.text('Scaduta il 1 nov'), findsOneWidget);
-    final righe = tester.widgetList<RigaSpesa>(find.byType(RigaSpesa));
-    expect(righe.first.titolo, 'Affitto novembre');
-  });
-
-  testWidgets('"Vedi tutte" e il tocco su una riga', (tester) async {
-    await mostra(tester);
-    await tester.scrollUntilVisible(
-      find.text('Da fare'),
-      200,
-      scrollable: _listaVerticale,
-    );
-
-    await tester.tap(find.text('Vedi tutte'));
-    await tester.tap(find.text('Bolletta luce'));
-
+    expect(find.byType(RigaSpesa), findsNothing);
+    expect(find.text('In scadenza'), findsNothing);
+    final card = tester.widget<CardScadenze>(find.byType(CardScadenze));
+    expect(card.pagamenti, 2);
+    expect(card.totale, 934);
+    expect(card.stimato, isTrue);
+    await tester.tap(find.byType(CardScadenze));
     expect(vediSpese, 1);
-    expect(aperta?.id, 'l');
   });
 
   testWidgets('l\'ingranaggio chiama onImpostazioni', (tester) async {
@@ -197,17 +173,30 @@ void main() {
   ) async {
     repoAttivita.lista
       ..clear()
-      ..addAll([for (var i = 0; i < 5; i++) attivitaDiProva('a$i', 'Cosa $i')]);
+      ..addAll([
+        for (var i = 0; i < 5; i++)
+          attivitaDiProva(
+            'a$i',
+            'Cosa $i',
+            scadenza: DateTime(2026, 11, 30 - i),
+          ),
+      ]);
     await mostra(tester);
     await tester.scrollUntilVisible(
-      find.widgetWithText(TextButton, '5'),
+      find.widgetWithText(TextButton, 'Vedi tutte'),
       200,
       scrollable: _listaVerticale,
     );
 
-    expect(find.text('Da fare'), findsOneWidget);
+    expect(find.text('Prossime attività'), findsOneWidget);
     expect(find.byType(RigaAttivita), findsNWidgets(3));
-    await tester.tap(find.widgetWithText(TextButton, '5'));
+    expect(
+      tester
+          .widgetList<RigaAttivita>(find.byType(RigaAttivita))
+          .map((r) => r.titolo),
+      ['Cosa 4', 'Cosa 3', 'Cosa 2'],
+    );
+    await tester.tap(find.widgetWithText(TextButton, 'Vedi tutte'));
     expect(vediAttivita, 1);
   });
 
@@ -248,7 +237,7 @@ void main() {
     expect(find.text(formattaImporto(0)), findsOneWidget);
     expect(find.text('Tutto pagato 🎉'), findsOneWidget);
     expect(find.byType(RiquadroCategoria), findsNothing);
-    expect(find.text('Nessuna spesa in scadenza'), findsOneWidget);
+    expect(find.text('Nessun pagamento entro 7 giorni'), findsOneWidget);
   });
 
   testWidgets('mentre carica mostra gli scheletri', (tester) async {
