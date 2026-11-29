@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../onboarding/widgets.dart';
 import '../principale/in_arrivo.dart';
 import '../ui/kit.dart';
-import 'calcoli.dart';
+import 'filtri_spese.dart';
+import 'filtri_spese_sheet.dart';
 import 'spesa.dart';
 import 'spese_controller.dart';
 
@@ -17,6 +18,8 @@ class SpesePage extends StatefulWidget {
     super.key,
     required this.controller,
     this.filtro,
+    this.prossime = false,
+    this.ingresso = 0,
     required this.onTogliFiltro,
     required this.onApri,
     required this.onAggiungi,
@@ -24,6 +27,8 @@ class SpesePage extends StatefulWidget {
 
   final SpeseController controller;
   final CategoriaSpesa? filtro;
+  final bool prossime;
+  final int ingresso;
   final VoidCallback onTogliFiltro;
   final ValueChanged<Spesa> onApri;
   final VoidCallback onAggiungi;
@@ -34,13 +39,51 @@ class SpesePage extends StatefulWidget {
 
 class _SpesePageState extends State<SpesePage> {
   _Vista _vista = _Vista.perMese;
+  FiltriSpese _filtri = FiltriSpese();
+  final _cerca = TextEditingController();
+  @override
+  void dispose() {
+    _cerca.dispose();
+    super.dispose();
+  }
+
+  final _chiusi = <String>{};
+  @override
+  void initState() {
+    super.initState();
+    _filtri.prossime = widget.prossime;
+    widget.controller.caricaPagate();
+  }
+
+  @override
+  void didUpdateWidget(covariant SpesePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.ingresso != widget.ingresso ||
+        oldWidget.prossime != widget.prossime ||
+        oldWidget.filtro != widget.filtro) {
+      _filtri = FiltriSpese()..prossime = widget.prossime;
+      _cerca.clear();
+    }
+  }
+
+  Future<void> _ricarica() async {
+    await Future.wait([
+      widget.controller.carica(),
+      widget.controller.caricaPagate(),
+    ]);
+  }
+
+  Future<void> _apriFiltri() async {
+    final nuovi = await mostraFiltriSpese(context, _filtri);
+    if (nuovi != null && mounted) setState(() => _filtri = nuovi);
+  }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) => RefreshIndicator(
-        onRefresh: widget.controller.carica,
+        onRefresh: _ricarica,
         child: ListView(
           // Si può tirare giù per ricaricare anche quando la lista è corta.
           physics: const AlwaysScrollableScrollPhysics(),
@@ -61,6 +104,70 @@ class _SpesePageState extends State<SpesePage> {
               onSelectionChanged: (scelta) =>
                   setState(() => _vista = scelta.single),
             ),
+            const SizedBox(height: Spazi.m),
+            Row(
+              children: [
+                Expanded(
+                  child: SearchBar(
+                    controller: _cerca,
+                    hintText: 'Cerca una spesa...',
+                    leading: const Icon(Icons.search_rounded),
+                    onChanged: (testo) => setState(() => _filtri.testo = testo),
+                  ),
+                ),
+                const SizedBox(width: Spazi.s),
+                Badge(
+                  isLabelVisible: _filtri.avanzati,
+                  child: IconButton.filledTonal(
+                    onPressed: _apriFiltri,
+                    tooltip: 'Filtri',
+                    icon: const Icon(Icons.tune_rounded),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: Spazi.m),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final stato in StatoFiltro.values)
+                    Padding(
+                      padding: const EdgeInsets.only(right: Spazi.s),
+                      child: ChoiceChip(
+                        avatar: switch (stato) {
+                          StatoFiltro.pagate => Icon(
+                            Icons.check_circle_outline,
+                            color: CasaColori.of(context).successo,
+                          ),
+                          StatoFiltro.scadute => Icon(
+                            Icons.error_outline,
+                            color: CasaColori.of(context).erroreTesto,
+                          ),
+                          _ => null,
+                        },
+                        label: Text(switch (stato) {
+                          StatoFiltro.tutte => 'Tutte',
+                          StatoFiltro.daPagare => 'Da pagare',
+                          StatoFiltro.pagate => 'Pagate',
+                          StatoFiltro.scadute => 'Scadute',
+                        }),
+                        selected: _filtri.stato == stato,
+                        onSelected: (_) =>
+                            setState(() => _filtri.stato = stato),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (_filtri.prossime)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: InputChip(
+                  label: const Text('Entro 7 giorni e scadute'),
+                  onDeleted: () => setState(() => _filtri.prossime = false),
+                ),
+              ),
             if (widget.filtro case final filtro?) ...[
               const SizedBox(height: Spazi.m),
               Align(
@@ -88,12 +195,14 @@ class _SpesePageState extends State<SpesePage> {
   List<Widget> _contenuto(BuildContext context) {
     final controller = widget.controller;
     final filtro = widget.filtro;
-    final spese = filtro == null
-        ? controller.spese
-        : controller.spese.where((s) => s.categoria == filtro).toList();
-    final errore = controller.errore;
+    final spese = _filtri.applica(
+      controller.tutte,
+      controller.oggi,
+      categoria: filtro,
+    );
+    final errore = controller.errore ?? controller.errorePagate;
 
-    if (controller.caricamento) {
+    if (controller.caricamento || controller.caricamentoPagate) {
       return [
         for (var i = 0; i < 3; i++)
           const Padding(
@@ -108,7 +217,7 @@ class _SpesePageState extends State<SpesePage> {
         const SizedBox(height: Spazi.s),
         Center(
           child: FilledButton(
-            onPressed: controller.carica,
+            onPressed: _ricarica,
             child: const Text('Riprova'),
           ),
         ),
@@ -117,19 +226,46 @@ class _SpesePageState extends State<SpesePage> {
       if (spese.isEmpty && errore == null)
         StatoVuoto(
           icona: Icons.euro_rounded,
-          frase: filtro == null
-              ? 'Nessuna spesa da pagare'
-              : 'Nessuna spesa di ${filtro.etichetta} da pagare',
-          azione: 'Aggiungi spesa',
-          onAzione: widget.onAggiungi,
+          frase: controller.tutte.isEmpty
+              ? 'Nessuna spesa presente'
+              : 'Nessuna spesa corrisponde ai filtri',
+          azione: controller.tutte.isEmpty
+              ? 'Aggiungi spesa'
+              : 'Reimposta filtri',
+          onAzione: controller.tutte.isEmpty
+              ? widget.onAggiungi
+              : () {
+                  setState(() {
+                    _filtri = FiltriSpese();
+                    _cerca.clear();
+                  });
+                  widget.onTogliFiltro();
+                },
         ),
       if (_vista == _Vista.perMese)
-        for (final (mese, gruppo) in perMese(spese))
+        for (final (mese, gruppo) in _perMese(spese))
           ..._gruppo(context, formattaMeseAnno(mese), gruppo)
       else
-        for (final (categoria, gruppo) in perCategoria(spese))
+        for (final (categoria, gruppo) in _perCategoria(spese))
           ..._gruppo(context, categoria.etichetta, gruppo),
     ];
+  }
+
+  Iterable<(DateTime, List<Spesa>)> _perMese(List<Spesa> spese) {
+    final gruppi = <DateTime, List<Spesa>>{};
+    for (final s in spese) {
+      (gruppi[DateTime(s.scadenza.year, s.scadenza.month)] ??= []).add(s);
+    }
+    final mesi = gruppi.keys.toList()..sort();
+    return mesi.map((mese) => (mese, gruppi[mese]!));
+  }
+
+  Iterable<(CategoriaSpesa, List<Spesa>)> _perCategoria(List<Spesa> spese) {
+    final gruppi = <CategoriaSpesa, List<Spesa>>{};
+    for (final s in spese) {
+      (gruppi[s.categoria] ??= []).add(s);
+    }
+    return gruppi.entries.map((e) => (e.key, e.value));
   }
 
   /// Il titolo del gruppo con il suo totale, poi una riga per spesa.
@@ -140,35 +276,51 @@ class _SpesePageState extends State<SpesePage> {
     return [
       Padding(
         padding: const EdgeInsets.only(bottom: Spazi.s),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: Spazi.s,
-          children: [
-            Text(titolo, style: testi.titleMedium),
-            Text(
-              formattaImporto(
-                centesimi / 100,
-                stimato: spese.any((s) => s.importoStimato),
+        child: InkWell(
+          onTap: () => setState(() {
+            if (!_chiusi.add(titolo)) _chiusi.remove(titolo);
+          }),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Spazi.s,
+            children: [
+              Icon(
+                _chiusi.contains(titolo)
+                    ? Icons.expand_more
+                    : Icons.expand_less,
               ),
-              style: testi.titleSmall,
-            ),
-          ],
-        ),
-      ),
-      for (final s in spese)
-        Padding(
-          padding: const EdgeInsets.only(bottom: Spazi.s),
-          child: RigaSpesa(
-            categoria: s.categoria,
-            titolo: s.titolo,
-            importo: s.importo,
-            data: s.scadenza,
-            stato: s.scadutaIl(oggi) ? StatoSpesa.scaduta : StatoSpesa.daPagare,
-            stimata: s.importoStimato,
-            onTap: () => widget.onApri(s),
+              Text(titolo, style: testi.titleMedium),
+              Text(
+                formattaImporto(
+                  centesimi / 100,
+                  stimato: spese.any((s) => s.importoStimato),
+                ),
+                style: testi.titleSmall,
+              ),
+            ],
           ),
         ),
+      ),
+      if (!_chiusi.contains(titolo))
+        for (final s in spese)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Spazi.s),
+            child: RigaSpesa(
+              categoria: s.categoria,
+              titolo: s.titolo,
+              importo: s.importo,
+              data: s.scadenza,
+              stato: s.pagata
+                  ? StatoSpesa.pagata
+                  : s.scadutaIl(oggi)
+                  ? StatoSpesa.scaduta
+                  : StatoSpesa.daPagare,
+              mostraBadge: true,
+              stimata: s.importoStimato,
+              onTap: () => widget.onApri(s),
+            ),
+          ),
       const SizedBox(height: Spazi.m),
     ];
   }

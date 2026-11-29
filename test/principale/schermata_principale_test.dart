@@ -136,18 +136,30 @@ void main() {
     expect(find.text('Affitto'), findsOneWidget);
   });
 
-  testWidgets('"Vedi tutte" apre la scheda Spese senza filtro', (tester) async {
+  testWidgets('Prossime scadenze apre Spese con filtro rimovibile', (
+    tester,
+  ) async {
     await mostra(tester);
     await tester.scrollUntilVisible(
-      find.text('Vedi tutte'),
-      200,
+      find.byType(CardScadenze),
+      150,
       scrollable: _listaVerticale,
     );
-    await tester.tap(find.text('Vedi tutte'));
+    await tester.drag(_listaVerticale, const Offset(0, -250));
     await tester.pumpAndSettle();
-
+    await tester.tap(find.byType(CardScadenze));
+    await tester.pumpAndSettle();
     expect(find.text('Per mese'), findsOneWidget);
-    expect(find.byType(InputChip), findsNothing);
+    expect(
+      find.widgetWithText(InputChip, 'Entro 7 giorni e scadute'),
+      findsOneWidget,
+    );
+    final chip = tester.widget<InputChip>(
+      find.widgetWithText(InputChip, 'Entro 7 giorni e scadute'),
+    );
+    chip.onDeleted!();
+    await tester.pumpAndSettle();
+    expect(find.text('Entro 7 giorni e scadute'), findsNothing);
   });
 
   testWidgets('+ → "Attività" apre il modulo della nuova attività', (
@@ -166,14 +178,14 @@ void main() {
     expect(find.text('Nuova attività'), findsOneWidget);
   });
 
-  testWidgets('"5 >" nella Dashboard apre la scheda Attività', (tester) async {
+  testWidgets('"Vedi tutte" apre Attività con il carousel', (tester) async {
     attivita.lista
       ..clear()
       ..addAll([for (var i = 0; i < 5; i++) attivitaDiProva('a$i', 'Cosa $i')]);
     await mostra(tester);
 
     await tester.scrollUntilVisible(
-      find.widgetWithText(TextButton, '5'),
+      find.widgetWithText(TextButton, 'Vedi tutte'),
       200,
       scrollable: _listaVerticale,
     );
@@ -181,9 +193,15 @@ void main() {
     await tester.drag(_listaVerticale, const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(find.text('Cosa 3'), findsNothing);
-    await tester.tap(find.widgetWithText(TextButton, '5'));
+    await tester.tap(find.widgetWithText(TextButton, 'Vedi tutte'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Cosa 0'), findsOneWidget);
+    await tester.drag(
+      find.byKey(const Key('carosello-attivita')),
+      const Offset(-800, 0),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Cosa 4'), findsOneWidget);
     expect(find.text('Bentornato,'), findsNothing);
   });
