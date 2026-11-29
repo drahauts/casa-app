@@ -24,6 +24,12 @@ String formattaDataBreve(DateTime data) =>
 String formattaDataLunga(DateTime data) =>
     DateFormat('d MMMM y', _lingua).format(data);
 
+String formattaOra(int minuti) {
+  final ore = (minuti ~/ 60).toString().padLeft(2, '0');
+  final resto = (minuti % 60).toString().padLeft(2, '0');
+  return '$ore:$resto';
+}
+
 /// "novembre"
 String formattaMese(DateTime data) => DateFormat('MMMM', _lingua).format(data);
 

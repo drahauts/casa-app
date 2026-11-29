@@ -153,7 +153,10 @@ class _ModificaSpesaPageState extends State<ModificaSpesaPage> {
         return;
       }
       if (!mounted) return;
-      final scelta = await scegliAttivita(context, attivita: tutte);
+      final scelta = await scegliAttivita(
+        context,
+        attivita: tutte.where((a) => !a.soloAssegnatario).toList(),
+      );
       if (scelta != null && mounted) {
         setState(() {
           _collegata = scelta.attivita;

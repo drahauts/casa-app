@@ -34,6 +34,16 @@ void main() {
       case OnboardingStep.account:
         await controller.avvia();
         controller.vaiAdAccount();
+      case OnboardingStep.registrazione:
+        await controller.avvia();
+        controller.vaiARegistrazione();
+      case OnboardingStep.recupero:
+        await controller.avvia();
+        controller.vaiARecupero('');
+      case OnboardingStep.nuovaPassword:
+        auth.userId = 'u1';
+        auth.recuperoInCorso = true;
+        await controller.avvia();
       case OnboardingStep.nome:
         auth.userId = 'u1';
         await controller.avvia();
@@ -86,6 +96,9 @@ void main() {
   const passiConSfondo = [
     OnboardingStep.benvenuto,
     OnboardingStep.account,
+    OnboardingStep.registrazione,
+    OnboardingStep.recupero,
+    OnboardingStep.nuovaPassword,
     OnboardingStep.nome,
     OnboardingStep.foto,
     OnboardingStep.casa,
@@ -101,17 +114,16 @@ void main() {
   }
 
   const numeroDelPasso = {
-    OnboardingStep.account: 1,
-    OnboardingStep.nome: 2,
-    OnboardingStep.foto: 3,
-    OnboardingStep.casa: 4,
+    OnboardingStep.nome: 1,
+    OnboardingStep.foto: 2,
+    OnboardingStep.casa: 3,
   };
 
   for (final MapEntry(key: passo, value: numero) in numeroDelPasso.entries) {
-    testWidgets('${passo.name}: si legge "Passo $numero di 4"', (tester) async {
+    testWidgets('${passo.name}: si legge "Passo $numero di 3"', (tester) async {
       await vaiA(passo);
       await mostra(tester);
-      expect(find.bySemanticsLabel('Passo $numero di 4'), findsOneWidget);
+      expect(find.bySemanticsLabel('Passo $numero di 3'), findsOneWidget);
     });
   }
 
@@ -124,13 +136,13 @@ void main() {
     );
   });
 
-  testWidgets('il benvenuto non ha l\'indicatore dei passi e mostra "Casa"', (
+  testWidgets('il benvenuto mostra il titolo senza indicatore dei passi', (
     tester,
   ) async {
     await vaiA(OnboardingStep.benvenuto);
     await mostra(tester);
     expect(find.byType(IndicatorePassi), findsNothing);
-    expect(find.widgetWithText(TestoSfumato, 'Casa'), findsOneWidget);
+    expect(find.text('Benvenuto a Casa'), findsOneWidget);
   });
 
   testWidgets('la foto mostra l\'iniziale del nome in bozza', (tester) async {
@@ -165,12 +177,18 @@ void main() {
 
   for (final luminosita in Brightness.values) {
     for (final passo in passiConSfondo) {
-      testWidgets('${passo.name} a 1,5× (${luminosita.name}): niente overflow',
-          (tester) async {
-        await vaiA(passo);
-        await mostra(tester, luminosita: luminosita, scala: 1.5);
-        expect(tester.takeException(), isNull);
-      });
+      testWidgets(
+        '${passo.name} a 1,5× (${luminosita.name}): niente overflow',
+        (tester) async {
+          await vaiA(passo);
+          await mostra(tester, luminosita: luminosita, scala: 1.5);
+          expect(tester.takeException(), isNull);
+          if (passo == OnboardingStep.account ||
+              passo == OnboardingStep.registrazione) {
+            expect(find.byType(IndicatorePassi), findsNothing);
+          }
+        },
+      );
     }
   }
 }

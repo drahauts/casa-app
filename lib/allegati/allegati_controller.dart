@@ -10,10 +10,12 @@ class AllegatiController extends ChangeNotifier {
     required this.repository,
     required this.tipo,
     this.proprietarioId,
+    this.accodaNuovi = false,
   });
 
   final AllegatiRepository repository;
   final TipoProprietario tipo;
+  final bool accodaNuovi;
   String? proprietarioId;
   List<Allegato> _salvati = [];
   final List<FileScelto> _inAttesa = [];
@@ -40,7 +42,7 @@ class AllegatiController extends ChangeNotifier {
   Future<void> aggiungi(FileScelto file) async {
     if (_occupato) return;
     final id = proprietarioId;
-    if (id == null) {
+    if (id == null || accodaNuovi) {
       _inAttesa.add(file);
       _avvisa();
       return;

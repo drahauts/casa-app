@@ -12,6 +12,9 @@ class AppException implements Exception {
   static const generico = AppException('Qualcosa è andato storto, riprova');
   static const giaInUnaCasa = AppException('Fai già parte di una casa');
   static const spesaNonTrovata = AppException('Spesa non trovata');
+  static const attivitaNonAccessibile = AppException(
+    'Attività non più accessibile',
+  );
   static const fileVuoto = AppException('Il file è vuoto');
   static const fileTroppoGrande = AppException(
     'Il file è troppo grande (massimo 10 MB)',
@@ -46,6 +49,16 @@ class AppException implements Exception {
         return const AppException('Inserisci il nome della casa');
       case 'SPESA_NON_TROVATA':
         return spesaNonTrovata;
+      case 'ATTIVITA_NON_ACCESSIBILE':
+        return attivitaNonAccessibile;
+      case 'ASSEGNATARIO_NON_DISPONIBILE':
+        return const AppException(
+          'Il membro selezionato non fa più parte della casa',
+        );
+      case 'ATTIVITA_CON_SPESE':
+        return const AppException(
+          'Scollega le spese prima di rendere privata questa attività',
+        );
       default:
         return generico;
     }

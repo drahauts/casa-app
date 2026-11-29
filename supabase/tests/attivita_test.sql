@@ -211,6 +211,87 @@ begin
   end if;
 end $$;
 
+-- A carica un PDF su un'attività personale e poi consegna l'attività a B.
+do $$
+declare
+  a uuid := auth.uid();
+  b uuid := '00000000-0000-0000-0000-00000000000b';
+  c uuid := '00000000-0000-0000-0000-00000000000c';
+  allegato uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  percorso text := current_setting('test.casa_a') || '/' || allegato || '.pdf';
+  esito jsonb;
+  id_attivita uuid;
+begin
+  begin
+    perform public.salva_attivita(
+      null, 'Non consegnabile', null, null, c, true, null, null, null
+    );
+    raise exception 'FAIL: assegnazione a un membro di un’altra casa riuscita';
+  exception when raise_exception then
+    if sqlerrm <> 'ASSEGNATARIO_NON_DISPONIBILE' then raise; end if;
+  end;
+
+  esito := public.salva_attivita(
+    null, 'Appuntamento', null, date '2026-12-02', a, true, 'alta',
+    540::smallint, 660::smallint
+  );
+  id_attivita := (esito->>'id')::uuid;
+  insert into public.attachments (id, attivita_id, path, nome_file, tipo_mime, dimensione)
+  values (allegato, id_attivita, percorso, 'orario.pdf', 'application/pdf', 1000);
+  insert into storage.objects (bucket_id, name) values ('allegati', percorso);
+
+  esito := public.salva_attivita(
+    id_attivita, 'Appuntamento', null, date '2026-12-02', b, true, 'alta',
+    540::smallint, 660::smallint
+  );
+  if esito is distinct from jsonb_build_object('id', id_attivita)
+    or exists (select 1 from public.tasks where id = id_attivita)
+    or exists (select 1 from public.attachments where id = allegato)
+    or exists (select 1 from storage.objects where bucket_id = 'allegati' and name = percorso)
+  then
+    raise exception 'FAIL: A ha ancora accesso dopo la consegna privata';
+  end if;
+  perform set_config('test.attivita_privata', id_attivita::text, true);
+  perform set_config('test.file_privato', percorso, true);
+end $$;
+
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}';
+do $$
+declare
+  id_attivita uuid := current_setting('test.attivita_privata')::uuid;
+begin
+  if not exists (
+    select 1 from public.tasks
+    where id = id_attivita and assegnata_a = auth.uid()
+      and solo_assegnatario and priorita = 'alta'
+      and inizio_minuti = 540 and fine_minuti = 660
+  ) or not exists (
+    select 1 from storage.objects
+    where bucket_id = 'allegati' and name = current_setting('test.file_privato')
+  ) then
+    raise exception 'FAIL: al destinatario mancano i dati o il file dell’attività';
+  end if;
+
+  begin
+    insert into public.expenses (home_id, titolo, importo, categoria, scadenza, attivita_id)
+    values (current_setting('test.casa_a')::uuid, 'Spesa', 10, 'altro',
+            date '2026-12-02', id_attivita);
+    raise exception 'FAIL: spesa collegata a un’attività privata';
+  exception when foreign_key_violation then
+    null;
+  end;
+
+  begin
+    perform public.salva_attivita(
+      id_attivita, 'Appuntamento', null, date '2026-12-02', auth.uid(), true,
+      null, 660::smallint, 540::smallint
+    );
+    raise exception 'FAIL: la fine precede l’inizio';
+  exception when check_violation then
+    null;
+  end;
+end $$;
+
 -- Caso 10: anon non legge le attività.
 set local role anon;
 do $$

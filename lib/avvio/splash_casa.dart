@@ -42,62 +42,63 @@ class _SplashCasaState extends State<SplashCasa> with TickerProviderStateMixin {
   static const _casa = 'assets/casa_house.png';
   static const _rapportoCasa = 431 / 393;
   static const _cacheWidthCasa = 1050;
-  static const _cacheWidthIcona = 180;
-  static final _scalaIcona = Tween<double>(begin: 1, end: 0.12);
+  static const _cacheWidthIcona = 280;
+  static final _scalaIcona = Tween<double>(begin: 1, end: 0.80);
+  static const _latoICona = 160.0;
   static const _icone = [
     _SplashIcona(
       nome: 'wallet',
       asset: 'assets/wallet.png',
-      lato: 54,
+      lato: _latoICona,
       angolo: -0.28,
       arco: -42,
     ),
     _SplashIcona(
       nome: 'water',
       asset: 'assets/water.png',
-      lato: 48,
+      lato: _latoICona,
       angolo: 0.22,
       arco: 38,
     ),
     _SplashIcona(
       nome: 'fire',
       asset: 'assets/fire.png',
-      lato: 48,
+      lato: _latoICona,
       angolo: -0.18,
       arco: 46,
     ),
     _SplashIcona(
       nome: 'luce',
       asset: 'assets/luce.png',
-      lato: 48,
+      lato: _latoICona,
       angolo: 0.3,
       arco: -36,
     ),
     _SplashIcona(
       nome: 'condominio',
       asset: 'assets/condominio.png',
-      lato: 52,
+      lato: _latoICona,
       angolo: -0.24,
       arco: 42,
     ),
     _SplashIcona(
       nome: 'Wi‑Fi',
       asset: 'assets/Wi‑Fi.png',
-      lato: 48,
+      lato: _latoICona,
       angolo: 0.2,
       arco: -44,
     ),
     _SplashIcona(
       nome: 'calenar',
       asset: 'assets/calenar.png',
-      lato: 46,
+      lato: _latoICona,
       angolo: -0.3,
       arco: 34,
     ),
     _SplashIcona(
       nome: 'receipe',
       asset: 'assets/receipe.png',
-      lato: 48,
+      lato: _latoICona,
       angolo: 0.25,
       arco: -38,
     ),

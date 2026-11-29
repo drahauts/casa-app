@@ -50,14 +50,14 @@ select set_config('test.all_2', '22222222-2222-4222-8222-222222222222', true);
 -- ===== Utente A =====
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
 
--- Caso 1: A carica il file e inserisce la riga per la sua attività.
-insert into storage.objects (bucket_id, name)
-values ('allegati', current_setting('test.casa_a') || '/' || current_setting('test.all_1') || '.jpg');
-
+-- Caso 1: A registra l'allegato e carica il file con lo stesso percorso.
 insert into public.attachments (id, attivita_id, path, nome_file, tipo_mime, dimensione)
 values (current_setting('test.all_1')::uuid, current_setting('test.attivita_a')::uuid,
         current_setting('test.casa_a') || '/' || current_setting('test.all_1') || '.jpg',
         'fattura.jpg', 'image/jpeg', 1000);
+
+insert into storage.objects (bucket_id, name)
+values ('allegati', current_setting('test.casa_a') || '/' || current_setting('test.all_1') || '.jpg');
 
 -- Caso 2: file fuori dalla cartella della casa o con un nome non ammesso.
 do $$
@@ -159,7 +159,7 @@ begin
   values (id3::uuid, current_setting('test.casa_c')::uuid, current_setting('test.attivita_a')::uuid,
           current_setting('test.casa_c') || '/' || id3 || '.pdf', 'x.pdf', 'application/pdf', 10);
   raise exception 'FAIL 7: C ha allegato un file all''attività di A';
-exception when foreign_key_violation then
+exception when insufficient_privilege then
   null;
 end $$;
 
@@ -189,15 +189,15 @@ begin
   if not exists (select 1 from storage.objects where bucket_id = 'allegati' and name = percorso) then
     raise exception 'FAIL 6: B non vede il file di A';
   end if;
-  delete from public.attachments where id = current_setting('test.all_1')::uuid;
-  get diagnostics n = row_count;
-  if n <> 1 then
-    raise exception 'FAIL 6: B non riesce a cancellare la riga';
-  end if;
   delete from storage.objects where bucket_id = 'allegati' and name = percorso;
   get diagnostics n = row_count;
   if n <> 1 then
     raise exception 'FAIL 6: B non riesce a cancellare il file';
+  end if;
+  delete from public.attachments where id = current_setting('test.all_1')::uuid;
+  get diagnostics n = row_count;
+  if n <> 1 then
+    raise exception 'FAIL 6: B non riesce a cancellare la riga';
   end if;
 end $$;
 
