@@ -201,6 +201,7 @@ class _StoricoPageState extends State<StoricoPage> {
     ),
     VoceAttivita(:final attivita) => RigaAttivita(
       titolo: attivita.titolo,
+      priorita: attivita.priorita?.etichetta,
       fatta: true,
       fattaIl: attivita.fattaIl,
       fattaDa: widget.nomiMembri[attivita.fattaDa],

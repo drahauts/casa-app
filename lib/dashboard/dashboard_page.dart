@@ -93,6 +93,9 @@ class DashboardPage extends StatelessWidget {
               child: RigaAttivita(
                 titolo: a.titolo,
                 scadenza: a.scadenza,
+                inizioMinuti: a.inizioMinuti,
+                fineMinuti: a.fineMinuti,
+                priorita: a.priorita?.etichetta,
                 onTap: () => onApriAttivita(a),
                 onFatta: () => segnaFattaConAnnulla(context, attivita, a),
               ),

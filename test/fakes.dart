@@ -38,6 +38,20 @@ class FakeAuthRepository implements AuthRepository {
   int signUpChiamate = 0;
   int signInChiamate = 0;
   int signOutChiamate = 0;
+  bool confermaEmailRichiesta = false;
+  final _eventi = StreamController<EventoAuth>.broadcast(sync: true);
+  EsitoSocial esitoSocial = EsitoSocial.autenticato;
+  ProviderSocial? ultimoProvider;
+  String? emailRecupero;
+  String? nuovaPassword;
+
+  @override
+  bool recuperoInCorso = false;
+
+  @override
+  Stream<EventoAuth> get eventi => _eventi.stream;
+
+  void notifica(EventoAuth evento) => _eventi.add(evento);
 
   @override
   String? get currentUserId => userId;
@@ -51,7 +65,31 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> signUp({required String email, required String password}) async {
     signUpChiamate++;
     await _lavora();
-    userId = idDopoAccesso;
+    if (!confermaEmailRichiesta) userId = idDopoAccesso;
+  }
+
+  @override
+  Future<EsitoSocial> signInSocial(ProviderSocial provider) async {
+    ultimoProvider = provider;
+    await _lavora();
+    if (esitoSocial == EsitoSocial.autenticato) {
+      userId = idDopoAccesso;
+      notifica(EventoAuth.accesso);
+    }
+    return esitoSocial;
+  }
+
+  @override
+  Future<void> inviaLinkRecupero(String email) async {
+    await _lavora();
+    emailRecupero = email;
+  }
+
+  @override
+  Future<void> aggiornaPassword(String password) async {
+    await _lavora();
+    nuovaPassword = password;
+    recuperoInCorso = false;
   }
 
   @override
@@ -66,6 +104,7 @@ class FakeAuthRepository implements AuthRepository {
     signOutChiamate++;
     await _lavora();
     userId = null;
+    recuperoInCorso = false;
   }
 }
 
@@ -395,36 +434,64 @@ class FakeAllegatiRepository implements AllegatiRepository {
 class FakeAttivitaRepository implements AttivitaRepository {
   FakeAttivitaRepository(this.lista);
   final List<Attivita> lista;
+  String? utenteId;
+  Map<String, String> membri = {};
   Object? errore;
   Completer<void>? attesa;
   int salvaChiamate = 0;
   int aperteChiamate = 0;
   int segnaChiamate = 0;
 
+  bool _visibile(Attivita a) => !a.soloAssegnatario || a.assegnataA == utenteId;
+
   @override
   Future<List<Attivita>> aperte() async {
     aperteChiamate++;
     if (attesa != null) await attesa!.future;
     if (errore != null) throw errore!;
-    return lista.where((a) => !a.fatta).toList();
+    return lista.where((a) => !a.fatta && _visibile(a)).toList();
   }
 
   @override
-  Future<List<Attivita>> fatte() async => lista.where((a) => a.fatta).toList();
+  Future<List<Attivita>> fatte() async =>
+      lista.where((a) => a.fatta && _visibile(a)).toList();
+
   @override
-  Future<Attivita> salva({
+  Future<Map<String, String>> nomiMembri() async => membri;
+
+  @override
+  Future<SalvataggioAttivita> salva({
     String? id,
     required String titolo,
     String? descrizione,
     DateTime? scadenza,
+    String? assegnataA,
+    bool soloAssegnatario = false,
+    PrioritaAttivita? priorita,
+    int? inizioMinuti,
+    int? fineMinuti,
   }) async {
     salvaChiamate++;
     if (attesa != null) await attesa!.future;
     if (errore != null) throw errore!;
-    final a = attivitaDiProva(id ?? 'nuova', titolo, scadenza: scadenza);
+    final precedente = lista.where((a) => a.id == id).firstOrNull;
+    final a = Attivita(
+      id: id ?? 'nuova',
+      titolo: titolo,
+      descrizione: descrizione,
+      scadenza: scadenza,
+      assegnataA: assegnataA,
+      soloAssegnatario: soloAssegnatario,
+      priorita: priorita,
+      inizioMinuti: inizioMinuti,
+      fineMinuti: fineMinuti,
+      fattaIl: precedente?.fattaIl,
+      fattaDa: precedente?.fattaDa,
+      creataIl: precedente?.creataIl ?? DateTime(2026, 11, 28),
+    );
     lista.removeWhere((x) => x.id == a.id);
     lista.add(a);
-    return a;
+    return (id: a.id, visibile: _visibile(a) ? a : null);
   }
 
   @override
@@ -436,7 +503,13 @@ class FakeAttivitaRepository implements AttivitaRepository {
     final next = Attivita(
       id: old.id,
       titolo: old.titolo,
+      descrizione: old.descrizione,
       scadenza: old.scadenza,
+      assegnataA: old.assegnataA,
+      soloAssegnatario: old.soloAssegnatario,
+      priorita: old.priorita,
+      inizioMinuti: old.inizioMinuti,
+      fineMinuti: old.fineMinuti,
       fattaIl: fatta ? DateTime(2026, 11, 28) : null,
       creataIl: old.creataIl,
     );

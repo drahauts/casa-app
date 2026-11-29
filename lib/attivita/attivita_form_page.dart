@@ -22,6 +22,7 @@ class AttivitaFormPage extends StatefulWidget {
     required this.allegati,
     required this.sceglitore,
     this.attivita,
+    this.utenteId,
     this.nomiMembri = const {},
     required this.spese,
     required this.apriSpesa,
@@ -32,8 +33,9 @@ class AttivitaFormPage extends StatefulWidget {
   final AllegatiRepository allegati;
   final SceglitoreFile sceglitore;
   final Attivita? attivita;
+  final String? utenteId;
 
-  /// id dell'utente → nome, per "Fatta il … da …".
+  /// Nomi già disponibili mentre si caricano tutti i membri.
   final Map<String, String> nomiMembri;
 
   /// Per le spese collegate a questa attività.
@@ -53,6 +55,16 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
   final _titolo = TextEditingController();
   final _descrizione = TextEditingController();
   DateTime? _scadenza;
+  int? _inizioMinuti;
+  int? _fineMinuti;
+  bool _mostraOrari = false;
+  String? _erroreOrari;
+  String? _assegnataA;
+  bool _soloAssegnatario = false;
+  PrioritaAttivita? _priorita;
+  late Map<String, String> _nomiMembri;
+  bool _caricamentoMembri = false;
+  bool _erroreMembri = false;
 
   /// Diventa non null dopo il primo salvataggio di un'attività nuova.
   Attivita? _attivita;
@@ -72,12 +84,38 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
     _titolo.text = attivita?.titolo ?? '';
     _descrizione.text = attivita?.descrizione ?? '';
     _scadenza = attivita?.scadenza;
+    _inizioMinuti = attivita?.inizioMinuti;
+    _fineMinuti = attivita?.fineMinuti;
+    _mostraOrari = _inizioMinuti != null || _fineMinuti != null;
+    _assegnataA = attivita?.assegnataA;
+    _soloAssegnatario = attivita?.soloAssegnatario ?? false;
+    _priorita = attivita?.priorita;
+    _nomiMembri = widget.nomiMembri;
+    if (widget.utenteId != null) _caricaMembri();
     _allegati = AllegatiController(
       repository: widget.allegati,
       tipo: TipoProprietario.attivita,
       proprietarioId: attivita?.id,
+      accodaNuovi: true,
     )..carica();
     if (attivita != null) _leggiCollegate();
+  }
+
+  Future<void> _caricaMembri() async {
+    setState(() {
+      _caricamentoMembri = true;
+      _erroreMembri = false;
+    });
+    try {
+      final membri = await widget.controller.repository.nomiMembri();
+      if (mounted) {
+        setState(() => _nomiMembri = {...widget.nomiMembri, ...membri});
+      }
+    } catch (_) {
+      if (mounted) setState(() => _erroreMembri = true);
+    } finally {
+      if (mounted) setState(() => _caricamentoMembri = false);
+    }
   }
 
   Future<void> _leggiCollegate() async {
@@ -113,7 +151,38 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
       context,
       iniziale: _scadenza ?? DateTime(oggi.year, oggi.month, oggi.day),
     );
-    if (data != null) setState(() => _scadenza = data);
+    if (mounted && data != null) setState(() => _scadenza = data);
+  }
+
+  void _togliOrari() {
+    _inizioMinuti = null;
+    _fineMinuti = null;
+    _mostraOrari = false;
+    _erroreOrari = null;
+  }
+
+  Future<void> _scegliOra({required bool inizio}) async {
+    final minuti = inizio ? _inizioMinuti : _fineMinuti;
+    final ora = await showTimePicker(
+      context: context,
+      initialTime: minuti == null
+          ? TimeOfDay.now()
+          : TimeOfDay(hour: minuti ~/ 60, minute: minuti % 60),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (!mounted || ora == null) return;
+    setState(() {
+      final valore = ora.hour * 60 + ora.minute;
+      if (inizio) {
+        _inizioMinuti = valore;
+      } else {
+        _fineMinuti = valore;
+      }
+      _erroreOrari = null;
+    });
   }
 
   /// Una richiesta alla volta; se fallisce la pagina resta aperta.
@@ -132,27 +201,60 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
 
   Future<void> _salva() async {
     if (_occupato || !_form.currentState!.validate()) return;
-    final descrizione = _descrizione.text.trim();
+    final inizio = _inizioMinuti;
+    final fine = _fineMinuti;
+    if (inizio != null && fine != null && fine <= inizio) {
+      setState(() => _erroreOrari = "La fine deve essere dopo l'inizio");
+      return;
+    }
     await _esegui(() async {
-      final salvata = await widget.controller.salva(
-        id: _attivita?.id,
-        titolo: _titolo.text.trim(),
-        descrizione: descrizione.isEmpty ? null : descrizione,
-        scadenza: _scadenza,
-      );
-      if (salvata == null) {
-        _errore = widget.controller.errore;
-        return;
+      final utenteId = widget.utenteId;
+      final consegnaPrivata = _soloAssegnatario && _assegnataA != utenteId;
+      if (consegnaPrivata && _allegati.inAttesa.isNotEmpty) {
+        // I file in attesa si caricano mentre l'attività è riservata a chi
+        // la sta salvando. Dopo la consegna solo il destinatario può aprirli.
+        if (_attivita?.soloAssegnatario != true) {
+          final bozza = await _salvaDati(assegnataA: utenteId, riservata: true);
+          if (bozza == null) return;
+          _attivita = bozza.visibile;
+        }
+        if (!await _allegati.collegaA(_attivita!.id)) return;
       }
-      // Da qui in poi la pagina è in modifica: un nuovo "Salva" aggiorna
-      // la stessa attività invece di crearne un'altra.
-      _attivita = salvata;
+
+      final salvata = await _salvaDati(
+        assegnataA: _assegnataA,
+        riservata: _soloAssegnatario,
+      );
+      if (salvata == null) return;
+      // Se il caricamento fallisce, il prossimo "Salva" aggiorna la stessa
+      // attività. Una consegna privata può restituire solo la ricevuta (id).
+      _attivita = salvata.visibile;
       if (_allegati.inAttesa.isNotEmpty &&
           !await _allegati.collegaA(salvata.id)) {
         return;
       }
       _chiudi('Attività salvata');
     });
+  }
+
+  Future<SalvataggioAttivita?> _salvaDati({
+    required String? assegnataA,
+    required bool riservata,
+  }) async {
+    final descrizione = _descrizione.text.trim();
+    final esito = await widget.controller.salva(
+      id: _attivita?.id,
+      titolo: _titolo.text.trim(),
+      descrizione: descrizione.isEmpty ? null : descrizione,
+      scadenza: _scadenza,
+      assegnataA: assegnataA,
+      soloAssegnatario: riservata,
+      priorita: _priorita,
+      inizioMinuti: _inizioMinuti,
+      fineMinuti: _fineMinuti,
+    );
+    if (esito == null) _errore = widget.controller.errore;
+    return esito;
   }
 
   Future<void> _cambiaStato({required bool fatta}) async {
@@ -198,8 +300,103 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
 
   String _fattaDa(Attivita attivita) {
     final quando = 'Fatta il ${formattaDataLunga(attivita.fattaIl!)}';
-    final nome = widget.nomiMembri[attivita.fattaDa];
+    final nome = _nomiMembri[attivita.fattaDa];
     return nome == null ? quando : '$quando da $nome';
+  }
+
+  Widget _sezioneAssegnazione(String utenteId) {
+    final membri = Map.of(_nomiMembri)..remove(utenteId);
+    final assegnataA = _assegnataA;
+    if (assegnataA != null && assegnataA != utenteId) {
+      membri.putIfAbsent(assegnataA, () => 'Membro della casa');
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DropdownButtonFormField<String>(
+          key: const Key('attivita-assegnatario'),
+          isExpanded: true,
+          initialValue: assegnataA ?? '',
+          decoration: const InputDecoration(labelText: 'Assegna a'),
+          items: [
+            const DropdownMenuItem(value: '', child: Text('Nessuno')),
+            DropdownMenuItem(value: utenteId, child: const Text('Me')),
+            for (final membro in membri.entries)
+              DropdownMenuItem(
+                value: membro.key,
+                child: Text(membro.value, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: _occupato
+              ? null
+              : (id) => setState(() {
+                  _assegnataA = id == '' ? null : id;
+                  _soloAssegnatario =
+                      _assegnataA != null &&
+                      (id == utenteId || _soloAssegnatario);
+                }),
+        ),
+        if (_caricamentoMembri) const LinearProgressIndicator(),
+        if (_erroreMembri)
+          TextButton(
+            onPressed: _occupato ? null : _caricaMembri,
+            child: const Text('Riprova a caricare i membri'),
+          ),
+        const SizedBox(height: Spazi.s),
+        if (assegnataA != null && assegnataA != utenteId)
+          DropdownButtonFormField<bool>(
+            key: ValueKey(assegnataA),
+            isExpanded: true,
+            initialValue: _soloAssegnatario,
+            decoration: const InputDecoration(labelText: 'Chi può vederla'),
+            items: const [
+              DropdownMenuItem(value: false, child: Text('Tutta la casa')),
+              DropdownMenuItem(value: true, child: Text("Solo l’assegnatario")),
+            ],
+            onChanged: _occupato
+                ? null
+                : (valore) =>
+                      setState(() => _soloAssegnatario = valore ?? false),
+          )
+        else
+          Text(
+            _soloAssegnatario
+                ? 'Visibile solo a te'
+                : 'Visibile a tutta la casa',
+          ),
+      ],
+    );
+  }
+
+  Widget _campoOrario({required bool inizio}) {
+    final valore = inizio ? _inizioMinuti : _fineMinuti;
+    final etichetta = inizio ? 'Inizio' : 'Fine';
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        OutlinedButton(
+          onPressed: _occupato ? null : () => _scegliOra(inizio: inizio),
+          child: Text(
+            valore == null ? etichetta : '$etichetta ${formattaOra(valore)}',
+          ),
+        ),
+        if (valore != null)
+          IconButton(
+            tooltip: 'Togli orario di ${etichetta.toLowerCase()}',
+            onPressed: _occupato
+                ? null
+                : () => setState(() {
+                    if (inizio) {
+                      _inizioMinuti = null;
+                    } else {
+                      _fineMinuti = null;
+                    }
+                    _erroreOrari = null;
+                  }),
+            icon: const Icon(Icons.close_rounded),
+          ),
+      ],
+    );
   }
 
   @override
@@ -208,6 +405,7 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
     final testi = Theme.of(context).textTheme;
     final attivita = _attivita;
     final scadenza = _scadenza;
+    final utenteId = widget.utenteId;
     return PopScope(
       canPop: !_occupato,
       child: Scaffold(
@@ -238,7 +436,7 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
                       controller: _titolo,
                       decoration: const InputDecoration(labelText: 'Titolo'),
                       textCapitalization: TextCapitalization.sentences,
-                      maxLength: 100,
+                      maxLength: lunghezzaMassimaTitoloAttivita,
                       validator: validaTitoloAttivita,
                     ),
                     const SizedBox(height: Spazi.m),
@@ -251,11 +449,33 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
                       textCapitalization: TextCapitalization.sentences,
                       minLines: 2,
                       maxLines: 5,
-                      maxLength: 1000,
+                      maxLength: lunghezzaMassimaDescrizioneAttivita,
                       validator: validaDescrizione,
                     ),
                     const SizedBox(height: Spazi.l),
-                    Text('Scadenza', style: testi.labelMedium),
+                    if (utenteId != null) ...[
+                      _sezioneAssegnazione(utenteId),
+                      const SizedBox(height: Spazi.l),
+                    ],
+                    Text('Priorità (facoltativa)', style: testi.labelMedium),
+                    const SizedBox(height: Spazi.s),
+                    Wrap(
+                      spacing: Spazi.s,
+                      children: [
+                        for (final priorita in PrioritaAttivita.values)
+                          ChoiceChip(
+                            label: Text(priorita.etichetta),
+                            selected: priorita == _priorita,
+                            onSelected: _occupato
+                                ? null
+                                : (scelta) => setState(
+                                    () => _priorita = scelta ? priorita : null,
+                                  ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: Spazi.l),
+                    Text('Data', style: testi.labelMedium),
                     const SizedBox(height: Spazi.s),
                     RigaImpostazione(
                       icona: Icons.event_rounded,
@@ -266,22 +486,46 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
                       onTap: _occupato ? null : _scegliScadenza,
                     ),
                     if (scadenza != null)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: _occupato
-                              ? null
-                              : () => setState(() => _scadenza = null),
-                          child: const Text('Togli'),
-                        ),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        children: [
+                          if (!_mostraOrari)
+                            TextButton.icon(
+                              onPressed: _occupato
+                                  ? null
+                                  : () => setState(() => _mostraOrari = true),
+                              icon: const Icon(Icons.add_rounded),
+                              label: const Text('Aggiungi orario'),
+                            ),
+                          TextButton(
+                            onPressed: _occupato
+                                ? null
+                                : () => setState(() {
+                                    _scadenza = null;
+                                    _togliOrari();
+                                  }),
+                            child: const Text('Togli data'),
+                          ),
+                        ],
                       ),
+                    if (scadenza != null && _mostraOrari) ...[
+                      Wrap(
+                        spacing: Spazi.s,
+                        runSpacing: Spazi.s,
+                        children: [
+                          _campoOrario(inizio: true),
+                          _campoOrario(inizio: false),
+                        ],
+                      ),
+                      if (_erroreOrari != null) MessaggioErrore(_erroreOrari),
+                    ],
                     const SizedBox(height: Spazi.l),
                     SezioneAllegati(
                       controller: _allegati,
                       sceglitore: widget.sceglitore,
                       apriUrl: widget.apriUrl,
                     ),
-                    if (attivita != null) ...[
+                    if (attivita != null && !attivita.soloAssegnatario) ...[
                       const SizedBox(height: Spazi.l),
                       Text('Spese collegate', style: testi.titleMedium),
                       const SizedBox(height: Spazi.s),
@@ -298,7 +542,9 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
                       Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
-                          onPressed: _occupato ? null : () => _apriSpesa(),
+                          onPressed: _occupato || _soloAssegnatario
+                              ? null
+                              : () => _apriSpesa(),
                           icon: const Icon(Icons.add_rounded),
                           label: const Text('Aggiungi spesa collegata'),
                         ),

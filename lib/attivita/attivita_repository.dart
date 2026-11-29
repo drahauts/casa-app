@@ -7,11 +7,17 @@ import 'attivita.dart';
 abstract interface class AttivitaRepository {
   Future<List<Attivita>> aperte();
   Future<List<Attivita>> fatte();
-  Future<Attivita> salva({
+  Future<Map<String, String>> nomiMembri();
+  Future<SalvataggioAttivita> salva({
     String? id,
     required String titolo,
     String? descrizione,
     DateTime? scadenza,
+    String? assegnataA,
+    bool soloAssegnatario = false,
+    PrioritaAttivita? priorita,
+    int? inizioMinuti,
+    int? fineMinuti,
   });
   Future<Attivita> segnaFatta(String id, {required bool fatta});
   Future<void> elimina(String id);
@@ -45,11 +51,28 @@ class SupabaseAttivitaRepository implements AttivitaRepository {
   });
 
   @override
-  Future<Attivita> salva({
+  Future<Map<String, String>> nomiMembri() => traduciErrori(() async {
+    // Le policy di profiles espongono solo i profili della propria casa.
+    final profili = await _client
+        .from('profiles')
+        .select('id, nome')
+        .order('nome');
+    return {
+      for (final riga in profili) riga['id'] as String: riga['nome'] as String,
+    };
+  });
+
+  @override
+  Future<SalvataggioAttivita> salva({
     String? id,
     required String titolo,
     String? descrizione,
     DateTime? scadenza,
+    String? assegnataA,
+    bool soloAssegnatario = false,
+    PrioritaAttivita? priorita,
+    int? inizioMinuti,
+    int? fineMinuti,
   }) => traduciErrori(() async {
     final testoDescrizione = descrizione?.trim();
     final data = scadenza == null
@@ -57,23 +80,26 @@ class SupabaseAttivitaRepository implements AttivitaRepository {
         : '${scadenza.year.toString().padLeft(4, '0')}-'
               '${scadenza.month.toString().padLeft(2, '0')}-'
               '${scadenza.day.toString().padLeft(2, '0')}';
-    final valori = {
-      'titolo': titolo.trim(),
-      'descrizione': testoDescrizione == null || testoDescrizione.isEmpty
-          ? null
-          : testoDescrizione,
-      'scadenza': data,
-    };
-    final row = id == null
-        ? await _client.from(_tabella).insert(valori).select().single()
-        : await _client
-              .from(_tabella)
-              .update(valori)
-              .eq('id', id)
-              .select()
-              .maybeSingle();
-    if (row == null) throw AppException.generico;
-    return Attivita.fromJson(row);
+    final row = await _client.rpc<Map<String, dynamic>>(
+      'salva_attivita',
+      params: {
+        'p_id': id,
+        'p_titolo': titolo.trim(),
+        'p_descrizione': testoDescrizione == null || testoDescrizione.isEmpty
+            ? null
+            : testoDescrizione,
+        'p_scadenza': data,
+        'p_assegnata_a': assegnataA,
+        'p_solo_assegnatario': soloAssegnatario,
+        'p_priorita': priorita?.name,
+        'p_inizio_minuti': inizioMinuti,
+        'p_fine_minuti': fineMinuti,
+      },
+    );
+    return (
+      id: row['id'] as String,
+      visibile: row.containsKey('titolo') ? Attivita.fromJson(row) : null,
+    );
   });
 
   @override
@@ -95,6 +121,12 @@ class SupabaseAttivitaRepository implements AttivitaRepository {
 
   @override
   Future<void> elimina(String id) => traduciErrori(() async {
-    await _client.from(_tabella).delete().eq('id', id);
+    final row = await _client
+        .from(_tabella)
+        .delete()
+        .eq('id', id)
+        .select('id')
+        .maybeSingle();
+    if (row == null) throw AppException.attivitaNonAccessibile;
   });
 }

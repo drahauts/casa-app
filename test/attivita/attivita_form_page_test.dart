@@ -42,6 +42,7 @@ void main() {
   Future<void> monta(
     WidgetTester tester, {
     Attivita? attivita,
+    String? utenteId,
     double scala = 1,
   }) async {
     await mostraNelKit(
@@ -55,6 +56,7 @@ void main() {
                 allegati: allegati,
                 sceglitore: sceglitore,
                 attivita: attivita,
+                utenteId: utenteId,
                 nomiMembri: const {'u2': 'Luca'},
                 spese: spese,
                 apriSpesa: ({spesa, attivitaIniziale}) async => speseAperte.add(
@@ -125,6 +127,75 @@ void main() {
     await tocca(tester, find.byKey(const Key('attivita-salva')));
     expect(allegati.chiamateCarica, 1);
     expect(allegati.lista.single.nomeFile, 'fattura.pdf');
+  });
+
+  testWidgets('consegna privata con PDF sparisce dalla lista del mittente', (
+    tester,
+  ) async {
+    repo
+      ..utenteId = 'u1'
+      ..membri = const {'u2': 'Luca'};
+    await monta(tester, utenteId: 'u1');
+    await tester.enterText(find.byKey(const Key('attivita-titolo')), 'Caldaia');
+    await tocca(tester, find.byKey(const Key('attivita-assegnatario')));
+    await tocca(tester, find.text('Luca').last);
+    await tocca(tester, find.text('Tutta la casa'));
+    await tocca(tester, find.text('Solo l’assegnatario').last);
+    await tocca(tester, find.text('Alta'));
+    await tocca(tester, find.bySemanticsLabel('Aggiungi allegato'));
+    await tocca(tester, find.text('Scegli un PDF'));
+    await tocca(tester, find.byKey(const Key('attivita-salva')));
+
+    final salvata = repo.lista.single;
+    expect(salvata.assegnataA, 'u2');
+    expect(salvata.soloAssegnatario, isTrue);
+    expect(salvata.priorita, PrioritaAttivita.alta);
+    expect(controller.aperte, isEmpty);
+    expect(allegati.chiamateCarica, 1);
+    expect(find.text('Attività salvata'), findsOneWidget);
+  });
+
+  testWidgets('orari facoltativi: la fine deve essere dopo l’inizio', (
+    tester,
+  ) async {
+    final attivita = attivitaDiProva(
+      'a',
+      'Caldaia',
+      scadenza: DateTime(2026, 12, 1),
+    );
+    repo.lista.add(attivita);
+    await monta(tester, attivita: attivita);
+    await tocca(tester, find.text('Aggiungi orario'));
+
+    Future<void> impostaOra(String etichetta, String ora) async {
+      await tocca(tester, find.text(etichetta));
+      final dialogo = find.byType(TimePickerDialog);
+      final localizzazioni = MaterialLocalizations.of(tester.element(dialogo));
+      await tocca(
+        tester,
+        find.byTooltip(localizzazioni.inputTimeModeButtonLabel),
+      );
+      final campi = find.descendant(
+        of: dialogo,
+        matching: find.byType(TextFormField),
+      );
+      await tester.enterText(campi.at(0), ora);
+      await tester.enterText(campi.at(1), '00');
+      await tocca(tester, find.text('OK'));
+    }
+
+    await impostaOra('Inizio', '11');
+    await impostaOra('Fine', '09');
+    final salva = find.byKey(const Key('attivita-salva'));
+    await tocca(tester, salva);
+    expect(find.text("La fine deve essere dopo l'inizio"), findsOneWidget);
+    expect(repo.salvaChiamate, 0);
+
+    await tocca(tester, find.byTooltip('Togli orario di inizio'));
+    await tocca(tester, salva);
+    expect(repo.lista.single.inizioMinuti, isNull);
+    expect(repo.lista.single.fineMinuti, 540);
+    expect(find.text('Attività salvata'), findsOneWidget);
   });
 
   testWidgets(

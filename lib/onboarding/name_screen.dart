@@ -33,7 +33,7 @@ class _NameScreenState extends State<NameScreen> {
   @override
   Widget build(BuildContext context) {
     return SchermataOnboarding(
-      passo: 1,
+      passo: 0,
       titolo: 'Come ti chiami?',
       frase: 'Così gli altri della casa sapranno chi sei.',
       corpo: SingleChildScrollView(

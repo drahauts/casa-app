@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'allegati/allegati_repository.dart';
@@ -28,10 +29,14 @@ Future<CasaStartupData> _caricaCasa() async {
   await Supabase.initialize(
     url: SupabaseConfig.url,
     publishableKey: SupabaseConfig.publishableKey,
+    authOptions: const FlutterAuthClientOptions(
+      authFlowType: AuthFlowType.pkce,
+      detectSessionInUriPredicate: SupabaseAuthRepository.callbackSdkConsentito,
+    ),
   );
   final client = Supabase.instance.client;
   final controller = OnboardingController(
-    auth: SupabaseAuthRepository(client),
+    auth: SupabaseAuthRepository(client, await SharedPreferences.getInstance()),
     profiles: SupabaseProfileRepository(client),
     homes: SupabaseHomeRepository(client),
   );

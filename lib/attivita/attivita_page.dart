@@ -75,6 +75,9 @@ class AttivitaPage extends StatelessWidget {
           child: RigaAttivita(
             titolo: attivita.titolo,
             scadenza: attivita.scadenza,
+            inizioMinuti: attivita.inizioMinuti,
+            fineMinuti: attivita.fineMinuti,
+            priorita: attivita.priorita?.etichetta,
             onTap: () => onApri(attivita),
             onFatta: () => segnaFattaConAnnulla(context, controller, attivita),
           ),

@@ -43,27 +43,39 @@ class AttivitaController extends ChangeNotifier {
     }
   }
 
-  Future<Attivita?> salva({
+  Future<SalvataggioAttivita?> salva({
     String? id,
     required String titolo,
     String? descrizione,
     DateTime? scadenza,
+    String? assegnataA,
+    bool soloAssegnatario = false,
+    PrioritaAttivita? priorita,
+    int? inizioMinuti,
+    int? fineMinuti,
   }) async {
     if (_occupato) return null;
-    Attivita? salvata;
+    SalvataggioAttivita? esito;
     await _esegui(() async {
-      salvata = await repository.salva(
+      final risultato = await repository.salva(
         id: id,
         titolo: titolo,
         descrizione: descrizione,
         scadenza: scadenza,
+        assegnataA: assegnataA,
+        soloAssegnatario: soloAssegnatario,
+        priorita: priorita,
+        inizioMinuti: inizioMinuti,
+        fineMinuti: fineMinuti,
       );
+      esito = risultato;
+      final visibile = risultato.visibile;
       _aperte = _ordina([
-        ..._aperte.where((a) => a.id != salvata!.id),
-        if (!salvata!.fatta) salvata!,
+        ..._aperte.where((a) => a.id != risultato.id),
+        if (visibile != null && !visibile.fatta) visibile,
       ]);
     });
-    return salvata;
+    return esito;
   }
 
   Future<bool> segnaFatta(Attivita attivita) =>
@@ -128,7 +140,12 @@ class AttivitaController extends ChangeNotifier {
       if (da == null && db != null) return 1;
       if (da != null && db == null) return -1;
       final confronto = da?.compareTo(db ?? da) ?? 0;
-      return confronto == 0 ? a.creataIl.compareTo(b.creataIl) : confronto;
+      if (confronto != 0) return confronto;
+      final oraA = a.inizioMinuti ?? a.fineMinuti ?? 1440;
+      final oraB = b.inizioMinuti ?? b.fineMinuti ?? 1440;
+      return oraA == oraB
+          ? a.creataIl.compareTo(b.creataIl)
+          : oraA.compareTo(oraB);
     });
 
   String _messaggio(Object e) => e is AppException

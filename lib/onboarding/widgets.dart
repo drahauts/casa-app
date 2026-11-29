@@ -12,12 +12,14 @@ class MessaggioErrore extends StatelessWidget {
   Widget build(BuildContext context) {
     final testo = messaggio;
     if (testo == null) return const SizedBox.shrink();
-    return Text(
-      testo,
-      style: Theme.of(
-        context,
-      ).textTheme.bodyMedium!.copyWith(color: CasaColori.of(context).erroreTesto),
-      textAlign: TextAlign.center,
+    return Semantics(
+      liveRegion: true,
+      child: Text(
+        testo,
+        style: Theme.of(context).textTheme.bodyMedium!
+            .copyWith(color: CasaColori.of(context).erroreTesto),
+        textAlign: TextAlign.center,
+      ),
     );
   }
 }
@@ -33,7 +35,7 @@ class SchermataOnboarding extends StatelessWidget {
     required this.corpo,
   });
 
-  /// Il passo da 0 a 3 (account, nome, foto, casa); null = niente puntini.
+  /// Il passo da 0 a 2 (nome, foto, casa).
   final int? passo;
   final String titolo;
   final String? frase;
@@ -41,7 +43,7 @@ class SchermataOnboarding extends StatelessWidget {
   /// Occupa tutto lo spazio che resta: ogni schermata decide come scorre.
   final Widget corpo;
 
-  static const totalePassi = 4;
+  static const totalePassi = 3;
 
   @override
   Widget build(BuildContext context) {

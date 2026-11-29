@@ -143,6 +143,7 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
           allegati: widget.allegati,
           sceglitore: _sceglitore,
           attivita: attivita,
+          utenteId: widget.onboarding.profilo?.id,
           nomiMembri: _nomiMembri,
           spese: widget.repository,
           apriSpesa: _apriSpesa,

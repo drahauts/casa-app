@@ -1,9 +1,14 @@
 import 'dart:async';
 
+import 'package:casa/auth/auth_repository.dart';
 import 'package:casa/core/app_exception.dart';
 import 'package:casa/onboarding/account_screen.dart';
 import 'package:casa/onboarding/onboarding_controller.dart';
 import 'package:casa/onboarding/welcome_screen.dart';
+import 'package:casa/ui/secondarie/indicatore_passi.dart';
+import 'package:casa/ui/tema.dart';
+import 'package:casa/ui/tokens.dart';
+import 'package:casa/ui/base/pulsanti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,9 +29,14 @@ void main() {
     controller.vaiAdAccount();
   });
 
-  Future<void> mostra(WidgetTester tester) {
+  Future<void> mostra(WidgetTester tester, {bool registrazione = true}) {
     return tester.pumpWidget(
-      MaterialApp(home: AccountScreen(controller: controller)),
+      MaterialApp(
+        theme: temaChiaro,
+        home: registrazione
+            ? AccountScreen.registrazione(controller: controller)
+            : AccountScreen.accesso(controller: controller),
+      ),
     );
   }
 
@@ -34,18 +44,60 @@ void main() {
       find.widgetWithText(TextFormField, etichetta);
   final invia = find.byKey(const Key('account-invia'));
 
-  testWidgets('WelcomeScreen mostra il titolo e "Inizia" chiama onInizia', (
+  testWidgets('WelcomeScreen mostra la casa e "Accedi" apre il login', (
     tester,
   ) async {
-    var iniziato = false;
+    var loginAperto = false;
     await tester.pumpWidget(
-      MaterialApp(home: WelcomeScreen(onInizia: () => iniziato = true)),
+      MaterialApp(home: WelcomeScreen(onAccedi: () => loginAperto = true)),
     );
 
+    final illustrazione = tester.widget<Image>(find.byType(Image));
+    expect(
+      illustrazione.image,
+      isA<AssetImage>().having(
+        (immagine) => immagine.assetName,
+        'assetName',
+        'assets/casa_house.png',
+      ),
+    );
+    expect(
+      tester.getSize(find.byType(Image)),
+      const Size.square(Misure.illustrazioneAutenticazione),
+    );
     expect(find.text('Benvenuto a Casa'), findsOneWidget);
-    await tester.tap(find.text('Inizia'));
-    expect(iniziato, isTrue);
+    expect(find.text('Accedi'), findsOneWidget);
+    expect(find.text('Inizia'), findsNothing);
+    expect(
+      find.text('Spese, attività e tranquillità, in un unico posto.'),
+      findsOneWidget,
+    );
+    expect(find.byType(IndicatorePassi), findsNothing);
+    await tester.tap(find.text('Accedi'));
+    expect(loginAperto, isTrue);
   });
+
+  testWidgets(
+    'il benvenuto non va in overflow su schermo piccolo nei due temi',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      for (final tema in [temaChiaro, temaScuro]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: tema,
+            home: WelcomeScreen(onAccedi: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const Key('welcome-primary-button')), findsOneWidget);
+      }
+    },
+  );
 
   testWidgets(
     'con email vuota "Registrati" mostra l\'errore e non chiama signUp',
@@ -93,12 +145,9 @@ void main() {
   });
 
   testWidgets('in modalità "Accedi" il pulsante chiama signIn', (tester) async {
-    await mostra(tester);
-
-    await tester.tap(find.text('Accedi'));
-    await tester.pump();
+    await mostra(tester, registrazione: false);
     await tester.enterText(campo('Email'), 'danila@example.com');
-    await tester.enterText(campo('Password'), 'password1');
+    await tester.enterText(campo('Password'), 'breve');
     await tester.tap(invia);
     await tester.pump();
 
@@ -106,13 +155,20 @@ void main() {
     expect(auth.signUpChiamate, 0);
   });
 
-  testWidgets('la password è nascosta', (tester) async {
+  testWidgets('la password si può mostrare e nascondere', (tester) async {
     await mostra(tester);
 
-    final testo = tester.widget<TextField>(
-      find.descendant(of: campo('Password'), matching: find.byType(TextField)),
+    final testo = find.descendant(
+      of: campo('Password'),
+      matching: find.byType(TextField),
     );
-    expect(testo.obscureText, isTrue);
+    expect(tester.widget<TextField>(testo).obscureText, isTrue);
+    await tester.tap(find.byTooltip('Mostra password'));
+    await tester.pump();
+    expect(tester.widget<TextField>(testo).obscureText, isFalse);
+    await tester.tap(find.byTooltip('Nascondi password'));
+    await tester.pump();
+    expect(tester.widget<TextField>(testo).obscureText, isTrue);
   });
 
   testWidgets(
@@ -142,10 +198,41 @@ void main() {
     await tester.pump();
 
     expect(controller.occupato, isTrue);
-    expect(tester.widget<FilledButton>(invia).onPressed, isNull);
+    expect(tester.widget<PulsantePrimario>(invia).onPressed, isNull);
 
     auth.attesa!.complete();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('il pulsante Apple è accessibile e avvia il provider Apple', (
+    tester,
+  ) async {
+    auth.esitoSocial = EsitoSocial.annullato;
+    await mostra(tester, registrazione: false);
+    final apple = find.byTooltip('Continua con Apple');
+    await tester.ensureVisible(apple);
+    await tester.tap(apple);
+    await tester.pumpAndSettle();
+    expect(auth.ultimoProvider, ProviderSocial.apple);
+    expect(controller.step, OnboardingStep.account);
+    expect(controller.errore, isNull);
+  });
+
+  testWidgets('con tastiera aperta il form resta scorrevole', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 290);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await mostra(tester, registrazione: false);
+    await tester.ensureVisible(campo('Password'));
+    await tester.enterText(campo('Password'), 'password1');
+    await tester.pump();
+    await tester.ensureVisible(invia);
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(invia).bottom, lessThanOrEqualTo(278));
   });
 
   testWidgets("con un errore nel controller il testo dell'errore è visibile", (
