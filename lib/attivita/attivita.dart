@@ -25,6 +25,7 @@ class Attivita {
     this.fineMinuti,
     this.fattaIl,
     this.fattaDa,
+    this.creataDa,
     required this.creataIl,
   });
 
@@ -46,6 +47,7 @@ class Attivita {
       fineMinuti: json['fine_minuti'] as int?,
       fattaIl: fattaIl == null ? null : DateTime.parse(fattaIl).toLocal(),
       fattaDa: json['fatta_da'] as String?,
+      creataDa: json['creata_da'] as String?,
       creataIl: DateTime.parse(json['creata_il'] as String).toLocal(),
     );
   }
@@ -65,6 +67,9 @@ class Attivita {
   final int? fineMinuti;
   final DateTime? fattaIl;
   final String? fattaDa;
+
+  /// Chi l'ha creata: un'attività riservata la vedono lui e l'assegnatario.
+  final String? creataDa;
   final DateTime creataIl;
 
   bool get fatta => fattaIl != null;

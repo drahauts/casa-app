@@ -209,10 +209,15 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
     }
     await _esegui(() async {
       final utenteId = widget.utenteId;
-      final consegnaPrivata = _soloAssegnatario && _assegnataA != utenteId;
+      // Un'attività riservata la vedono chi l'ha creata e l'assegnatario: chi
+      // salva la perde solo se non è nessuno dei due (un assegnatario che la
+      // passa a un altro membro).
+      final creataDa = _attivita?.creataDa ?? utenteId;
+      final consegnaPrivata =
+          _soloAssegnatario && _assegnataA != utenteId && creataDa != utenteId;
       if (consegnaPrivata && _allegati.inAttesa.isNotEmpty) {
         // I file in attesa si caricano mentre l'attività è riservata a chi
-        // la sta salvando. Dopo la consegna solo il destinatario può aprirli.
+        // la sta salvando. Dopo la consegna non potrà più aprirli.
         if (_attivita?.soloAssegnatario != true) {
           final bozza = await _salvaDati(assegnataA: utenteId, riservata: true);
           if (bozza == null) return;
@@ -279,6 +284,7 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
       frase: 'Verranno eliminati anche i suoi allegati.',
       azione: 'Elimina',
       distruttiva: true,
+      illustrazione: Immagini.cestino,
     );
     if (!conferma || !mounted) return;
     await _esegui(() async {
@@ -304,6 +310,20 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
     return nome == null ? quando : '$quando da $nome';
   }
 
+  /// Chi vedrà l'attività riservata: chi l'ha creata e l'assegnatario.
+  /// "Solo io", "Solo io e Marco" oppure, se chi modifica non è nessuno dei
+  /// due, "Solo Anna e Marco".
+  String _etichettaRiservata(String utenteId, String assegnataA) {
+    final creataDa = _attivita?.creataDa ?? utenteId;
+    String nome(String id) => _nomiMembri[id] ?? 'un membro';
+    if (creataDa == assegnataA) {
+      return creataDa == utenteId ? 'Solo io' : 'Solo ${nome(creataDa)}';
+    }
+    if (creataDa == utenteId) return 'Solo io e ${nome(assegnataA)}';
+    if (assegnataA == utenteId) return 'Solo io e ${nome(creataDa)}';
+    return 'Solo ${nome(creataDa)} e ${nome(assegnataA)}';
+  }
+
   Widget _sezioneAssegnazione(String utenteId) {
     final membri = Map.of(_nomiMembri)..remove(utenteId);
     final assegnataA = _assegnataA;
@@ -322,9 +342,8 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
               ? null
               : (id) => setState(() {
                   _assegnataA = id == '' ? null : id;
-                  _soloAssegnatario =
-                      _assegnataA != null &&
-                      (id == utenteId || _soloAssegnatario);
+                  // Senza assegnatario l'attività è sempre di tutta la casa.
+                  _soloAssegnatario = _assegnataA != null && _soloAssegnatario;
                 }),
         ),
         if (_caricamentoMembri) const LinearProgressIndicator(),
@@ -334,25 +353,21 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
             child: const Text('Riprova a caricare i membri'),
           ),
         const SizedBox(height: Spazi.s),
-        if (assegnataA != null && assegnataA != utenteId)
+        if (assegnataA != null)
           _MenuAttivita<bool>(
             key: const Key('attivita-visibilita'),
             valore: _soloAssegnatario,
             etichetta: 'Chi può vederla',
-            opzioni: const {
+            opzioni: {
               false: 'Tutta la casa',
-              true: 'Solo l’assegnatario',
+              true: _etichettaRiservata(utenteId, assegnataA),
             },
             onChanged: _occupato
                 ? null
                 : (valore) => setState(() => _soloAssegnatario = valore),
           )
         else
-          Text(
-            _soloAssegnatario
-                ? 'Visibile solo a te'
-                : 'Visibile a tutta la casa',
-          ),
+          const Text('Visibile a tutta la casa'),
       ],
     );
   }
@@ -413,19 +428,12 @@ class _AttivitaFormPageState extends State<AttivitaFormPage> {
                       onIndietro: () => Navigator.of(context).maybePop(),
                       azione: attivita == null
                           ? null
-                          : IconButton.filledTonal(
+                          : PulsanteCerchio(
                               key: const Key('attivita-elimina'),
+                              icona: Icons.delete_outline_rounded,
+                              etichetta: 'Elimina attività',
+                              colore: c.erroreTesto,
                               onPressed: _occupato ? null : _elimina,
-                              tooltip: 'Elimina attività',
-                              style: IconButton.styleFrom(
-                                backgroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .errorContainer,
-                                foregroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .error,
-                              ),
-                              icon: const Icon(Icons.delete_outline_rounded),
                             ),
                     ),
                     const SizedBox(height: Spazi.xl),

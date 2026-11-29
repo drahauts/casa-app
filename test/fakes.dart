@@ -442,7 +442,9 @@ class FakeAttivitaRepository implements AttivitaRepository {
   int aperteChiamate = 0;
   int segnaChiamate = 0;
 
-  bool _visibile(Attivita a) => !a.soloAssegnatario || a.assegnataA == utenteId;
+  /// Come la RLS: una riservata la vedono l'assegnatario e chi l'ha creata.
+  bool _visibile(Attivita a) =>
+      !a.soloAssegnatario || a.assegnataA == utenteId || a.creataDa == utenteId;
 
   @override
   Future<List<Attivita>> aperte() async {
@@ -487,6 +489,7 @@ class FakeAttivitaRepository implements AttivitaRepository {
       fineMinuti: fineMinuti,
       fattaIl: precedente?.fattaIl,
       fattaDa: precedente?.fattaDa,
+      creataDa: precedente == null ? utenteId : precedente.creataDa,
       creataIl: precedente?.creataIl ?? DateTime(2026, 11, 28),
     );
     lista.removeWhere((x) => x.id == a.id);
@@ -511,6 +514,7 @@ class FakeAttivitaRepository implements AttivitaRepository {
       inizioMinuti: old.inizioMinuti,
       fineMinuti: old.fineMinuti,
       fattaIl: fatta ? DateTime(2026, 11, 28) : null,
+      creataDa: old.creataDa,
       creataIl: old.creataIl,
     );
     lista[lista.indexOf(old)] = next;

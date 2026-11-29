@@ -155,7 +155,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('consegna privata con PDF sparisce dalla lista del mittente', (
+  testWidgets('riservata a me e Luca: resta nella lista di chi la crea', (
     tester,
   ) async {
     repo
@@ -166,7 +166,7 @@ void main() {
     await tocca(tester, find.byKey(const Key('attivita-assegnatario')));
     await tocca(tester, find.text('Luca').last);
     await tocca(tester, find.text('Tutta la casa'));
-    await tocca(tester, find.text('Solo l’assegnatario').last);
+    await tocca(tester, find.text('Solo io e Luca').last);
     await tocca(tester, find.text('Alta'));
     await tocca(tester, find.bySemanticsLabel('Aggiungi allegato'));
     await tocca(tester, find.text('Scegli un PDF'));
@@ -175,8 +175,11 @@ void main() {
     final salvata = repo.lista.single;
     expect(salvata.assegnataA, 'u2');
     expect(salvata.soloAssegnatario, isTrue);
+    expect(salvata.creataDa, 'u1');
     expect(salvata.priorita, PrioritaAttivita.alta);
-    expect(controller.aperte, isEmpty);
+    // Chi l'ha creata continua a vederla: una sola chiamata, niente bozza.
+    expect(controller.aperte.map((a) => a.id), [salvata.id]);
+    expect(repo.salvaChiamate, 1);
     expect(allegati.chiamateCarica, 1);
     expect(find.text('Attività salvata'), findsOneWidget);
   });
@@ -276,6 +279,104 @@ void main() {
     expect(repo.lista.single.fatta, isFalse);
   });
 
+  for (final luminosita in Brightness.values) {
+    testWidgets('il cestino è visibile nel tema ${luminosita.name}', (
+      tester,
+    ) async {
+      final a = attivitaDiProva('a', 'Rubinetto');
+      repo.lista.add(a);
+      await mostraNelKit(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => AttivitaFormPage(
+                  controller: controller,
+                  allegati: allegati,
+                  sceglitore: sceglitore,
+                  attivita: a,
+                  nomiMembri: const {},
+                  spese: spese,
+                  apriSpesa: ({spesa, attivitaIniziale}) async {},
+                ),
+              ),
+            ),
+            child: const Text('apri'),
+          ),
+        ),
+        luminosita: luminosita,
+      );
+      await tester.tap(find.text('apri'));
+      await tester.pumpAndSettle();
+      final icona = tester.widget<IconButton>(
+        find.descendant(
+          of: find.byKey(const Key('attivita-elimina')),
+          matching: find.byType(IconButton),
+        ),
+      );
+      final c = luminosita == Brightness.dark
+          ? CasaColori.scuro
+          : CasaColori.chiaro;
+      // Lo stesso colore dei testi di errore: contrasto garantito dal tema.
+      expect(icona.color, c.erroreTesto);
+    });
+  }
+
+  testWidgets('assegnata a me: scelgo se la vedo solo io o tutta la casa', (
+    tester,
+  ) async {
+    repo.utenteId = 'u1';
+    await monta(tester, utenteId: 'u1');
+    await tester.enterText(
+      find.byKey(const Key('attivita-titolo')),
+      'Dentista',
+    );
+    await tocca(tester, find.byKey(const Key('attivita-assegnatario')));
+    await tocca(tester, find.text('Me').last);
+    // Di base resta di tutta la casa.
+    expect(find.text('Tutta la casa'), findsOneWidget);
+    await tocca(tester, find.byKey(const Key('attivita-visibilita')));
+    await tocca(tester, find.text('Solo io').last);
+    await tocca(tester, find.byKey(const Key('attivita-salva')));
+
+    final salvata = repo.lista.single;
+    expect(salvata.assegnataA, 'u1');
+    expect(salvata.soloAssegnatario, isTrue);
+    expect(controller.aperte.single.id, salvata.id);
+  });
+
+  testWidgets('togliere l’assegnatario la rende di tutta la casa', (
+    tester,
+  ) async {
+    repo.utenteId = 'u1';
+    await monta(tester, utenteId: 'u1');
+    await tocca(tester, find.byKey(const Key('attivita-assegnatario')));
+    await tocca(tester, find.text('Luca').last);
+    await tocca(tester, find.byKey(const Key('attivita-visibilita')));
+    await tocca(tester, find.text('Solo io e Luca').last);
+    await tocca(tester, find.byKey(const Key('attivita-assegnatario')));
+    await tocca(tester, find.text('Nessuno').last);
+    expect(find.byKey(const Key('attivita-visibilita')), findsNothing);
+    expect(find.text('Visibile a tutta la casa'), findsOneWidget);
+  });
+
+  testWidgets('un terzo membro vede chi potrà ancora aprirla', (tester) async {
+    repo.utenteId = 'u3';
+    final a = Attivita(
+      id: 'a',
+      titolo: 'Caldaia',
+      assegnataA: 'u2',
+      creataDa: 'u1',
+      creataIl: DateTime(2026, 11, 28),
+    );
+    repo.lista.add(a);
+    repo.membri = const {'u1': 'Anna', 'u2': 'Luca'};
+    await monta(tester, attivita: a, utenteId: 'u3');
+    await tocca(tester, find.byKey(const Key('attivita-visibilita')));
+    expect(find.text('Solo Anna e Luca').last, findsOneWidget);
+  });
+
   testWidgets('il cestino chiede conferma ed elimina con gli allegati', (
     tester,
   ) async {
@@ -284,6 +385,21 @@ void main() {
     await monta(tester, attivita: a);
     await tocca(tester, find.byTooltip('Elimina attività'));
     expect(find.text("Eliminare l'attività?"), findsOneWidget);
+    // Il dialogo mostra il cestino 3D.
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is Image &&
+              w.image is ResizeImage &&
+              ((w.image as ResizeImage).imageProvider as AssetImage)
+                      .assetName ==
+                  Immagini.cestino,
+        ),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.text('Verranno eliminati anche i suoi allegati.'),
       findsOneWidget,
