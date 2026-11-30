@@ -56,6 +56,102 @@ void main() {
   );
 
   testWidgets(
+    'Home e Profilo condividono Scaffold, sfondo e istanza della barra',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 34);
+      addTearDown(tester.view.reset);
+      await mostra(tester);
+      final scaffold = tester.element(find.byType(Scaffold));
+      final barra = tester.element(find.byType(BarraPersonale));
+      final rettangoloBarra = tester.getRect(find.byType(BarraPersonale));
+      final aree = <String, Rect>{
+        for (final nome in ['Case', 'Esplora', 'Home', 'Avvisi', 'Profilo'])
+          nome: tester.getRect(
+            find
+                .ancestor(
+                  of: vocePrincipale(nome),
+                  matching: find.byType(InkWell),
+                )
+                .first,
+          ),
+      };
+      await tester.tap(vocePrincipale('Profilo'));
+      await tester.pumpAndSettle();
+      expect(tester.element(find.byType(Scaffold)), same(scaffold));
+      expect(tester.element(find.byType(BarraPersonale)), same(barra));
+      expect(tester.getRect(find.byType(BarraPersonale)), rettangoloBarra);
+      final listaProfilo = find.descendant(
+        of: find.byType(ImpostazioniPage),
+        matching: find.byType(ListView),
+      );
+      expect(
+        tester.getRect(listaProfilo).bottom,
+        lessThanOrEqualTo(rettangoloBarra.top),
+        reason: 'Il contenuto del Profilo non deve scorrere sotto la barra',
+      );
+      expect(
+        tester.getRect(find.byType(SfondoCasa)),
+        const Rect.fromLTWH(0, 0, 390, 844),
+      );
+      expect(find.byType(Scaffold), findsOneWidget);
+      expect(find.byType(BarraPersonale), findsOneWidget);
+      // Anche titolo e componenti restano quelli della pagina originale del Wallet.
+      expect(find.text('Impostazioni'), findsOneWidget);
+      expect(find.byType(AvatarCasa), findsOneWidget);
+      expect(find.byType(CardCodiceInvito), findsOneWidget);
+      for (final nome in aree.keys) {
+        expect(
+          tester.getRect(
+            find
+                .ancestor(
+                  of: vocePrincipale(nome),
+                  matching: find.byType(InkWell),
+                )
+                .first,
+          ),
+          aree[nome],
+        );
+      }
+    },
+  );
+
+  testWidgets(
+    'Esci appartiene alla lista del Profilo e scorre sopra la barra',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 34);
+      addTearDown(tester.view.reset);
+      await mostra(tester);
+      await tester.tap(vocePrincipale('Profilo'));
+      await tester.pumpAndSettle();
+      final lista = find.descendant(
+        of: find.byType(ImpostazioniPage),
+        matching: find.byType(ListView),
+      );
+      final uscita = find.widgetWithText(OutlinedButton, 'Esci');
+      await tester.scrollUntilVisible(
+        uscita,
+        150,
+        scrollable: find.descendant(
+          of: lista,
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.ancestor(of: uscita, matching: lista), findsOneWidget);
+      expect(
+        tester.getRect(uscita).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byType(BarraPersonale)).top),
+      );
+      expect(uscita.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'Profilo riusa dati e controller, seleziona la barra e torna Home',
     (tester) async {
       final semantica = tester.ensureSemantics();
@@ -154,6 +250,8 @@ void main() {
   ) async {
     await mostra(tester);
     await tester.tap(vocePrincipale('Profilo'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Esci'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Esci'));
     await tester.pumpAndSettle();
@@ -380,10 +478,7 @@ void main() {
   testWidgets('senza contesto Casa la Home mostra uno stato neutro', (
     tester,
   ) async {
-    await mostraNelKit(
-      tester,
-      HomePersonalePage(onWallet: () {}, onHome: () {}, onProfilo: () {}),
-    );
+    await mostraNelKit(tester, HomePersonalePage(onWallet: () {}));
     await tester.pumpAndSettle();
     expect(find.text('Nessuna casa selezionata'), findsOneWidget);
     expect(find.text('Ciao 👋'), findsOneWidget);
@@ -468,42 +563,73 @@ void main() {
   }
 
   for (final luminosita in Brightness.values) {
-    testWidgets('Profilo a 320 px con testo 1,5× e safe area ($luminosita)', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(320, 568);
-      tester.view.devicePixelRatio = 1;
-      tester.view.padding = const FakeViewPadding(top: 24, bottom: 34);
-      tester.platformDispatcher.platformBrightnessTestValue = luminosita;
-      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await mostra(tester);
-      await tester.tap(vocePrincipale('Profilo'));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Codice invito: ABCD2345'),
-        120,
-        scrollable: find.descendant(
-          of: find.byType(ImpostazioniPage),
-          matching: find.byType(Scrollable),
-        ),
+    for (final (dimensioni, scala) in [
+      (const Size(320, 568), 1.5),
+      (const Size(390, 844), 1.0),
+      (const Size(700, 320), 1.5),
+    ]) {
+      testWidgets(
+        'Profilo $dimensioni, testo $scala× e safe area ($luminosita)',
+        (tester) async {
+          tester.view.physicalSize = dimensioni;
+          tester.view.devicePixelRatio = 1;
+          tester.view.padding = const FakeViewPadding(top: 24, bottom: 34);
+          tester.platformDispatcher.platformBrightnessTestValue = luminosita;
+          tester.platformDispatcher.textScaleFactorTestValue = scala;
+          addTearDown(tester.view.reset);
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await mostra(tester);
+          final barraHome = tester.getRect(find.byType(BarraPersonale));
+          await tester.tap(vocePrincipale('Profilo'));
+          await tester.pumpAndSettle();
+          expect(tester.getRect(find.byType(BarraPersonale)), barraHome);
+          final scorrimento = find.descendant(
+            of: find.byType(ImpostazioniPage),
+            matching: find.byType(Scrollable),
+          );
+          for (final testo in [
+            'Casa Rossi',
+            'Codice invito: ABCD2345',
+            'Dai questo codice a chi vuole entrare nella casa.',
+          ]) {
+            await tester.scrollUntilVisible(
+              find.text(testo),
+              120,
+              scrollable: scorrimento,
+            );
+            await tester.pumpAndSettle();
+            final contenuto = tester.getRect(find.text(testo));
+            expect(contenuto.top, greaterThanOrEqualTo(24));
+            expect(contenuto.bottom, lessThanOrEqualTo(barraHome.top));
+            expect(find.text(testo).hitTestable(), findsOneWidget);
+          }
+          await tester.scrollUntilVisible(
+            find.widgetWithText(OutlinedButton, 'Esci'),
+            150,
+            scrollable: find.descendant(
+              of: find.byType(ImpostazioniPage),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final uscita = tester.getRect(
+            find.widgetWithText(OutlinedButton, 'Esci'),
+          );
+          final barra = tester.getRect(
+            find.byKey(const Key('navigazione-personale')),
+          );
+          expect(uscita.bottom, lessThanOrEqualTo(barra.top));
+          expect(barra.bottom, lessThanOrEqualTo(dimensioni.height - 34));
+          expect(tester.takeException(), isNull);
+          await tester.tap(vocePrincipale('Home'));
+          await tester.pumpAndSettle();
+          expect(find.text('Wallet'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
       );
-      await tester.pumpAndSettle();
-      final uscita = tester.getRect(
-        find.widgetWithText(OutlinedButton, 'Esci'),
-      );
-      final barra = tester.getRect(
-        find.byKey(const Key('navigazione-personale')),
-      );
-      expect(uscita.bottom, lessThanOrEqualTo(barra.top));
-      expect(barra.bottom, lessThanOrEqualTo(568 - 34));
-      expect(tester.takeException(), isNull);
-      await tester.tap(vocePrincipale('Home'));
-      await tester.pumpAndSettle();
-      expect(find.text('Wallet'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+    }
   }
 }

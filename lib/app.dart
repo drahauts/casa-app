@@ -178,11 +178,7 @@ Widget _schermata(OnboardingController controller, CasaStartupData dati) {
       key: ValueKey('${controller.sessione}:${controller.casa?.id}'),
       nome: controller.profilo?.nome,
       nomeCasa: controller.casa?.nome,
-      profiloBuilder: (navigazione) => ImpostazioniPage(
-        controller: controller,
-        titolo: 'Profilo',
-        navigazione: navigazione,
-      ),
+      profiloBuilder: () => ImpostazioniPage.integrata(controller: controller),
       walletBuilder: (onHome) => SchermataPrincipale(
         onboarding: controller,
         repository: dati.spese!,

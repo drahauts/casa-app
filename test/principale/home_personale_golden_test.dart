@@ -1,6 +1,5 @@
-import 'package:casa/principale/home_personale_page.dart';
+import 'package:casa/principale/schermata_casa.dart';
 import 'package:casa/impostazioni/impostazioni_page.dart';
-import 'package:casa/ui/kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,38 +20,61 @@ void main() {
   });
 
   for (final luminosita in Brightness.values) {
-    testWidgets('Profilo compatto ${luminosita.name}', (tester) async {
-      tester.view.physicalSize = const Size(320, 568);
-      tester.view.devicePixelRatio = 1;
-      tester.view.padding = const FakeViewPadding(top: 24, bottom: 34);
-      addTearDown(tester.view.reset);
-      final controller = await onboardingCompletato();
-      addTearDown(controller.dispose);
-      await mostraNelKit(
-        tester,
-        RepaintBoundary(
-          key: const Key('anteprima-profilo'),
-          child: ImpostazioniPage(
-            controller: controller,
-            titolo: 'Profilo',
-            navigazione: BarraPersonale(
-              attiva: SchedaPersonale.profilo,
-              onHome: () {},
-              onProfilo: () {},
-              onInArrivo: () {},
+    for (final (formato, dimensioni, scala) in [
+      ('compatto', const Size(320, 568), 1.5),
+      ('telefono', const Size(390, 844), 1.0),
+    ]) {
+      testWidgets('Profilo $formato ${luminosita.name}', (tester) async {
+        tester.view.physicalSize = dimensioni;
+        tester.view.devicePixelRatio = 1;
+        tester.view.padding = const FakeViewPadding(top: 24, bottom: 34);
+        addTearDown(tester.view.reset);
+        final controller = await onboardingCompletato();
+        addTearDown(controller.dispose);
+        await mostraNelKit(
+          tester,
+          RepaintBoundary(
+            key: const Key('anteprima-profilo'),
+            child: SchermataCasa(
+              nome: controller.profilo?.nome,
+              nomeCasa: controller.casa?.nome,
+              walletBuilder: (_) => const SizedBox.shrink(),
+              profiloBuilder: () =>
+                  ImpostazioniPage.integrata(controller: controller),
             ),
           ),
-        ),
-        luminosita: luminosita,
-        scala: 1.5,
-      );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      await expectLater(
-        find.byKey(const Key('anteprima-profilo')),
-        matchesGoldenFile('goldens/profilo_compatto_${luminosita.name}.png'),
-      );
-    });
+          luminosita: luminosita,
+          scala: scala,
+        );
+        await tester.tap(find.text('Profilo'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await expectLater(
+          find.byKey(const Key('anteprima-profilo')),
+          matchesGoldenFile(
+            'goldens/profilo_${formato}_${luminosita.name}.png',
+          ),
+        );
+        if (formato == 'compatto') {
+          await tester.scrollUntilVisible(
+            find.widgetWithText(OutlinedButton, 'Esci'),
+            150,
+            scrollable: find.descendant(
+              of: find.byType(ImpostazioniPage),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          await expectLater(
+            find.byKey(const Key('anteprima-profilo')),
+            matchesGoldenFile(
+              'goldens/profilo_compatto_fondo_${luminosita.name}.png',
+            ),
+          );
+        }
+      });
+    }
 
     testWidgets('Home personale ${luminosita.name}', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
@@ -62,16 +84,18 @@ void main() {
       final ombrePrima = debugDisableShadows;
       debugDisableShadows = false;
       try {
+        final controller = await onboardingCompletato();
+        addTearDown(controller.dispose);
         await mostraNelKit(
           tester,
           RepaintBoundary(
             key: const Key('anteprima-home'),
-            child: HomePersonalePage(
+            child: SchermataCasa(
               nome: 'Danila',
               nomeCasa: 'Casa con la mia ragazza',
-              onWallet: () {},
-              onHome: () {},
-              onProfilo: () {},
+              walletBuilder: (_) => const SizedBox.shrink(),
+              profiloBuilder: () =>
+                  ImpostazioniPage.integrata(controller: controller),
             ),
           ),
           luminosita: luminosita,

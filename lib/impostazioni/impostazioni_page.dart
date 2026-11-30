@@ -9,16 +9,15 @@ import '../ui/kit.dart';
 /// Per ora: profilo, casa con il codice di invito ed "Esci". Face ID,
 /// membri e "Rigenera" arriveranno nelle loro fasi.
 class ImpostazioniPage extends StatelessWidget {
-  const ImpostazioniPage({
-    super.key,
-    required this.controller,
-    this.titolo = 'Impostazioni',
-    this.navigazione,
-  });
+  const ImpostazioniPage({super.key, required this.controller})
+    : _integrata = false;
+
+  /// Lo stesso Profilo originale, nel contenitore della navigazione personale.
+  const ImpostazioniPage.integrata({super.key, required this.controller})
+    : _integrata = true;
 
   final OnboardingController controller;
-  final String titolo;
-  final Widget? navigazione;
+  final bool _integrata;
 
   Future<void> _copia(BuildContext context, String codice) async {
     await Clipboard.setData(ClipboardData(text: codice));
@@ -50,44 +49,39 @@ class ImpostazioniPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final contenuto = ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) => _contenuto(context),
+    );
+    if (_integrata) {
+      // Lo Scaffold condiviso include l'altezza della barra in padding.bottom:
+      // la SafeArea riserva quello spazio alla navigazione, fuori dalla lista.
+      return SafeArea(child: contenuto);
+    }
     return Scaffold(
       backgroundColor: Colors.transparent,
       bottomNavigationBar: ColoredBox(
         color: CasaColori.of(context).sfondo,
         child: SafeArea(
           top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(Spazi.l),
-                child: ListenableBuilder(
-                  listenable: controller,
-                  builder: (context, _) => OutlinedButton.icon(
-                    onPressed: controller.occupato
-                        ? null
-                        : () => _esci(context),
-                    icon: const Icon(Icons.logout_rounded),
-                    label: const Text('Esci'),
-                  ),
-                ),
-              ),
-              ?navigazione,
-            ],
+          child: Padding(
+            padding: const EdgeInsets.all(Spazi.l),
+            child: ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) => _pulsanteEsci(context),
+            ),
           ),
         ),
       ),
-      body: SfondoCasa(
-        child: SafeArea(
-          child: ListenableBuilder(
-            listenable: controller,
-            builder: (context, _) => _contenuto(context),
-          ),
-        ),
-      ),
+      body: SfondoCasa(child: SafeArea(child: contenuto)),
     );
   }
+
+  Widget _pulsanteEsci(BuildContext context) => OutlinedButton.icon(
+    onPressed: controller.occupato ? null : () => _esci(context),
+    icon: const Icon(Icons.logout_rounded),
+    label: const Text('Esci'),
+  );
 
   Widget _contenuto(BuildContext context) {
     final testi = Theme.of(context).textTheme;
@@ -97,7 +91,7 @@ class ImpostazioniPage extends StatelessWidget {
       padding: const EdgeInsets.all(Spazi.l),
       children: [
         IntestazioneCasa(
-          titolo: titolo,
+          titolo: 'Impostazioni',
           onIndietro: () => Navigator.of(context).maybePop(),
         ),
         const SizedBox(height: Spazi.xl),
@@ -132,6 +126,7 @@ class ImpostazioniPage extends StatelessWidget {
         ],
         const SizedBox(height: Spazi.xl),
         MessaggioErrore(controller.errore),
+        if (_integrata) _pulsanteEsci(context),
       ],
     );
   }

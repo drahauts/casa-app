@@ -35,6 +35,7 @@ export 'moduli/selettore_categoria.dart';
 export 'navigazione/barra_casa.dart';
 export 'navigazione/barra_personale.dart';
 export 'navigazione/foglio_scelta.dart';
+export 'navigazione/transizione_modulo.dart';
 export 'secondarie/card_codice_invito.dart';
 export 'secondarie/dialogo_conferma.dart';
 export 'secondarie/indicatore_passi.dart';

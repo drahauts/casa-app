@@ -197,6 +197,8 @@ void main() {
       await tester.tap(find.text('Profilo'));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('Esci'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Esci'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Esci'));
@@ -212,6 +214,8 @@ void main() {
       await controller.avvia();
       await mostra(tester);
       await tester.tap(find.text('Profilo'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Esci'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Esci'));
       await tester.pumpAndSettle();
