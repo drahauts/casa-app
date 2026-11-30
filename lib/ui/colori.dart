@@ -139,6 +139,42 @@ class CasaColori extends ThemeExtension<CasaColori> {
   /// Velo sul gradiente dei pulsanti per dare contrasto al testo bianco.
   static const veloPulsantePrimario = Color(0x47000000);
 
+  /// Carta opaca anche in dark mode: mantiene l'inchiostro del tema chiaro.
+  /// Le tre varianti riprendono il riferimento della schermata Attività.
+  static const postIt = [
+    ColoriPostIt(
+      cartaChiara: Color(0xFFFFEDF2),
+      carta: Color(0xFFFAD0DF),
+      cartaScura: Color(0xFFF4B0CC),
+      puntinaChiara: Color(0xFFFF91B2),
+      puntina: Color(0xFFF6457B),
+      puntinaScura: Color(0xFFBF174D),
+    ),
+    ColoriPostIt(
+      cartaChiara: Color(0xFFFFF5DF),
+      carta: Color(0xFFFFEAB4),
+      cartaScura: Color(0xFFFFDE8C),
+      puntinaChiara: Color(0xFFFFDE72),
+      puntina: Color(0xFFFFBD25),
+      puntinaScura: Color(0xFFD38A05),
+    ),
+    ColoriPostIt(
+      cartaChiara: Color(0xFFF0E7FF),
+      carta: Color(0xFFE0CDFA),
+      cartaScura: Color(0xFFCDB0F5),
+      puntinaChiara: Color(0xFFC68AFF),
+      puntina: Color(0xFF9D45F4),
+      puntinaScura: Color(0xFF6B20BB),
+    ),
+  ];
+
+  /// L'ombra della carta e delle puntine deve restare visibile anche al buio.
+  static const ombraCarta = Color(0xFF171126);
+  static const testoSecondarioCarta = Color(0xFF4E405C);
+  static const erroreCarta = Color(0xFF911530);
+  static const metalloPuntina = Color(0xFF8C8994);
+  static const riflessoCarta = Color(0xFFFFFFFF);
+
   /// I colori del tema corrente. Se il tema non ha l'estensione (per esempio
   /// in un test con un `MaterialApp` semplice), sceglie in base alla luminosità.
   static CasaColori of(BuildContext context) {
@@ -226,4 +262,31 @@ class CasaColori extends ThemeExtension<CasaColori> {
       },
     );
   }
+}
+
+/// Colori del solo post-it, centralizzati insieme agli altri colori di Casa.
+@immutable
+class ColoriPostIt {
+  const ColoriPostIt({
+    required this.cartaChiara,
+    required this.carta,
+    required this.cartaScura,
+    required this.puntinaChiara,
+    required this.puntina,
+    required this.puntinaScura,
+  });
+
+  final Color cartaChiara;
+  final Color carta;
+  final Color cartaScura;
+  final Color puntinaChiara;
+  final Color puntina;
+  final Color puntinaScura;
+
+  LinearGradient get superficie => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [cartaChiara, carta, cartaScura],
+    stops: const [0, 0.58, 1],
+  );
 }

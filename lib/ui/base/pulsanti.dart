@@ -40,18 +40,32 @@ class PulsantePrimario extends StatelessWidget {
     required this.testo,
     required this.onPressed,
     this.occupato = false,
-  });
+  }) : _icona = null;
+
+  /// Azione degli stati vuoti: viola, icona 3D e altezza adattiva al testo.
+  const PulsantePrimario.illustrato({
+    super.key,
+    required this.testo,
+    required Widget this._icona,
+    required VoidCallback this.onPressed,
+  }) : occupato = false;
 
   final String testo;
   final VoidCallback? onPressed;
   final bool occupato;
+  final Widget? _icona;
 
   @override
   Widget build(BuildContext context) {
     final colori = CasaColori.of(context);
-    final raggio = BorderRadius.circular(Raggi.medio);
+    final raggio = BorderRadius.circular(
+      _icona == null ? Raggi.medio : Raggi.extra,
+    );
     final disabilitato = onPressed == null || occupato;
-    final testoTema = Theme.of(context).textTheme.labelLarge!;
+    final testoTema = _icona == null
+        ? Theme.of(context).textTheme.labelLarge!
+        : Theme.of(context).textTheme.titleLarge!
+              .copyWith(fontWeight: FontWeight.w700);
 
     return Semantics(
       button: true,
@@ -63,29 +77,75 @@ class PulsantePrimario extends StatelessWidget {
           opacity: disabilitato ? Misure.opacitaDisabilitato : 1,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: colori.sfumatura,
+              gradient: _icona == null
+                  ? colori.sfumatura
+                  : LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        colori.sfumatura.colors.first,
+                        colori.primarioPieno,
+                      ],
+                    ),
               borderRadius: raggio,
+              boxShadow: _icona == null
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: colori.alonePiu.withValues(alpha: 0.22),
+                        blurRadius: Spazi.xl,
+                        offset: const Offset(0, Spazi.s),
+                      ),
+                    ],
             ),
             child: Material(
-              color: CasaColori.veloPulsantePrimario,
+              color: _icona == null
+                  ? CasaColori.veloPulsantePrimario
+                  : Colors.transparent,
               borderRadius: raggio,
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: disabilitato ? null : onPressed,
                 borderRadius: raggio,
-                child: SizedBox(
-                  height: Misure.altezzaPulsante,
-                  child: Center(
-                    child: IconTheme(
-                      data: IconThemeData(color: colori.suPrimario),
-                      child: DefaultTextStyle(
-                        style: testoTema.copyWith(color: colori.suPrimario),
-                        child: EtichettaPulsante(
-                          testo: testo,
-                          occupato: occupato,
-                        ),
-                      ),
-                    ),
+                child: IconTheme(
+                  data: IconThemeData(color: colori.suPrimario),
+                  child: DefaultTextStyle(
+                    style: testoTema.copyWith(color: colori.suPrimario),
+                    child: _icona == null
+                        ? SizedBox(
+                            height: Misure.altezzaPulsante,
+                            child: Center(
+                              child: EtichettaPulsante(
+                                testo: testo,
+                                occupato: occupato,
+                              ),
+                            ),
+                          )
+                        : ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minHeight: Misure.altezzaPulsante + Spazi.xs,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Spazi.xl,
+                                vertical: Spazi.m,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  _icona,
+                                  const SizedBox(width: Spazi.m),
+                                  Flexible(
+                                    child: Text(
+                                      testo,
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                   ),
                 ),
               ),

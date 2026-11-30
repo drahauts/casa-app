@@ -49,6 +49,8 @@ abstract final class Misure {
   static const quadratino = 40.0;
   static const anteprimaAllegato = 72.0;
   static const illustrazioneAutenticazione = 180.0;
+  static const illustrazioneStatoVuoto = 220.0;
+  static const larghezzaAzioneStatoVuoto = 240.0;
   static const pulsanteSocial = 56.0;
   static const opacitaDisabilitato = 0.4;
 

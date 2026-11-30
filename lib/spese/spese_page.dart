@@ -82,113 +82,131 @@ class _SpesePageState extends State<SpesePage> {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: widget.controller,
-      builder: (context, _) => RefreshIndicator(
-        onRefresh: _ricarica,
-        child: ListView(
-          // Si può tirare giù per ricaricare anche quando la lista è corta.
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: paddingScheda(context),
-          children: [
-            Text('Spese', style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: Spazi.l),
-            SegmentedButton<_Vista>(
-              segments: const [
-                ButtonSegment(value: _Vista.perMese, label: Text('Per mese')),
-                ButtonSegment(
-                  value: _Vista.perCategoria,
-                  label: Text('Per categoria'),
-                ),
-              ],
-              selected: {_vista},
-              showSelectedIcon: false,
-              onSelectionChanged: (scelta) =>
-                  setState(() => _vista = scelta.single),
+      builder: (context, _) {
+        final controller = widget.controller;
+        if (controller.tutte.isEmpty &&
+            !controller.caricamento &&
+            !controller.caricamentoPagate &&
+            controller.errore == null &&
+            controller.errorePagate == null) {
+          return RefreshIndicator(
+            onRefresh: _ricarica,
+            child: StatoVuoto.illustrato(
+              immagine: Immagini.portafoglio,
+              azione: 'Nuova spesa',
+              onAzione: widget.onAggiungi,
             ),
-            const SizedBox(height: Spazi.m),
-            Row(
-              children: [
-                Expanded(
-                  child: SearchBar(
-                    controller: _cerca,
-                    hintText: 'Cerca una spesa...',
-                    leading: const Icon(Icons.search_rounded),
-                    onChanged: (testo) => setState(() => _filtri.testo = testo),
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: _ricarica,
+          child: ListView(
+            // Si può tirare giù per ricaricare anche quando la lista è corta.
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: paddingScheda(context),
+            children: [
+              Text('Spese', style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: Spazi.l),
+              SegmentedButton<_Vista>(
+                segments: const [
+                  ButtonSegment(value: _Vista.perMese, label: Text('Per mese')),
+                  ButtonSegment(
+                    value: _Vista.perCategoria,
+                    label: Text('Per categoria'),
                   ),
-                ),
-                const SizedBox(width: Spazi.s),
-                Badge(
-                  isLabelVisible: _filtri.avanzati,
-                  child: IconButton.filledTonal(
-                    onPressed: _apriFiltri,
-                    tooltip: 'Filtri',
-                    icon: const Icon(Icons.tune_rounded),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: Spazi.m),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
+                ],
+                selected: {_vista},
+                showSelectedIcon: false,
+                onSelectionChanged: (scelta) =>
+                    setState(() => _vista = scelta.single),
+              ),
+              const SizedBox(height: Spazi.m),
+              Row(
                 children: [
-                  for (final stato in StatoFiltro.values)
-                    Padding(
-                      padding: const EdgeInsets.only(right: Spazi.s),
-                      child: ChoiceChip(
-                        avatar: switch (stato) {
-                          StatoFiltro.pagate => Icon(
-                            Icons.check_circle_outline,
-                            color: CasaColori.of(context).successo,
-                          ),
-                          StatoFiltro.scadute => Icon(
-                            Icons.error_outline,
-                            color: CasaColori.of(context).erroreTesto,
-                          ),
-                          _ => null,
-                        },
-                        label: Text(switch (stato) {
-                          StatoFiltro.tutte => 'Tutte',
-                          StatoFiltro.daPagare => 'Da pagare',
-                          StatoFiltro.pagate => 'Pagate',
-                          StatoFiltro.scadute => 'Scadute',
-                        }),
-                        selected: _filtri.stato == stato,
-                        onSelected: (_) =>
-                            setState(() => _filtri.stato = stato),
-                      ),
+                  Expanded(
+                    child: SearchBar(
+                      controller: _cerca,
+                      hintText: 'Cerca una spesa...',
+                      leading: const Icon(Icons.search_rounded),
+                      onChanged: (testo) =>
+                          setState(() => _filtri.testo = testo),
                     ),
+                  ),
+                  const SizedBox(width: Spazi.s),
+                  Badge(
+                    isLabelVisible: _filtri.avanzati,
+                    child: IconButton.filledTonal(
+                      onPressed: _apriFiltri,
+                      tooltip: 'Filtri',
+                      icon: const Icon(Icons.tune_rounded),
+                    ),
+                  ),
                 ],
               ),
-            ),
-            if (_filtri.prossime)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: InputChip(
-                  label: const Text('Entro 7 giorni e scadute'),
-                  onDeleted: () => setState(() => _filtri.prossime = false),
-                ),
-              ),
-            if (widget.filtro case final filtro?) ...[
               const SizedBox(height: Spazi.m),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: InputChip(
-                  avatar: IconaCategoria(filtro, dimensione: 18),
-                  label: Text(filtro.etichetta),
-                  // Esplicito: con Material 3 la chip non legge il colore
-                  // dallo stile "a stati" del tema e il testo uscirebbe nero.
-                  labelStyle: Theme.of(context).textTheme.labelMedium!
-                      .copyWith(color: CasaColori.of(context).testo),
-                  onDeleted: widget.onTogliFiltro,
-                  deleteButtonTooltipMessage: 'Togli il filtro',
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final stato in StatoFiltro.values)
+                      Padding(
+                        padding: const EdgeInsets.only(right: Spazi.s),
+                        child: ChoiceChip(
+                          avatar: switch (stato) {
+                            StatoFiltro.pagate => Icon(
+                              Icons.check_circle_outline,
+                              color: CasaColori.of(context).successo,
+                            ),
+                            StatoFiltro.scadute => Icon(
+                              Icons.error_outline,
+                              color: CasaColori.of(context).erroreTesto,
+                            ),
+                            _ => null,
+                          },
+                          label: Text(switch (stato) {
+                            StatoFiltro.tutte => 'Tutte',
+                            StatoFiltro.daPagare => 'Da pagare',
+                            StatoFiltro.pagate => 'Pagate',
+                            StatoFiltro.scadute => 'Scadute',
+                          }),
+                          selected: _filtri.stato == stato,
+                          onSelected: (_) =>
+                              setState(() => _filtri.stato = stato),
+                        ),
+                      ),
+                  ],
                 ),
               ),
+              if (_filtri.prossime)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: InputChip(
+                    label: const Text('Entro 7 giorni e scadute'),
+                    onDeleted: () => setState(() => _filtri.prossime = false),
+                  ),
+                ),
+              if (widget.filtro case final filtro?) ...[
+                const SizedBox(height: Spazi.m),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: InputChip(
+                    avatar: IconaCategoria(filtro, dimensione: 18),
+                    label: Text(filtro.etichetta),
+                    // Esplicito: con Material 3 la chip non legge il colore
+                    // dallo stile "a stati" del tema e il testo uscirebbe nero.
+                    labelStyle: Theme.of(context).textTheme.labelMedium!
+                        .copyWith(color: CasaColori.of(context).testo),
+                    onDeleted: widget.onTogliFiltro,
+                    deleteButtonTooltipMessage: 'Togli il filtro',
+                  ),
+                ),
+              ],
+              const SizedBox(height: Spazi.l),
+              ..._contenuto(context),
             ],
-            const SizedBox(height: Spazi.l),
-            ..._contenuto(context),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 

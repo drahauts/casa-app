@@ -65,14 +65,41 @@ class _AttivitaPageState extends State<AttivitaPage> {
     listenable: widget.controller,
     builder: (context, _) {
       final controller = widget.controller;
+      final nessunElemento =
+          controller.aperte.isEmpty && controller.completate.isEmpty;
       final base = _completate ? controller.completate : controller.aperte;
       final lista = _filtri.applica(base, controller.oggi);
-      final caricamento = _completate
+      final caricamentoVista = _completate
           ? controller.caricamentoCompletate
           : controller.caricamento;
-      final errore = _completate
+      final caricamento =
+          caricamentoVista ||
+          (nessunElemento &&
+              (controller.caricamento ||
+                  controller.caricamentoCompletate ||
+                  (!controller.completateCaricate &&
+                      controller.erroreCompletate == null)));
+      final erroreVista = _completate
           ? controller.erroreCompletate
           : controller.errore;
+      final errore =
+          erroreVista ??
+          (nessunElemento
+              ? controller.errore ?? controller.erroreCompletate
+              : null);
+      if (nessunElemento &&
+          !caricamento &&
+          errore == null &&
+          !controller.occupato) {
+        return RefreshIndicator(
+          onRefresh: _ricarica,
+          child: StatoVuoto.illustrato(
+            immagine: Immagini.calendario,
+            azione: 'Nuova attività',
+            onAzione: widget.onAggiungi,
+          ),
+        );
+      }
       return RefreshIndicator(
         onRefresh: _ricarica,
         child: ListView(
