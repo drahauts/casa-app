@@ -26,15 +26,42 @@ abstract final class Immagini {
 /// lo dà sempre il testo accanto) e decodificata già piccola, perché i file
 /// originali sono larghi più di 1000 pixel.
 class ImmagineIcona extends StatelessWidget {
-  const ImmagineIcona(this.percorso, {super.key, this.dimensione = 24});
+  const ImmagineIcona(this.percorso, {super.key, this.dimensione = 24})
+    : _ritaglia = false;
+
+  /// Centra la sagoma 3D, senza contare i margini trasparenti del PNG.
+  const ImmagineIcona.illustrata(
+    this.percorso, {
+    super.key,
+    required this.dimensione,
+  }) : _ritaglia = true;
 
   final String percorso;
   final double dimensione;
+  final bool _ritaglia;
+
+  // Limiti misurati sugli asset originali, con un piccolo margine per
+  // l'antialiasing, normalizzati nel riquadro quadrato con BoxFit.contain.
+  // Il wallet non è quadrato: si include il suo letterboxing verticale.
+  static const _sagome = {
+    Immagini.calendario: Rect.fromLTRB(
+      167 / 1254,
+      138 / 1254,
+      1059 / 1254,
+      1085 / 1254,
+    ),
+    Immagini.portafoglio: Rect.fromLTRB(
+      192 / 1312,
+      (128 + (1312 - 1199) / 2) / 1312,
+      1161 / 1312,
+      (1074 + (1312 - 1199) / 2) / 1312,
+    ),
+  };
 
   @override
   Widget build(BuildContext context) {
     final pixel = (dimensione * MediaQuery.devicePixelRatioOf(context)).ceil();
-    return SizedBox.square(
+    final immagine = SizedBox.square(
       dimension: dimensione,
       child: Image.asset(
         percorso,
@@ -42,6 +69,19 @@ class ImmagineIcona extends StatelessWidget {
         cacheWidth: pixel,
         filterQuality: FilterQuality.medium,
         excludeFromSemantics: true,
+      ),
+    );
+    final sagoma = _ritaglia ? _sagome[percorso] : null;
+    if (sagoma == null) return immagine;
+    return ClipRect(
+      child: Align(
+        widthFactor: sagoma.width,
+        heightFactor: sagoma.height,
+        alignment: Alignment(
+          2 * sagoma.left / (1 - sagoma.width) - 1,
+          2 * sagoma.top / (1 - sagoma.height) - 1,
+        ),
+        child: immagine,
       ),
     );
   }

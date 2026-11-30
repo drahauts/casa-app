@@ -49,6 +49,24 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  for (final (scheda, etichetta) in [
+    (SchedaCasa.spese, 'Nuova spesa'),
+    (SchedaCasa.attivita, 'Nuova attività'),
+  ]) {
+    testWidgets('stato vuoto $scheda: il pulsante apre il modulo esistente', (
+      tester,
+    ) async {
+      attivita.lista.clear();
+      await mostra(tester);
+      await tocca(tester, scheda);
+      expect(find.byType(TextFormField), findsNothing);
+      await tester.tap(find.text(etichetta));
+      await tester.pumpAndSettle();
+      expect(find.text(etichetta), findsOneWidget);
+      expect(find.byType(TextFormField), findsWidgets);
+    });
+  }
+
   testWidgets('si parte dalla Home con il saluto e si caricano le spese', (
     tester,
   ) async {
@@ -139,6 +157,15 @@ void main() {
   testWidgets('Prossime scadenze apre Spese con filtro rimovibile', (
     tester,
   ) async {
+    repo.spese.add(
+      Spesa(
+        id: 'prossima',
+        titolo: 'Bolletta in scadenza',
+        importo: 20,
+        categoria: CategoriaSpesa.luce,
+        scadenza: DateTime(2026, 11, 27),
+      ),
+    );
     await mostra(tester);
     await tester.scrollUntilVisible(
       find.byType(CardScadenze),

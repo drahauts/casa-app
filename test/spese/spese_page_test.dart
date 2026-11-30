@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:casa/core/app_exception.dart';
 import 'package:casa/spese/spesa.dart';
 import 'package:casa/spese/spese_controller.dart';
@@ -225,16 +227,99 @@ void main() {
     expect(find.text('Nessuna spesa corrisponde ai filtri'), findsOneWidget);
   });
 
-  testWidgets('lista vuota → "Nessuna spesa presente" e "Aggiungi spesa"', (
+  testWidgets('lista davvero vuota: solo wallet e Nuova spesa', (tester) async {
+    repo.spese.clear();
+    await mostra(tester);
+
+    expect(find.text('Nessuna spesa presente'), findsNothing);
+    expect(find.text('Spese'), findsNothing);
+    expect(find.byType(SearchBar), findsNothing);
+    expect(find.text('Per mese'), findsNothing);
+    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.byTooltip('Filtri'), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is ImmagineIcona && w.percorso == Immagini.portafoglio,
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Nuova spesa'));
+    expect(aggiungi, 1);
+  });
+
+  testWidgets('la prima spesa ripristina header, ricerca e contenuti', (
     tester,
   ) async {
     repo.spese.clear();
     await mostra(tester);
-
-    expect(find.text('Nessuna spesa presente'), findsOneWidget);
-    await tester.tap(find.text('Aggiungi spesa'));
-    expect(aggiungi, 1);
+    expect(find.byType(SearchBar), findsNothing);
+    await controller.crea(
+      BozzaSpesa(
+        titolo: 'Prima spesa',
+        importo: 10,
+        categoria: CategoriaSpesa.altro,
+        scadenza: DateTime(2026, 12, 1),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Spese'), findsOneWidget);
+    expect(find.byType(SearchBar), findsOneWidget);
+    expect(find.text('Prima spesa'), findsOneWidget);
   });
+
+  testWidgets('solo spese pagate: conserva ricerca e filtri', (tester) async {
+    repo.spese
+      ..clear()
+      ..add(
+        Spesa(
+          id: 'pagata',
+          titolo: 'Spesa già pagata',
+          importo: 10,
+          categoria: CategoriaSpesa.altro,
+          scadenza: DateTime(2026, 11, 25),
+          pagataIl: DateTime(2026, 11, 26),
+        ),
+      );
+    await mostra(tester);
+    expect(find.byType(SearchBar), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Pagate'));
+    await tester.pumpAndSettle();
+    expect(find.text('Spesa già pagata'), findsOneWidget);
+  });
+
+  for (final fallisce in [false, true]) {
+    testWidgets('attende anche le pagate, errore: $fallisce', (tester) async {
+      final differite = _PagateDifferite();
+      final c = SpeseController(repository: differite, homeId: 'h1');
+      addTearDown(c.dispose);
+      await c.carica();
+      await mostraNelKit(
+        tester,
+        SpesePage(
+          controller: c,
+          onTogliFiltro: () {},
+          onApri: (_) {},
+          onAggiungi: () {},
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(Scheletro), findsWidgets);
+      expect(find.text('Nuova spesa'), findsNothing);
+      if (fallisce) {
+        differite.lettura.completeError(AppException.nessunaConnessione);
+      } else {
+        differite.lettura.complete([]);
+      }
+      await tester.pumpAndSettle();
+      if (fallisce) {
+        expect(find.text('Riprova'), findsOneWidget);
+        expect(find.text('Nuova spesa'), findsNothing);
+      } else {
+        expect(find.text('Nuova spesa'), findsOneWidget);
+        expect(find.byType(SearchBar), findsNothing);
+      }
+    });
+  }
 
   testWidgets('errore di lettura → messaggio e "Riprova"', (tester) async {
     repo.erroreLettura = AppException.nessunaConnessione;
@@ -279,4 +364,11 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+}
+
+class _PagateDifferite extends FakeSpeseRepository {
+  final lettura = Completer<List<Spesa>>();
+
+  @override
+  Future<List<Spesa>> pagate() => lettura.future;
 }

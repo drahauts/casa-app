@@ -65,17 +65,94 @@ void main() {
     expect(find.byType(Scheletro), findsNWidgets(3));
   });
 
-  testWidgets('lista vuota → "Nessuna attività da fare" e Aggiungi', (
+  testWidgets('lista davvero vuota: solo calendario e Nuova attività', (
     tester,
   ) async {
     repo.lista.clear();
     await mostra(tester);
-    expect(find.text('Nessuna attività da fare'), findsOneWidget);
+    expect(find.text('Nessuna attività da fare'), findsNothing);
+    expect(find.text('Attività'), findsNothing);
+    expect(find.byType(SearchBar), findsNothing);
+    expect(find.byType(SegmentedButton<bool>), findsNothing);
+    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.byTooltip('Filtri attività'), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is ImmagineIcona && w.percorso == Immagini.calendario,
+      ),
+      findsOneWidget,
+    );
     await tester.ensureVisible(find.text('Nuova attività'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Nuova attività'));
     expect(aggiungi, 1);
   });
+
+  testWidgets('la prima attività ripristina header, ricerca e contenuti', (
+    tester,
+  ) async {
+    repo.lista.clear();
+    await mostra(tester);
+    expect(find.byType(SearchBar), findsNothing);
+    await controller.salva(titolo: 'Prima attività');
+    await tester.pumpAndSettle();
+    expect(find.text('Attività'), findsOneWidget);
+    expect(find.byType(SearchBar), findsOneWidget);
+    expect(find.text('Prima attività'), findsOneWidget);
+  });
+
+  testWidgets('solo completate: conserva schede e ricerca', (tester) async {
+    repo.lista
+      ..clear()
+      ..add(
+        Attivita(
+          id: 'fatta',
+          titolo: 'Già completata',
+          fattaIl: DateTime(2026, 11, 29),
+          creataIl: DateTime(2026, 11, 28),
+        ),
+      );
+    await mostra(tester);
+    expect(find.byType(SearchBar), findsOneWidget);
+    await tester.tap(find.widgetWithText(SegmentedButton<bool>, 'Completate'));
+    await tester.pumpAndSettle();
+    expect(find.text('Già completata'), findsOneWidget);
+  });
+
+  for (final fallisce in [false, true]) {
+    testWidgets('attende anche le completate, errore: $fallisce', (
+      tester,
+    ) async {
+      final differite = _CompletateDifferite();
+      final c = AttivitaController(
+        repository: differite,
+        allegati: FakeAllegatiRepository(),
+      );
+      addTearDown(c.dispose);
+      await c.carica();
+      await mostraNelKit(
+        tester,
+        AttivitaPage(controller: c, onApri: (_) {}, onAggiungi: () {}),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(Scheletro), findsWidgets);
+      expect(find.text('Nuova attività'), findsNothing);
+      if (fallisce) {
+        differite.lettura.completeError(AppException.nessunaConnessione);
+      } else {
+        differite.lettura.complete([]);
+      }
+      await tester.pumpAndSettle();
+      if (fallisce) {
+        expect(find.text('Nessuna connessione'), findsOneWidget);
+        expect(find.text('Riprova'), findsOneWidget);
+        expect(find.text('Nuova attività'), findsNothing);
+      } else {
+        expect(find.text('Nuova attività'), findsOneWidget);
+        expect(find.byType(SearchBar), findsNothing);
+      }
+    });
+  }
 
   testWidgets('errore senza dati → messaggio e Riprova, senza stato vuoto', (
     tester,
@@ -215,4 +292,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nessuna connessione'), findsOneWidget);
   });
+}
+
+class _CompletateDifferite extends FakeAttivitaRepository {
+  _CompletateDifferite() : super([]);
+  final lettura = Completer<List<Attivita>>();
+
+  @override
+  Future<List<Attivita>> fatte() => lettura.future;
 }
