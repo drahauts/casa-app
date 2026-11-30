@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:casa/principale/schermata_casa.dart';
 import 'package:casa/impostazioni/impostazioni_page.dart';
 import 'package:flutter/material.dart';
@@ -66,10 +68,13 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
+          // Il testo grande a fondo lista supera il 3% di differenze di
+          // antialiasing tra Windows e Linux, pur mantenendo lo stesso layout.
+          final cartella = Platform.isLinux ? 'goldens/linux' : 'goldens';
           await expectLater(
             find.byKey(const Key('anteprima-profilo')),
             matchesGoldenFile(
-              'goldens/profilo_compatto_fondo_${luminosita.name}.png',
+              '$cartella/profilo_compatto_fondo_${luminosita.name}.png',
             ),
           );
         }

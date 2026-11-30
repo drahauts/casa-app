@@ -39,3 +39,9 @@ Revisione indipendente senza rilievi concreti.
 La richiesta successiva autorizza il commit di tutte le modifiche, il push,
 la PR e il merge verso `develop`, seguiti dalla build IPA. Il vincolo sopra
 descrive l'esecuzione iniziale ed è sostituito da questa autorizzazione.
+
+La prima CI della PR ha rilevato differenze del 3,67–3,69% nei due golden a
+fondo lista. I confronti PNG del runner confermano layout identico e differenze
+limitate ai bordi dei glifi. Per questi due casi sono stati aggiunti riferimenti
+Linux dedicati, controllati visivamente; la tolleranza globale resta al 3%.
+La CI conserva come artifact i confronti dei golden falliti per future diagnosi.
