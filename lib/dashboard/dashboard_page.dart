@@ -17,7 +17,6 @@ class DashboardPage extends StatelessWidget {
     super.key,
     required this.nome,
     required this.controller,
-    required this.onImpostazioni,
     required this.onCategoria,
     required this.onVediSpese,
     required this.onApri,
@@ -29,7 +28,6 @@ class DashboardPage extends StatelessWidget {
 
   final String nome;
   final SpeseController controller;
-  final VoidCallback onImpostazioni;
 
   /// Toccando un riquadro si apre la scheda Spese filtrata.
   final ValueChanged<CategoriaSpesa> onCategoria;
@@ -55,7 +53,7 @@ class DashboardPage extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: paddingScheda(context),
           children: [
-            Saluto(nome: nome, onImpostazioni: onImpostazioni),
+            Saluto(nome: nome),
             const SizedBox(height: Spazi.l),
             ..._spese(context),
             const SizedBox(height: Spazi.xl),

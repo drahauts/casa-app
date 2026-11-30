@@ -39,5 +39,13 @@ jobs:
       - name: Test
         run: flutter test
 
+      - name: Salva confronti golden falliti
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-failures
+          path: test/**/failures/*.png
+          if-no-files-found: ignore
+
       - name: Test della guardia Supabase
         run: bash tool/ci/check_supabase_vars_test.sh

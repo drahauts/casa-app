@@ -75,12 +75,23 @@ class CasaColori extends ThemeExtension<CasaColori> {
   /// L'alone colorato del pulsante +.
   final Color alonePiu;
 
-  /// Solo per il + e l'avatar senza foto.
+  /// Pulsante +, avatar senza foto e Home centrale della barra personale.
   final LinearGradient sfumatura;
 
   /// Il numero del totale.
   final LinearGradient sfumaturaTotale;
   final Map<CategoriaSpesa, ColoriCategoria> categorie;
+
+  /// Vetro illuminato dai bagliori esistenti, nei due temi.
+  LinearGradient get sfumaturaVetro => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color.alphaBlend(bagliore1.withValues(alpha: bagliore1.a * 0.45), vetro),
+      vetro,
+      Color.alphaBlend(bagliore2.withValues(alpha: bagliore2.a * 0.45), vetro),
+    ],
+  );
 
   static const scuro = CasaColori(
     sfondo: Color(0xFF0A0A14),

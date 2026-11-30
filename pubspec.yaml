@@ -74,6 +74,10 @@ flutter:
     - assets/icon/Wi‑Fi.png
     - assets/icon/calenar.png
     - assets/icon/wallet.png
+    - assets/icon/archive.png
+    - assets/icon/person.png
+    - assets/icon/settings.png
+    - assets/icon/diary.png
     - assets/icon/receipe.png
     - assets/casa_house_build_splash.gif
     - assets/icon/casa_house.png

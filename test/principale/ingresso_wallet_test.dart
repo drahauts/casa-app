@@ -1,0 +1,234 @@
+import 'package:casa/principale/home_personale_page.dart';
+import 'package:casa/principale/schermata_casa.dart';
+import 'package:casa/ui/kit.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  Future<void> mostra(
+    WidgetTester tester, {
+    Brightness luminosita = Brightness.light,
+  }) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: luminosita == Brightness.dark ? temaScuro : temaChiaro,
+        home: SchermataCasa(
+          nome: 'Danila',
+          walletBuilder: (onHome) => Scaffold(
+            body: Column(
+              children: [
+                const Text('Dashboard Wallet'),
+                const TextField(),
+                TextButton(onPressed: onHome, child: const Text('Torna Home')),
+              ],
+            ),
+          ),
+          profiloBuilder: () => const Text('Profilo'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Wallet'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> apri(WidgetTester tester) async {
+    await tester.tap(find.text('Wallet'));
+    await tester.pump();
+  }
+
+  Finder getIcona() => find.byKey(const Key('icona-ingresso-modulo'));
+
+  testWidgets(
+    'solo Wallet reagisce al tocco e apre senza attendere il feedback',
+    (tester) async {
+      await mostra(tester);
+      final wallet = find.widgetWithText(CardFunzione, 'Wallet');
+      final scala = find.descendant(
+        of: wallet,
+        matching: find.byType(AnimatedScale),
+      );
+      expect(scala, findsOneWidget);
+      final gesto = await tester.startGesture(tester.getCenter(wallet));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 90));
+      final trasformazione = find.descendant(
+        of: scala,
+        matching: find.byType(ScaleTransition),
+      );
+      expect(
+        tester.widget<ScaleTransition>(trasformazione).scale.value,
+        lessThan(1),
+      );
+      await gesto.up();
+      await tester.pump();
+      expect(Navigator.of(tester.element(wallet)).canPop(), isTrue);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Torna Home'));
+      await tester.pumpAndSettle();
+      for (final titolo in ['Archivio', 'Persone', 'Impostazioni']) {
+        expect(
+          find.descendant(
+            of: find.widgetWithText(CardFunzione, titolo),
+            matching: find.byType(AnimatedScale),
+          ),
+          findsNothing,
+        );
+      }
+    },
+  );
+
+  for (final luminosita in Brightness.values) {
+    testWidgets('ingresso fluido e ritorno breve in tema ${luminosita.name}', (
+      tester,
+    ) async {
+      await mostra(tester, luminosita: luminosita);
+      final home = tester.element(find.byType(HomePersonalePage));
+      final navigator = Navigator.of(home);
+      await apri(tester);
+      expect(navigator.canPop(), isTrue, reason: 'La navigazione è immediata');
+      expect(find.text('Dashboard Wallet'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(getIcona(), findsOneWidget);
+      expect(tester.getCenter(getIcona()), const Offset(195, 422));
+      final immagine = tester.widget<ImmagineIcona>(
+        find.descendant(of: getIcona(), matching: find.byType(ImmagineIcona)),
+      );
+      expect(immagine.percorso, Immagini.portafoglio);
+      for (final key in ['modulo-origine', 'modulo-destinazione']) {
+        final fade = tester.widget<FadeTransition>(find.byKey(Key(key)));
+        expect(fade.opacity.value, inExclusiveRange(0, 1));
+      }
+      expect(find.text('Dashboard Wallet').hitTestable(), findsNothing);
+      await tester.pump(const Duration(milliseconds: 270));
+      expect(getIcona(), findsNothing);
+      expect(find.byType(HomePersonalePage), findsNothing);
+      expect(find.text('Dashboard Wallet').hitTestable(), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Stato conservato');
+      await tester.tap(find.text('Torna Home'));
+      await tester.pump();
+      expect(getIcona(), findsNothing);
+      await tester.pump(const Duration(milliseconds: 170));
+      expect(tester.element(find.byType(HomePersonalePage)), same(home));
+      expect(navigator.canPop(), isFalse);
+      await apri(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Stato conservato'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+    'tap ripetuti creano un solo ingresso e Back interrompe apertura',
+    (tester) async {
+      await mostra(tester);
+      final onWallet = tester
+          .widget<HomePersonalePage>(find.byType(HomePersonalePage))
+          .onWallet;
+      onWallet();
+      onWallet();
+      onWallet();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(getIcona(), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(getIcona(), findsNothing);
+      await tester.pump(const Duration(milliseconds: 170));
+      expect(find.text('Wallet'), findsOneWidget);
+      expect(
+        Navigator.of(tester.element(find.text('Wallet'))).canPop(),
+        isFalse,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('movimento ridotto salta icona e compressione', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await mostra(tester);
+    final wallet = find.widgetWithText(CardFunzione, 'Wallet');
+    final gesto = await tester.startGesture(tester.getCenter(wallet));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      tester
+          .widget<AnimatedScale>(
+            find.descendant(of: wallet, matching: find.byType(AnimatedScale)),
+          )
+          .scale,
+      1,
+    );
+    await gesto.up();
+    await tester.pump();
+    expect(getIcona(), findsNothing);
+    expect(find.text('Dashboard Wallet').hitTestable(), findsOneWidget);
+    expect(find.byType(HomePersonalePage), findsNothing);
+    await tester.tap(find.text('Torna Home'));
+    await tester.pump();
+    expect(find.text('Wallet').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'riduzione movimento durante ingresso termina subito transizione',
+    (tester) async {
+      await mostra(tester);
+      await apri(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(getIcona(), findsOneWidget);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pump();
+      expect(getIcona(), findsNothing);
+      expect(find.text('Dashboard Wallet').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('moduli futuri e Profilo non avviano ingresso', (tester) async {
+    await mostra(tester);
+    for (final titolo in [
+      'Archivio',
+      'Persone',
+      'Impostazioni',
+      'Il mio diario',
+    ]) {
+      await tester.ensureVisible(find.text(titolo));
+      await tester.tap(find.text(titolo));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text('Funzionalità in arrivo'), findsOneWidget);
+      expect(getIcona(), findsNothing);
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BarraPersonale),
+        matching: find.text('Profilo'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(getIcona(), findsNothing);
+    expect(find.text('Profilo'), findsWidgets);
+  });
+
+  testWidgets(
+    'dispose durante ingresso non lascia ticker o callback pendenti',
+    (tester) async {
+      await mostra(tester);
+      await apri(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(getIcona(), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

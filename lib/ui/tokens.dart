@@ -79,6 +79,14 @@ abstract final class Misure {
   /// L'altezza massima dell'illustrazione 3D nei riquadri delle categorie.
   static const illustrazioneRiquadro = 96.0;
 
+  /// Home personale: dimensioni dei PNG prima di compensarne i margini.
+  static const illustrazioneCasaPersonale = 144.0;
+  static const illustrazioneFunzione = 72.0;
+  static const illustrazioneDiario = 48.0;
+
+  /// Lo spazio nelle card resta invariato quando si riducono le immagini.
+  static const altezzaIllustrazioneFunzione = 72.0;
+
   /// Larghezza / altezza delle illustrazioni delle categorie (1312×1199).
   static const aspettoIllustrazione = 1.1;
 

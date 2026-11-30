@@ -15,6 +15,8 @@ import 'onboarding/widgets.dart';
 import 'avvio/splash_casa.dart';
 import 'avvio/precaricamento_casa.dart';
 import 'principale/schermata_principale.dart';
+import 'principale/schermata_casa.dart';
+import 'impostazioni/impostazioni_page.dart';
 import 'allegati/allegati_repository.dart';
 import 'attivita/attivita_repository.dart';
 import 'spese/spese_repository.dart';
@@ -172,15 +174,21 @@ Widget _schermata(OnboardingController controller, CasaStartupData dati) {
     OnboardingStep.casa => HomeChoiceScreen(controller: controller),
     // La chiave cambia con la casa: dopo "Esci" e un altro accesso si
     // crea un nuovo controller delle spese, senza quelle della casa di prima.
-    OnboardingStep.completato => SchermataPrincipale(
+    OnboardingStep.completato => SchermataCasa(
       key: ValueKey('${controller.sessione}:${controller.casa?.id}'),
-      onboarding: controller,
-      repository: dati.spese!,
-      attivita: dati.attivita!,
-      allegati: dati.allegati!(controller.casa!.id),
-      spesePrecaricate: precaricatiDellaCasa?.spese,
-      attivitaPrecaricate: precaricatiDellaCasa?.attivita,
-      adesso: dati.adesso,
+      nome: controller.profilo?.nome,
+      nomeCasa: controller.casa?.nome,
+      profiloBuilder: () => ImpostazioniPage.integrata(controller: controller),
+      walletBuilder: (onHome) => SchermataPrincipale(
+        onboarding: controller,
+        repository: dati.spese!,
+        attivita: dati.attivita!,
+        allegati: dati.allegati!(controller.casa!.id),
+        spesePrecaricate: precaricatiDellaCasa?.spese,
+        attivitaPrecaricate: precaricatiDellaCasa?.attivita,
+        adesso: dati.adesso,
+        onHome: onHome,
+      ),
     ),
   };
 }
