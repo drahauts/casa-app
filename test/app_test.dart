@@ -182,6 +182,9 @@ void main() {
       await controller.avvia();
       await mostra(tester);
 
+      await tester.ensureVisible(find.text('Wallet'));
+      await tester.tap(find.text('Wallet'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Impostazioni'));
       await tester.pumpAndSettle();
 
@@ -196,6 +199,9 @@ void main() {
       completato();
       await controller.avvia();
       await mostra(tester);
+      await tester.ensureVisible(find.text('Wallet'));
+      await tester.tap(find.text('Wallet'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Impostazioni'));
       await tester.pumpAndSettle();
 
@@ -213,6 +219,9 @@ void main() {
       completato();
       await controller.avvia();
       await mostra(tester);
+      await tester.ensureVisible(find.text('Wallet'));
+      await tester.tap(find.text('Wallet'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Impostazioni'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Esci'));

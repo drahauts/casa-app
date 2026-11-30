@@ -157,6 +157,9 @@ void main() {
   ) async {
     await vaiA(OnboardingStep.completato);
     await mostra(tester);
+    await tester.ensureVisible(find.text('Wallet'));
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Impostazioni'));
     await tester.pumpAndSettle();
     expect(find.byType(AvatarCasa), findsOneWidget);

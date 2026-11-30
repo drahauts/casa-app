@@ -20,8 +20,8 @@ import '../storico/storico_page.dart';
 import '../storico/voce_storico.dart';
 import '../ui/kit.dart';
 
-/// Lo "scheletro" dell'app dopo l'onboarding: le 4 schede e la barra in
-/// basso con il + (spec §7.5).
+/// Il Wallet: l'esperienza originale con le 4 schede e la barra in basso
+/// con il + (spec §7.5), raggiungibile dalla Home personale.
 ///
 /// Crea lo [SpeseController] e l'[AttivitaController] della casa, condivisi
 /// da tutte le schede.
@@ -36,6 +36,7 @@ class SchermataPrincipale extends StatefulWidget {
     this.attivitaPrecaricate,
     this.sceglitore,
     this.adesso = DateTime.now,
+    this.onHome,
   });
 
   final OnboardingController onboarding;
@@ -50,6 +51,7 @@ class SchermataPrincipale extends StatefulWidget {
 
   /// L'orologio: nei test si usa una data fissa.
   final DateTime Function() adesso;
+  final VoidCallback? onHome;
 
   @override
   State<SchermataPrincipale> createState() => _SchermataPrincipaleState();
@@ -196,49 +198,73 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
       body: SfondoCasa(
         child: SafeArea(
           bottom: false,
-          child: IndexedStack(
-            index: _attiva.index,
+          child: Column(
             children: [
-              DashboardPage(
-                nome: widget.onboarding.profilo?.nome ?? '',
-                controller: _spese,
-                onImpostazioni: _apriImpostazioni,
-                onCategoria: (categoria) => setState(() {
-                  _ingressoSpese++;
-                  _filtro = categoria;
-                  _prossime = false;
-                  _attiva = SchedaCasa.spese;
-                }),
-                onVediSpese: () => setState(() {
-                  _ingressoSpese++;
-                  _prossime = true;
-                  _filtro = null;
-                  _attiva = SchedaCasa.spese;
-                }),
-                onApri: (spesa) => _apriSpesa(spesa: spesa),
-                attivita: _attivita,
-                onApriAttivita: _apriAttivita,
-                onVediAttivita: () => _vai(SchedaCasa.attivita),
-                onAggiungiSpesa: () => _apriSpesa(),
-              ),
-              SpesePage(
-                controller: _spese,
-                filtro: _filtro,
-                prossime: _prossime,
-                ingresso: _ingressoSpese,
-                onTogliFiltro: () => setState(() => _filtro = null),
-                onApri: (spesa) => _apriSpesa(spesa: spesa),
-                onAggiungi: () => _apriSpesa(),
-              ),
-              AttivitaPage(
-                controller: _attivita,
-                onApri: _apriAttivita,
-                onAggiungi: _apriAttivita,
-              ),
-              StoricoPage(
-                controller: _storico,
-                onApri: _apriDalloStorico,
-                nomiMembri: _nomiMembri,
+              if (widget.onHome != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Spazi.l),
+                  child: Row(
+                    children: [
+                      PulsanteCerchio(
+                        icona: Icons.arrow_back_rounded,
+                        etichetta: 'Torna alla Home personale',
+                        onPressed: widget.onHome,
+                      ),
+                      const SizedBox(width: Spazi.s),
+                      Text(
+                        'Wallet',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ],
+                  ),
+                ),
+              Expanded(
+                child: IndexedStack(
+                  index: _attiva.index,
+                  children: [
+                    DashboardPage(
+                      nome: widget.onboarding.profilo?.nome ?? '',
+                      controller: _spese,
+                      onImpostazioni: _apriImpostazioni,
+                      onCategoria: (categoria) => setState(() {
+                        _ingressoSpese++;
+                        _filtro = categoria;
+                        _prossime = false;
+                        _attiva = SchedaCasa.spese;
+                      }),
+                      onVediSpese: () => setState(() {
+                        _ingressoSpese++;
+                        _prossime = true;
+                        _filtro = null;
+                        _attiva = SchedaCasa.spese;
+                      }),
+                      onApri: (spesa) => _apriSpesa(spesa: spesa),
+                      attivita: _attivita,
+                      onApriAttivita: _apriAttivita,
+                      onVediAttivita: () => _vai(SchedaCasa.attivita),
+                      onAggiungiSpesa: () => _apriSpesa(),
+                    ),
+                    SpesePage(
+                      controller: _spese,
+                      filtro: _filtro,
+                      prossime: _prossime,
+                      ingresso: _ingressoSpese,
+                      onTogliFiltro: () => setState(() => _filtro = null),
+                      onApri: (spesa) => _apriSpesa(spesa: spesa),
+                      onAggiungi: () => _apriSpesa(),
+                    ),
+                    AttivitaPage(
+                      controller: _attivita,
+                      onApri: _apriAttivita,
+                      onAggiungi: _apriAttivita,
+                    ),
+                    StoricoPage(
+                      controller: _storico,
+                      onApri: _apriDalloStorico,
+                      nomiMembri: _nomiMembri,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

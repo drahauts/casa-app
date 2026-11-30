@@ -174,6 +174,9 @@ void main() {
     expect(speseRepository.daPagareChiamate, 1);
     expect(attivitaRepository.aperteChiamate, 1);
 
+    await tester.ensureVisible(find.text('Wallet'));
+    await tester.tap(find.text('Wallet'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey(SchedaCasa.attivita)));
     await tester.pumpAndSettle();
     expect(attivitaRepository.aperteChiamate, 1);

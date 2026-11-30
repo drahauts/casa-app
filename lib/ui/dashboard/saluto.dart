@@ -6,10 +6,16 @@ import '../tokens.dart';
 /// "Bentornato," e sotto "{nome} 👋", con il pulsante delle Impostazioni a
 /// destra (spec §8.2).
 class Saluto extends StatelessWidget {
-  const Saluto({super.key, required this.nome, this.onImpostazioni});
+  const Saluto({
+    super.key,
+    required this.nome,
+    this.onImpostazioni,
+    this.azione,
+  });
 
   final String nome;
   final VoidCallback? onImpostazioni;
+  final Widget? azione;
 
   @override
   Widget build(BuildContext context) {
@@ -27,11 +33,12 @@ class Saluto extends StatelessWidget {
           ),
         ),
         const SizedBox(width: Spazi.s),
-        PulsanteCerchio(
-          icona: Icons.settings_rounded,
-          etichetta: 'Impostazioni',
-          onPressed: onImpostazioni,
-        ),
+        azione ??
+            PulsanteCerchio(
+              icona: Icons.settings_rounded,
+              etichetta: 'Impostazioni',
+              onPressed: onImpostazioni,
+            ),
       ],
     );
   }

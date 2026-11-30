@@ -55,3 +55,4 @@ env/*
 
 # Note di lavoro locali di Claude
 .superpowers/
+.claude/settings.local.json
