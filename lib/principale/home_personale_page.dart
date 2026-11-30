@@ -11,12 +11,14 @@ class HomePersonalePage extends StatelessWidget {
     this.nomeCasa,
     required this.onWallet,
     required this.onHome,
+    required this.onProfilo,
   });
 
   final String? nome;
   final String? nomeCasa;
   final VoidCallback onWallet;
   final VoidCallback onHome;
+  final VoidCallback onProfilo;
 
   void _inArrivo(BuildContext context) {
     ScaffoldMessenger.of(context)
@@ -36,7 +38,11 @@ class HomePersonalePage extends StatelessWidget {
       extendBody: true,
       bottomNavigationBar: SafeArea(
         top: false,
-        child: BarraPersonale(onHome: onHome, onInArrivo: inArrivo),
+        child: BarraPersonale(
+          onHome: onHome,
+          onProfilo: onProfilo,
+          onInArrivo: inArrivo,
+        ),
       ),
       body: Builder(
         builder: (context) => SfondoCasa(
@@ -155,7 +161,8 @@ class HomePersonalePage extends StatelessWidget {
                                   ),
                                   const ImmagineIcona.illustrata(
                                     Immagini.casa,
-                                    dimensione: 160,
+                                    dimensione:
+                                        Misure.illustrazioneCasaPersonale,
                                   ),
                                 ],
                               ),
@@ -225,11 +232,9 @@ class HomePersonalePage extends StatelessWidget {
                       onTap: inArrivo,
                       child: Row(
                         children: [
-                          // Nessun asset diario nel progetto: fallback nativo del kit.
-                          Icon(
-                            Icons.auto_stories_rounded,
-                            color: c.primario,
-                            size: Misure.areaMinima,
+                          const ImmagineIcona(
+                            Immagini.diario,
+                            dimensione: Misure.illustrazioneDiario,
                           ),
                           const SizedBox(width: Spazi.l),
                           Expanded(

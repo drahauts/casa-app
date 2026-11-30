@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import '../base/pulsanti.dart';
 import '../tokens.dart';
 
-/// "Bentornato," e sotto "{nome} 👋", con il pulsante delle Impostazioni a
-/// destra (spec §8.2).
+/// "Bentornato," e sotto "{nome} 👋", con un'eventuale azione a destra.
 class Saluto extends StatelessWidget {
   const Saluto({
     super.key,
@@ -32,13 +31,15 @@ class Saluto extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: Spazi.s),
-        azione ??
-            PulsanteCerchio(
-              icona: Icons.settings_rounded,
-              etichetta: 'Impostazioni',
-              onPressed: onImpostazioni,
-            ),
+        if (azione != null || onImpostazioni != null) ...[
+          const SizedBox(width: Spazi.s),
+          azione ??
+              PulsanteCerchio(
+                icona: Icons.settings_rounded,
+                etichetta: 'Impostazioni',
+                onPressed: onImpostazioni,
+              ),
+        ],
       ],
     );
   }

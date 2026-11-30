@@ -52,7 +52,6 @@ void main() {
   var vediAttivita = 0;
   CategoriaSpesa? categoria;
   var vediSpese = 0;
-  var impostazioni = 0;
 
   setUp(() {
     repo = FakeSpeseRepository(spese: _spese());
@@ -71,7 +70,6 @@ void main() {
     vediAttivita = 0;
     categoria = null;
     vediSpese = 0;
-    impostazioni = 0;
   });
 
   Future<void> mostra(
@@ -89,7 +87,6 @@ void main() {
       DashboardPage(
         nome: 'Danila',
         controller: controller,
-        onImpostazioni: () => impostazioni++,
         onCategoria: (c) => categoria = c,
         onVediSpese: () => vediSpese++,
         onApri: (_) {},
@@ -160,12 +157,12 @@ void main() {
     expect(vediSpese, 1);
   });
 
-  testWidgets('l\'ingranaggio chiama onImpostazioni', (tester) async {
+  testWidgets('il saluto del Wallet non mostra più l\'ingranaggio', (
+    tester,
+  ) async {
     await mostra(tester);
 
-    await tester.tap(find.byTooltip('Impostazioni'));
-
-    expect(impostazioni, 1);
+    expect(find.byTooltip('Impostazioni'), findsNothing);
   });
 
   testWidgets('"Da fare" mostra al massimo 3 attività e "{n} ›"', (

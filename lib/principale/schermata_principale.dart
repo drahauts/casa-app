@@ -8,7 +8,6 @@ import '../attivita/attivita_form_page.dart';
 import '../attivita/attivita_page.dart';
 import '../attivita/attivita_repository.dart';
 import '../dashboard/dashboard_page.dart';
-import '../impostazioni/impostazioni_page.dart';
 import '../onboarding/onboarding_controller.dart';
 import '../spese/modifica_spesa_page.dart';
 import '../spese/spesa.dart';
@@ -181,14 +180,6 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
     );
   }
 
-  void _apriImpostazioni() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ImpostazioniPage(controller: widget.onboarding),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -225,7 +216,6 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
                     DashboardPage(
                       nome: widget.onboarding.profilo?.nome ?? '',
                       controller: _spese,
-                      onImpostazioni: _apriImpostazioni,
                       onCategoria: (categoria) => setState(() {
                         _ingressoSpese++;
                         _filtro = categoria;

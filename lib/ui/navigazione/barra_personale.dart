@@ -7,17 +7,23 @@ import '../base/superficie_vetro.dart';
 import '../colori.dart';
 import '../tokens.dart';
 
-/// Solo Home è una destinazione disponibile: le altre voci non selezionano
-/// schede inesistenti. Questa barra viene montata solo sulla Home personale.
+enum SchedaPersonale { home, profilo }
+
+/// La navigazione principale di Casa. Le destinazioni future mostrano
+/// il messaggio senza cambiare la scheda selezionata.
 class BarraPersonale extends StatelessWidget {
   const BarraPersonale({
     super.key,
     required this.onHome,
+    required this.onProfilo,
     required this.onInArrivo,
+    this.attiva = SchedaPersonale.home,
   });
 
   final VoidCallback onHome;
+  final VoidCallback onProfilo;
   final VoidCallback onInArrivo;
+  final SchedaPersonale attiva;
 
   @override
   Widget build(BuildContext context) {
@@ -70,8 +76,16 @@ class BarraPersonale extends StatelessWidget {
                         child: _VocePersonale(
                           etichetta: etichetta,
                           icona: icona,
-                          attiva: etichetta == 'Home',
-                          onTap: etichetta == 'Home' ? onHome : onInArrivo,
+                          attiva: switch (etichetta) {
+                            'Home' => attiva == SchedaPersonale.home,
+                            'Profilo' => attiva == SchedaPersonale.profilo,
+                            _ => false,
+                          },
+                          onTap: switch (etichetta) {
+                            'Home' => onHome,
+                            'Profilo' => onProfilo,
+                            _ => onInArrivo,
+                          },
                         ),
                       ),
                     ),

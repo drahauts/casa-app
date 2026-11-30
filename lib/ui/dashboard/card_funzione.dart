@@ -37,11 +37,11 @@ class CardFunzione extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              height: Misure.illustrazioneRiquadro - Spazi.xl,
+              height: Misure.altezzaIllustrazioneFunzione,
               child: Center(
                 child: ImmagineIcona.illustrata(
                   immagine,
-                  dimensione: Misure.illustrazioneRiquadro - Spazi.m,
+                  dimensione: Misure.illustrazioneFunzione,
                 ),
               ),
             ),

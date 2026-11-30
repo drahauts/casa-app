@@ -11,6 +11,7 @@ abstract final class Immagini {
   static const archivio = 'assets/icon/archive.png';
   static const persone = 'assets/icon/person.png';
   static const impostazioni = 'assets/icon/settings.png';
+  static const diario = 'assets/icon/diary.png';
   static const casa = 'assets/icon/casa_house.png';
   static const condominio = 'assets/icon/condominio.png';
   static const manutenzione = 'assets/icon/manutenzion.png';
@@ -100,15 +101,21 @@ class ImmagineIcona extends StatelessWidget {
     );
     final sagoma = _ritaglia ? _sagome[percorso] : null;
     if (sagoma == null) return immagine;
-    return ClipRect(
-      child: Align(
-        widthFactor: sagoma.width,
-        heightFactor: sagoma.height,
-        alignment: Alignment(
-          2 * sagoma.left / (1 - sagoma.width) - 1,
-          2 * sagoma.top / (1 - sagoma.height) - 1,
+    // La sagoma è misurata sul quadrato originale: i vincoli della card
+    // devono ridurre l'intera sagoma, senza deformare quel quadrato prima
+    // del ritaglio dei soli margini trasparenti.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: ClipRect(
+        child: Align(
+          widthFactor: sagoma.width,
+          heightFactor: sagoma.height,
+          alignment: Alignment(
+            2 * sagoma.left / (1 - sagoma.width) - 1,
+            2 * sagoma.top / (1 - sagoma.height) - 1,
+          ),
+          child: immagine,
         ),
-        child: immagine,
       ),
     );
   }

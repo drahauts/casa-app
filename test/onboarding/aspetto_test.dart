@@ -152,15 +152,10 @@ void main() {
     expect(find.text('D'), findsOneWidget);
   });
 
-  testWidgets('le Impostazioni usano AvatarCasa e CardCodiceInvito', (
-    tester,
-  ) async {
+  testWidgets('il Profilo usa AvatarCasa e CardCodiceInvito', (tester) async {
     await vaiA(OnboardingStep.completato);
     await mostra(tester);
-    await tester.ensureVisible(find.text('Wallet'));
-    await tester.tap(find.text('Wallet'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Impostazioni'));
+    await tester.tap(find.text('Profilo'));
     await tester.pumpAndSettle();
     expect(find.byType(AvatarCasa), findsOneWidget);
     expect(find.byType(CardCodiceInvito), findsOneWidget);

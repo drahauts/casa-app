@@ -244,13 +244,12 @@ void main() {
     expect(find.text('Nuova spesa'), findsOneWidget);
   });
 
-  testWidgets('l\'ingranaggio apre le Impostazioni', (tester) async {
+  testWidgets('il Wallet non espone più il vecchio accesso al Profilo', (
+    tester,
+  ) async {
     await mostra(tester);
-
-    await tester.tap(find.byTooltip('Impostazioni'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Codice invito: ABCD2345'), findsOneWidget);
+    expect(find.byTooltip('Impostazioni'), findsNothing);
+    expect(find.text('Danila 👋'), findsOneWidget);
   });
 
   testWidgets('a 1,5× non va in overflow', (tester) async {

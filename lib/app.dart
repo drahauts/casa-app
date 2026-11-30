@@ -16,6 +16,7 @@ import 'avvio/splash_casa.dart';
 import 'avvio/precaricamento_casa.dart';
 import 'principale/schermata_principale.dart';
 import 'principale/schermata_casa.dart';
+import 'impostazioni/impostazioni_page.dart';
 import 'allegati/allegati_repository.dart';
 import 'attivita/attivita_repository.dart';
 import 'spese/spese_repository.dart';
@@ -177,6 +178,11 @@ Widget _schermata(OnboardingController controller, CasaStartupData dati) {
       key: ValueKey('${controller.sessione}:${controller.casa?.id}'),
       nome: controller.profilo?.nome,
       nomeCasa: controller.casa?.nome,
+      profiloBuilder: (navigazione) => ImpostazioniPage(
+        controller: controller,
+        titolo: 'Profilo',
+        navigazione: navigazione,
+      ),
       walletBuilder: (onHome) => SchermataPrincipale(
         onboarding: controller,
         repository: dati.spese!,

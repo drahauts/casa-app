@@ -175,17 +175,12 @@ void main() {
       expect(spese.daPagareChiamate, 1);
     });
 
-    testWidgets('dalle Impostazioni si vedono nome, casa e codice', (
-      tester,
-    ) async {
+    testWidgets('dal Profilo si vedono nome, casa e codice', (tester) async {
       completato();
       await controller.avvia();
       await mostra(tester);
 
-      await tester.ensureVisible(find.text('Wallet'));
-      await tester.tap(find.text('Wallet'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Impostazioni'));
+      await tester.tap(find.text('Profilo'));
       await tester.pumpAndSettle();
 
       expect(find.text('Danila'), findsOneWidget);
@@ -193,16 +188,13 @@ void main() {
       expect(find.text('Codice invito: ABCD2345'), findsOneWidget);
     });
 
-    testWidgets('"Esci" dalle Impostazioni porta a "Benvenuto a Casa"', (
+    testWidgets('"Esci" dal Profilo porta a "Benvenuto a Casa"', (
       tester,
     ) async {
       completato();
       await controller.avvia();
       await mostra(tester);
-      await tester.ensureVisible(find.text('Wallet'));
-      await tester.tap(find.text('Wallet'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Impostazioni'));
+      await tester.tap(find.text('Profilo'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Esci'));
@@ -219,10 +211,7 @@ void main() {
       completato();
       await controller.avvia();
       await mostra(tester);
-      await tester.ensureVisible(find.text('Wallet'));
-      await tester.tap(find.text('Wallet'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Impostazioni'));
+      await tester.tap(find.text('Profilo'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Esci'));
       await tester.pumpAndSettle();
