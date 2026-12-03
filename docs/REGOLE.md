@@ -86,7 +86,7 @@
 
 ## 5. Git e verifiche
 
-- **G1. Branch.** `main` è la versione stabile, `develop` è l'integrazione. Ogni task parte da `develop` su un branch `feature/…`, `fix/…`, `refactor/…`, `style/…`, `chore/…` o `docs/…`. Il lavoro entra in `develop` con una PR; `develop` entra in `main` con una PR quando lo decide il product owner. Nessun push diretto su `main` o `develop`.
+- **G1. Branch.** `main` è la versione stabile, `develop` è l'integrazione. Ogni task parte da `develop` su un branch `feature/…`, `fix/…`, `refactor/…`, `style/…`, `chore/…`, `docs/…` o `ci/…` (per la CI e i workflow di GitHub). Il lavoro entra in `develop` con una PR; `develop` entra in `main` con una PR quando lo decide il product owner. Nessun push diretto su `main` o `develop`.
 - **G2. Un task = un branch = una PR.** Lavori non collegati non si mescolano.
 - **G3. Commit.** Formato `tipo: descrizione`, tipo in inglese (`feat`, `fix`, `refactor`, `test`, `docs`, `style`, `chore`, `ci`), descrizione in italiano. Commit piccoli e con un solo scopo.
 - **G4. Autonomia degli agenti.** Commit e push sul proprio branch sono liberi; l'agente apre da solo la PR verso `develop`. **Unire** una PR spetta al product owner. Un agente può unirla solo con il **consenso esplicito** del product owner:
