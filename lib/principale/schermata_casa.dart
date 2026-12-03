@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../ui/kit.dart';
-import 'home_personale_page.dart';
+import 'schermata_principale.dart' show RichiestaScheda;
+import 'schermate/home_personale_page.dart';
 
 /// Un solo Navigator: Wallet e Profilo usano la cronologia della route
 /// principale. I moduli del Wallet mantengono le route esistenti.
@@ -17,7 +18,10 @@ class SchermataCasa extends StatefulWidget {
 
   final String? nome;
   final String? nomeCasa;
-  final Widget Function(VoidCallback onHome) walletBuilder;
+  /// Il Wallet. [richiesta] è la scheda chiesta dalla Home (Attività, come
+  /// ponte temporaneo) oppure null per riaprire l'ultima scheda visitata.
+  final Widget Function(VoidCallback onHome, RichiestaScheda? richiesta)
+  walletBuilder;
   final Widget Function() profiloBuilder;
 
   @override
@@ -27,6 +31,23 @@ class SchermataCasa extends StatefulWidget {
 class _SchermataCasaState extends State<SchermataCasa> {
   LocalHistoryEntry? _ingresso;
   int _destinazione = 0;
+  RichiestaScheda? _richiesta;
+  String _iconaIngresso = Immagini.portafoglio;
+
+  void _apriWallet() {
+    _iconaIngresso = Immagini.portafoglio;
+    _apri(1);
+  }
+
+  /// Ponte temporaneo: Attività vive ancora dentro il Wallet.
+  void _apriAttivita() {
+    _iconaIngresso = Immagini.calendario;
+    _richiesta = RichiestaScheda(
+      SchedaCasa.attivita,
+      (_richiesta?.numero ?? 0) + 1,
+    );
+    _apri(1);
+  }
 
   void _apri(int destinazione) {
     if (_destinazione == destinazione) return;
@@ -65,7 +86,7 @@ class _SchermataCasaState extends State<SchermataCasa> {
   @override
   Widget build(BuildContext context) {
     return TransizioneModulo(
-      ingresso: const IngressoModulo(immagine: Immagini.portafoglio),
+      ingresso: IngressoModulo(immagine: _iconaIngresso),
       attivo: _destinazione == 1,
       // Un solo contenitore per entrambe le destinazioni: sfondo e barra
       // non cambiano dimensioni né posizione quando si apre il Profilo.
@@ -90,7 +111,8 @@ class _SchermataCasaState extends State<SchermataCasa> {
               HomePersonalePage(
                 nome: widget.nome,
                 nomeCasa: widget.nomeCasa,
-                onWallet: () => _apri(1),
+                onWallet: _apriWallet,
+                onAttivita: _apriAttivita,
               ),
               // L'avatar viene caricato solo quando si apre il Profilo.
               if (_destinazione == 2)
@@ -101,7 +123,7 @@ class _SchermataCasaState extends State<SchermataCasa> {
           ),
         ),
       ),
-      destinazione: widget.walletBuilder(_tornaHome),
+      destinazione: widget.walletBuilder(_tornaHome, _richiesta),
     );
   }
 }

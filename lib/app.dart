@@ -179,7 +179,7 @@ Widget _schermata(OnboardingController controller, CasaStartupData dati) {
       nome: controller.profilo?.nome,
       nomeCasa: controller.casa?.nome,
       profiloBuilder: () => ImpostazioniPage.integrata(controller: controller),
-      walletBuilder: (onHome) => SchermataPrincipale(
+      walletBuilder: (onHome, richiesta) => SchermataPrincipale(
         onboarding: controller,
         repository: dati.spese!,
         attivita: dati.attivita!,
@@ -188,6 +188,7 @@ Widget _schermata(OnboardingController controller, CasaStartupData dati) {
         attivitaPrecaricate: precaricatiDellaCasa?.attivita,
         adesso: dati.adesso,
         onHome: onHome,
+        richiesta: richiesta,
       ),
     ),
   };

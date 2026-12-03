@@ -19,6 +19,26 @@ import '../storico/storico_page.dart';
 import '../storico/voce_storico.dart';
 import '../ui/kit.dart';
 
+/// Una richiesta, dalla Home, di mostrare una scheda del Wallet. Il [numero]
+/// cambia a ogni richiesta: così si può chiedere di nuovo la stessa scheda
+/// dopo averne aperta un'altra.
+@immutable
+class RichiestaScheda {
+  const RichiestaScheda(this.scheda, this.numero);
+
+  final SchedaCasa scheda;
+  final int numero;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RichiestaScheda &&
+      other.scheda == scheda &&
+      other.numero == numero;
+
+  @override
+  int get hashCode => Object.hash(scheda, numero);
+}
+
 /// Il Wallet: l'esperienza originale con le 4 schede e la barra in basso
 /// con il + (spec §7.5), raggiungibile dalla Home personale.
 ///
@@ -36,6 +56,7 @@ class SchermataPrincipale extends StatefulWidget {
     this.sceglitore,
     this.adesso = DateTime.now,
     this.onHome,
+    this.richiesta,
   });
 
   final OnboardingController onboarding;
@@ -51,6 +72,10 @@ class SchermataPrincipale extends StatefulWidget {
   /// L'orologio: nei test si usa una data fissa.
   final DateTime Function() adesso;
   final VoidCallback? onHome;
+
+  /// La scheda da mostrare all'apertura (o quando la richiesta cambia).
+  /// Null: resta la scheda dell'ultima visita.
+  final RichiestaScheda? richiesta;
 
   @override
   State<SchermataPrincipale> createState() => _SchermataPrincipaleState();
@@ -94,6 +119,17 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
       attivita: widget.attivita,
       oggi: widget.adesso,
     );
+    final richiesta = widget.richiesta;
+    if (richiesta != null) _mostra(richiesta.scheda);
+  }
+
+  @override
+  void didUpdateWidget(SchermataPrincipale vecchio) {
+    super.didUpdateWidget(vecchio);
+    final richiesta = widget.richiesta;
+    if (richiesta != null && richiesta != vecchio.richiesta) {
+      _vai(richiesta.scheda);
+    }
   }
 
   @override
@@ -104,8 +140,10 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
     super.dispose();
   }
 
-  void _vai(SchedaCasa scheda) {
-    setState(() => _attiva = scheda);
+  void _vai(SchedaCasa scheda) => setState(() => _mostra(scheda));
+
+  void _mostra(SchedaCasa scheda) {
+    _attiva = scheda;
     // Aprendo la scheda si rilegge: l'altra persona può aver cambiato qualcosa.
     if (scheda == SchedaCasa.attivita && _attivitaVisitata) {
       _attivita.carica();

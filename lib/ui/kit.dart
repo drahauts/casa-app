@@ -14,7 +14,6 @@ export 'categorie.dart';
 export 'colori.dart';
 export 'cornice_casa.dart';
 export 'dashboard/card_totale.dart';
-export 'dashboard/card_funzione.dart';
 export 'dashboard/card_scadenze.dart';
 export 'dashboard/carosello_categorie.dart';
 export 'dashboard/griglia_bento.dart';
