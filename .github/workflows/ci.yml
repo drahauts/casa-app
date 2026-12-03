@@ -1,17 +1,20 @@
 name: CI
 
+# Gira su ogni PR (qualunque branch di destinazione, quindi anche develop)
+# e su ogni push nei due branch principali: main (stabile) e develop (integrazione).
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
 
 permissions:
   contents: read
 
-# Un nuovo push annulla la CI ancora in corso sullo stesso ramo.
+# Su una PR un nuovo push annulla la CI ancora in corso sullo stesso ramo.
+# Su main e develop no: ogni unione va verificata, anche se ne arriva subito un'altra.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
