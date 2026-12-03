@@ -28,12 +28,28 @@ void main() {
     expect(scelta, SchedaCasa.spese);
   });
 
-  testWidgets('BarraCasa: 4 voci con le icone della spec', (tester) async {
+  testWidgets('BarraCasa: 3 voci con le icone, Attività non c’è', (
+    tester,
+  ) async {
     await mostraNelKit(tester, barra());
     for (final s in SchedaCasa.values) {
       expect(find.text(s.etichetta), findsOneWidget);
       expect(find.byIcon(s.icona), findsOneWidget);
     }
+    expect(find.text('Attività'), findsNothing);
+  });
+
+  testWidgets('BarraCasa: il + resta al centro con tre voci', (tester) async {
+    await mostraNelKit(tester, barra());
+    expect(
+      tester.getCenter(find.byKey(const Key('cerchio-piu'))).dx,
+      closeTo(tester.getCenter(find.byType(BarraCasa)).dx, 0.5),
+    );
+    // Home e Spese a sinistra del +, Storico a destra.
+    final piu = tester.getCenter(find.byKey(const Key('cerchio-piu'))).dx;
+    expect(tester.getCenter(find.text('Home')).dx, lessThan(piu));
+    expect(tester.getCenter(find.text('Spese')).dx, lessThan(piu));
+    expect(tester.getCenter(find.text('Storico')).dx, greaterThan(piu));
   });
 
   testWidgets('BarraCasa: la voce attiva è selezionata per lo screen reader', (
@@ -84,10 +100,7 @@ void main() {
   });
 
   testWidgets('PulsantePiu: cerchio di 52 con l\'icona add', (tester) async {
-    await mostraNelKit(
-      tester,
-      Center(child: PulsantePiu(onPressed: () {})),
-    );
+    await mostraNelKit(tester, Center(child: PulsantePiu(onPressed: () {})));
     expect(find.byIcon(Icons.add_rounded), findsOneWidget);
     expect(
       tester.getSize(find.byKey(const Key('cerchio-piu'))),
@@ -95,27 +108,28 @@ void main() {
     );
   });
 
-  testWidgets('il foglio di scelta restituisce la scelta', (tester) async {
-    SceltaAggiunta? risultato;
+  testWidgets('PiuGalleggiante: il + dove sta nella BarraCasa', (tester) async {
+    var premuto = false;
     await mostraNelKit(
       tester,
-      Builder(
-        builder: (context) => TextButton(
-          onPressed: () async => risultato = await mostraFoglioScelta(context),
-          child: const Text('apri'),
-        ),
+      Align(
+        alignment: Alignment.bottomCenter,
+        child: PiuGalleggiante(onPressed: () => premuto = true),
       ),
     );
-    await tester.tap(find.text('apri'));
-    await tester.pumpAndSettle();
-    expect(find.text('Cosa vuoi aggiungere?'), findsOneWidget);
-    expect(find.text('Attività'), findsOneWidget);
+    final daSolo = tester.getRect(find.byKey(const Key('cerchio-piu')));
+    await tester.tap(find.byTooltip('Aggiungi'));
+    expect(premuto, isTrue);
 
-    await tester.tap(find.text('Spesa'));
-    await tester.pumpAndSettle();
-    expect(risultato, SceltaAggiunta.spesa);
-    expect(find.text('Cosa vuoi aggiungere?'), findsNothing);
+    // Nella barra il + sta (quasi) nello stesso punto: la barra vera può
+    // essere qualche pixel più alta della minima, se il testo lo chiede.
+    await mostraNelKit(tester, barra());
+    final inBarra = tester.getRect(find.byKey(const Key('cerchio-piu')));
+    expect(inBarra.size, daSolo.size);
+    expect(inBarra.center.dx, daSolo.center.dx);
+    expect(inBarra.center.dy, closeTo(daSolo.center.dy, 4));
   });
+
 
   for (final luminosita in Brightness.values) {
     testWidgets('BarraCasa a 1,5× non va in overflow ($luminosita)', (

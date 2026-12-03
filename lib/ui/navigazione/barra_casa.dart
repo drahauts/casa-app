@@ -6,11 +6,11 @@ import 'package:flutter/semantics.dart';
 import '../colori.dart';
 import '../tokens.dart';
 
-/// Le 4 schede principali dell'app (spec §7.7, §8.4).
+/// Le schede del Wallet (spec §7.7, §8.4). Attività è un modulo a sé e non
+/// sta più qui (spec 2026-12-03-attivita-modulo).
 enum SchedaCasa {
   home('Home', Icons.home_rounded),
   spese('Spese', Icons.euro_rounded),
-  attivita('Attività', Icons.task_alt_rounded),
   storico('Storico', Icons.history_rounded);
 
   const SchedaCasa(this.etichetta, this.icona);
@@ -40,8 +40,13 @@ class BarraCasa extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = CasaColori.of(context);
     final angoli = BorderRadius.circular(Raggi.extra);
-    Widget voce(SchedaCasa s) => Expanded(
-      child: _Voce(scheda: s, attiva: s == attiva, onTap: () => onCambia(s)),
+    Widget voce(SchedaCasa s) =>
+        _Voce(scheda: s, attiva: s == attiva, onTap: () => onCambia(s));
+    // Il + resta al centro: le voci si dividono in due lati larghi uguali.
+    const schede = SchedaCasa.values;
+    final meta = (schede.length + 1) ~/ 2;
+    Widget lato(List<SchedaCasa> voci) => Expanded(
+      child: Row(children: [for (final s in voci) Expanded(child: voce(s))]),
     );
     final barra = DecoratedBox(
       decoration: BoxDecoration(
@@ -65,18 +70,16 @@ class BarraCasa extends StatelessWidget {
               border: Border.all(color: c.vetroBordo),
             ),
             padding: const EdgeInsets.symmetric(horizontal: Spazi.xs),
-            // Per lo screen reader è una barra di schede ("scheda 2 di 4").
+            // Per lo screen reader è una barra di schede ("scheda 2 di 3").
             child: Semantics(
               container: true,
               role: SemanticsRole.tabBar,
               child: Row(
                 children: [
-                  voce(SchedaCasa.home),
-                  voce(SchedaCasa.spese),
+                  lato(schede.sublist(0, meta)),
                   // Lo spazio sotto il +.
                   const SizedBox(width: Misure.pulsantePiu + Spazi.s),
-                  voce(SchedaCasa.attivita),
-                  voce(SchedaCasa.storico),
+                  lato(schede.sublist(meta)),
                 ],
               ),
             ),
@@ -178,7 +181,32 @@ class _Voce extends StatelessWidget {
   }
 }
 
+/// Il + da solo, nella stessa posizione che ha nella [BarraCasa]: per i
+/// moduli senza schede (Attività). Va in `Scaffold.bottomNavigationBar`,
+/// con `extendBody`, così il contenuto scorre sotto e lascia il suo spazio.
+class PiuGalleggiante extends StatelessWidget {
+  const PiuGalleggiante({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    // Stessa altezza della BarraCasa e il + alla stessa distanza dal fondo:
+    // passando dal Wallet ad Attività il + non si sposta.
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: Misure.marginBarra,
+        bottom:
+            Misure.marginBarra + Misure.altezzaBarra - Misure.pulsantePiu / 2,
+      ),
+      // heightFactor: alto quanto il +, non quanto lo spazio disponibile.
+      child: Center(heightFactor: 1, child: PulsantePiu(onPressed: onPressed)),
+    );
+  }
+}
+
 /// Il + rotondo in sfumatura al centro della barra (spec §8.4).
+
 class PulsantePiu extends StatelessWidget {
   const PulsantePiu({super.key, required this.onPressed});
 

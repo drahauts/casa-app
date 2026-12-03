@@ -6,7 +6,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../impostazioni/impostazioni_page.dart';
 import '../onboarding/onboarding_controller.dart';
 import '../onboarding/onboarding_page.dart';
+import '../principale/schermata_attivita.dart';
 import '../principale/schermata_casa.dart';
+
 import '../principale/schermata_principale.dart';
 import '../sessione/sessione.dart';
 import 'rotte.dart';
@@ -72,7 +74,7 @@ GoRouter router(Ref ref) {
   return router;
 }
 
-/// Home, Wallet e Profilo della Casa attiva.
+/// Home, Wallet, Attività e Profilo della Casa attiva.
 class PaginaCasa extends ConsumerWidget {
   const PaginaCasa({
     super.key,
@@ -96,13 +98,21 @@ class PaginaCasa extends ConsumerWidget {
       destinazione: destinazione,
       onDestinazione: onDestinazione,
       profiloBuilder: () => const ImpostazioniPage.integrata(),
-      walletBuilder: (onHome, richiesta) => casa == null
+      walletBuilder: (onHome) => casa == null
           // Solo per un attimo, mentre la sessione cambia.
           ? const SizedBox.shrink()
           : SchermataPrincipale(
               homeId: casa.id,
               onHome: onHome,
-              richiesta: richiesta,
+              // "Vedi tutte" passa dal router, come ogni destinazione.
+              onAttivita: () => onDestinazione(DestinazioneCasa.attivita),
+            ),
+      attivitaBuilder: (onHome, apertura) => casa == null
+          ? const SizedBox.shrink()
+          : SchermataAttivita(
+              homeId: casa.id,
+              onHome: onHome,
+              apertura: apertura,
             ),
     );
   }

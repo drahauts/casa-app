@@ -2,13 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../router/rotte.dart';
 import '../ui/kit.dart';
-import 'schermata_principale.dart' show RichiestaScheda;
 import 'schermate/home_personale_page.dart';
 
-/// Home, Wallet e Profilo in un solo contenitore: il Wallet usa la cronologia
-/// della route principale (una `LocalHistoryEntry`), così Back torna alla Home.
-/// I moduli del Wallet mantengono le route esistenti.
-/// La transizione conserva controller, filtri e scroll quando si torna Home.
+/// Home, Wallet, Attività e Profilo in un solo contenitore. Wallet e Attività
+/// sono moduli: si aprono con l'ingresso animato e usano la cronologia della
+/// route principale (una `LocalHistoryEntry`), così Back torna alla Home.
+/// Restano montati dietro la Home: controller, filtri e scroll si ritrovano.
 ///
 /// Con il router, [destinazione] arriva dall'indirizzo e [onDestinazione]
 /// lo aggiorna: il cambio sullo schermo è immediato, l'indirizzo lo segue.
@@ -21,6 +20,7 @@ class SchermataCasa extends StatefulWidget {
     this.destinazione = DestinazioneCasa.home,
     this.onDestinazione,
     required this.walletBuilder,
+    required this.attivitaBuilder,
     required this.profiloBuilder,
   });
 
@@ -29,10 +29,12 @@ class SchermataCasa extends StatefulWidget {
   final DestinazioneCasa destinazione;
   final ValueChanged<DestinazioneCasa>? onDestinazione;
 
-  /// Il Wallet. [richiesta] è la scheda chiesta dalla Home (Attività, come
-  /// ponte temporaneo) oppure null per riaprire l'ultima scheda visitata.
-  final Widget Function(VoidCallback onHome, RichiestaScheda? richiesta)
-  walletBuilder;
+  /// Il Wallet, costruito subito: resta pronto dietro la Home.
+  final Widget Function(VoidCallback onHome) walletBuilder;
+
+  /// Il modulo Attività, costruito alla prima apertura. [apertura] cresce a
+  /// ogni apertura (vedi `ModuloAttivitaPage.apertura`).
+  final Widget Function(VoidCallback onHome, int apertura) attivitaBuilder;
   final Widget Function() profiloBuilder;
 
   @override
@@ -42,13 +44,17 @@ class SchermataCasa extends StatefulWidget {
 class _SchermataCasaState extends State<SchermataCasa> {
   LocalHistoryEntry? _ingresso;
   var _destinazione = DestinazioneCasa.home;
-  RichiestaScheda? _richiesta;
-  String _iconaIngresso = Immagini.portafoglio;
 
-  /// L'ultima apertura è passata dal ponte Attività.
-  var _dalPonte = false;
+  /// L'ultimo modulo aperto: resta mostrato anche mentre si torna alla Home,
+  /// durante la dissolvenza.
+  var _modulo = DestinazioneCasa.wallet;
 
-  int get _prossimoNumero => (_richiesta?.numero ?? 0) + 1;
+  /// Quante volte si è aperto Attività (0: mai, non è ancora costruito).
+  var _apertureAttivita = 0;
+
+  bool get _nelModulo =>
+      _destinazione == DestinazioneCasa.wallet ||
+      _destinazione == DestinazioneCasa.attivita;
 
   @override
   void initState() {
@@ -64,41 +70,19 @@ class _SchermataCasaState extends State<SchermataCasa> {
     if (widget.destinazione != vecchio.destinazione) _seguiIndirizzo();
   }
 
-  /// L'indirizzo è cambiato da fuori (Back del browser, link): si apre o si
-  /// chiude la destinazione. Dopo il frame, perché la cronologia della route
-  /// non si modifica mentre si costruisce.
+  /// L'indirizzo è cambiato da fuori (Back del browser, link, "Vedi tutte"
+  /// nel Wallet): si apre o si chiude la destinazione. Dopo il frame, perché
+  /// la cronologia della route non si modifica mentre si costruisce.
   void _seguiIndirizzo() {
     if (widget.destinazione == _destinazione) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || widget.destinazione == _destinazione) return;
-      switch (widget.destinazione) {
-        case DestinazioneCasa.home:
-          _tornaHome();
-        case DestinazioneCasa.wallet:
-          _iconaIngresso = Immagini.portafoglio;
-          _apri(DestinazioneCasa.wallet);
-        case DestinazioneCasa.profilo:
-          _apri(DestinazioneCasa.profilo);
+      if (widget.destinazione == DestinazioneCasa.home) {
+        _tornaHome();
+      } else {
+        _apri(widget.destinazione);
       }
     });
-  }
-
-  void _apriWallet() {
-    _iconaIngresso = Immagini.portafoglio;
-    // Dopo il ponte il Wallet torna alla scheda che aveva prima.
-    if (_dalPonte) {
-      _richiesta = RichiestaScheda.wallet(_prossimoNumero);
-      _dalPonte = false;
-    }
-    _apri(DestinazioneCasa.wallet);
-  }
-
-  /// Ponte temporaneo: Attività vive ancora dentro il Wallet.
-  void _apriAttivita() {
-    _iconaIngresso = Immagini.calendario;
-    _richiesta = RichiestaScheda.attivita(_prossimoNumero);
-    _dalPonte = true;
-    _apri(DestinazioneCasa.wallet);
   }
 
   void _apri(DestinazioneCasa destinazione) {
@@ -124,6 +108,8 @@ class _SchermataCasaState extends State<SchermataCasa> {
     setState(() {
       _ingresso = ingresso;
       _destinazione = destinazione;
+      if (_nelModulo) _modulo = destinazione;
+      if (destinazione == DestinazioneCasa.attivita) _apertureAttivita++;
     });
     _avvisaIndirizzo();
   }
@@ -152,9 +138,12 @@ class _SchermataCasaState extends State<SchermataCasa> {
   @override
   Widget build(BuildContext context) {
     final profilo = _destinazione == DestinazioneCasa.profilo;
+    final attivita = _modulo == DestinazioneCasa.attivita;
     return TransizioneModulo(
-      ingresso: IngressoModulo(immagine: _iconaIngresso),
-      attivo: _destinazione == DestinazioneCasa.wallet,
+      ingresso: IngressoModulo(
+        immagine: attivita ? Immagini.calendario : Immagini.portafoglio,
+      ),
+      attivo: _nelModulo,
       // Un solo contenitore per entrambe le destinazioni: sfondo e barra
       // non cambiano dimensioni né posizione quando si apre il Profilo.
       origine: SfondoCasa(
@@ -176,8 +165,8 @@ class _SchermataCasaState extends State<SchermataCasa> {
               HomePersonalePage(
                 nome: widget.nome,
                 nomeCasa: widget.nomeCasa,
-                onWallet: _apriWallet,
-                onAttivita: _apriAttivita,
+                onWallet: () => _apri(DestinazioneCasa.wallet),
+                onAttivita: () => _apri(DestinazioneCasa.attivita),
               ),
               // L'avatar viene caricato solo quando si apre il Profilo.
               if (profilo) widget.profiloBuilder() else const SizedBox.shrink(),
@@ -185,7 +174,18 @@ class _SchermataCasaState extends State<SchermataCasa> {
           ),
         ),
       ),
-      destinazione: widget.walletBuilder(_tornaHome, _richiesta),
+      // Wallet e Attività restano montati insieme: si vede l'ultimo aperto.
+      destinazione: IndexedStack(
+        index: attivita ? 1 : 0,
+        sizing: StackFit.expand,
+        children: [
+          widget.walletBuilder(_tornaHome),
+          if (_apertureAttivita > 0)
+            widget.attivitaBuilder(_tornaHome, _apertureAttivita)
+          else
+            const SizedBox.shrink(),
+        ],
+      ),
     );
   }
 }

@@ -112,10 +112,7 @@ class _CatalogoPageState extends State<CatalogoPage> {
                   BarraCasa(
                     attiva: _scheda,
                     onCambia: (s) => setState(() => _scheda = s),
-                    onPiu: () async {
-                      final scelta = await mostraFoglioScelta(context);
-                      if (scelta != null) _messaggio('Scelta: ${scelta.name}');
-                    },
+                    onPiu: () => _messaggio('Aggiungi'),
                   ),
                 ],
               ),
@@ -338,10 +335,7 @@ class _CatalogoPageState extends State<CatalogoPage> {
       },
       child: const Text('Scegli una data'),
     ),
-    TextButton(
-      onPressed: () => mostraFoglioScelta(context),
-      child: const Text('Apri il foglio di scelta'),
-    ),
+    PiuGalleggiante(onPressed: () => _messaggio('Aggiungi (da solo)')),
   ]);
 
   List<Widget> _campi() => _sezione('Campi e controlli', [

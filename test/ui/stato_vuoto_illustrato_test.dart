@@ -20,15 +20,16 @@ Widget _schermata(String asset, String etichetta, VoidCallback onAzione) =>
               onAzione: onAzione,
             ),
           ),
+          // Spese sta nel Wallet, con la barra; Attività ha solo il +.
           bottomNavigationBar: SafeArea(
             top: false,
-            child: BarraCasa(
-              attiva: asset == Immagini.calendario
-                  ? SchedaCasa.attivita
-                  : SchedaCasa.spese,
-              onCambia: (_) {},
-              onPiu: () {},
-            ),
+            child: asset == Immagini.calendario
+                ? PiuGalleggiante(onPressed: () {})
+                : BarraCasa(
+                    attiva: SchedaCasa.spese,
+                    onCambia: (_) {},
+                    onPiu: () {},
+                  ),
           ),
         ),
       ),
@@ -127,13 +128,13 @@ void main() {
           );
           final cima = tester.getTopLeft(illustrazione).dy;
           final fondo = tester.getBottomLeft(pulsante).dy;
-          final cimaBarra = tester.getTopLeft(find.byType(BarraCasa)).dy;
+          final cimaBarra = tester.getTopLeft(find.byType(PiuGalleggiante)).dy;
           if (fondo - cima + Spazi.l * 2 <= cimaBarra - 24) {
             expect((cima + fondo) / 2, closeTo((24 + cimaBarra) / 2, 1));
           }
           expect(
             tester.getBottomLeft(pulsante).dy,
-            lessThanOrEqualTo(tester.getTopLeft(find.byType(BarraCasa)).dy),
+            lessThanOrEqualTo(cimaBarra),
           );
           expect(tester.getSize(pulsante).height, greaterThanOrEqualTo(48));
           await tester.tap(find.text('Nuova attività'));

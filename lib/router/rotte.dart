@@ -11,11 +11,12 @@ abstract final class Rotte {
 }
 
 /// Le destinazioni dentro la Casa. Hanno indirizzi diversi ma la stessa
-/// pagina: il Wallet resta montato quando si torna alla Home e conserva il
-/// suo stato (controller, filtri, scroll).
+/// pagina: Wallet e Attività restano montati quando si torna alla Home e
+/// conservano il loro stato (controller, filtri, scroll).
 enum DestinazioneCasa {
   home('/home'),
   wallet('/wallet'),
+  attivita('/attivita'),
   profilo('/profilo');
 
   const DestinazioneCasa(this.percorso);

@@ -1,10 +1,12 @@
 import 'dart:ui' show Tristate;
 
 import 'package:casa/app.dart';
+import 'package:casa/attivita/schermate/modulo_attivita_page.dart';
 import 'package:casa/dashboard/dashboard_page.dart';
 import 'package:casa/impostazioni/impostazioni_page.dart';
 import 'package:casa/onboarding/onboarding_controller.dart';
 import 'package:casa/principale/schermate/home_personale_page.dart';
+import 'package:casa/router/router.dart';
 import 'package:casa/sessione/sessione.dart';
 import 'package:casa/spese/spesa.dart';
 import 'package:casa/spese/spese_page.dart';
@@ -227,7 +229,7 @@ void main() {
     await mostra(tester);
     await apriWallet(tester);
     expect(find.byTooltip('Impostazioni'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey(SchedaCasa.attivita)));
+    await tester.tap(find.byKey(const ValueKey(SchedaCasa.storico)));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Torna alla Home personale'));
     await tester.pumpAndSettle();
@@ -240,7 +242,7 @@ void main() {
     await tester.tap(find.byTooltip('Indietro'));
     await tester.pumpAndSettle();
     await apriWallet(tester);
-    expect(find.text('Riparare il rubinetto'), findsWidgets);
+    expect(find.text('Cerca nello storico'), findsOneWidget);
     expect(spese.daPagareChiamate, 1);
     expect(find.byType(BarraPersonale), findsNothing);
   });
@@ -386,74 +388,147 @@ void main() {
     );
   });
 
-  testWidgets(
-    'Attività apre il Wallet sulla scheda Attività, Wallet sull’ultima visitata',
-    (tester) async {
+  group('modulo Attività', () {
+    String indirizzo() => contenitore
+        .read(routerProvider)
+        .routerDelegate
+        .currentConfiguration
+        .uri
+        .path;
+
+    Future<void> home(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Torna alla Home personale'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> apriAttivita(WidgetTester tester) async {
+      await tester.ensureVisible(find.text('Attività'));
+      await tester.tap(find.text('Attività'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Attività apre la sua pagina, senza la barra del Wallet', (
+      tester,
+    ) async {
       await mostra(tester);
-      await tester.ensureVisible(find.text('Attività'));
-      await tester.tap(find.text('Attività'));
-      await tester.pumpAndSettle();
-      expect(find.byType(BarraCasa), findsOneWidget);
-      expect(find.byType(DashboardPage), findsNothing);
+      await apriAttivita(tester);
+      expect(indirizzo(), '/attivita');
+      expect(find.byType(ModuloAttivitaPage), findsOneWidget);
       expect(find.text('Riparare il rubinetto'), findsWidgets);
-      // Dal Wallet si va alla Dashboard, poi si torna Home.
-      await tester.tap(find.byKey(const ValueKey(SchedaCasa.home)));
-      await tester.pumpAndSettle();
-      expect(find.byType(DashboardPage), findsOneWidget);
-      await tester.tap(find.byTooltip('Torna alla Home personale'));
-      await tester.pumpAndSettle();
-      // Wallet riapre l'ultima scheda (Dashboard) …
-      await apriWallet(tester);
-      expect(find.byType(DashboardPage), findsOneWidget);
-      await tester.tap(find.byTooltip('Torna alla Home personale'));
-      await tester.pumpAndSettle();
-      // … e Attività riporta sempre alle attività, anche la seconda volta.
-      await tester.ensureVisible(find.text('Attività'));
-      await tester.tap(find.text('Attività'));
-      await tester.pumpAndSettle();
+      expect(find.byType(BarraCasa), findsNothing);
       expect(find.byType(DashboardPage), findsNothing);
-      expect(find.text('Riparare il rubinetto'), findsWidgets);
+      expect(find.byType(BarraPersonale), findsNothing);
+
+      await home(tester);
+      expect(indirizzo(), '/home');
+      expect(find.byType(ModuloAttivitaPage), findsNothing);
+      expect(find.text('Casa attiva:'), findsOneWidget);
       expect(tester.takeException(), isNull);
-    },
-  );
+    });
 
-  testWidgets(
-    'dopo il ponte Attività, Wallet torna alla scheda che aveva prima',
-    (tester) async {
-      Future<void> home() async {
-        await tester.tap(find.byTooltip('Torna alla Home personale'));
-        await tester.pumpAndSettle();
-      }
-
-      Future<void> attivita() async {
-        await tester.ensureVisible(find.text('Attività'));
-        await tester.tap(find.text('Attività'));
-        await tester.pumpAndSettle();
-      }
-
+    testWidgets('Back da Attività torna alla Home', (tester) async {
       await mostra(tester);
-      // Il caso segnalato: Wallet, poi Attività, poi di nuovo Wallet.
+      await apriAttivita(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(indirizzo(), '/home');
+      expect(find.byType(ModuloAttivitaPage), findsNothing);
+      expect(
+        Navigator.of(tester.element(find.text('Wallet'))).canPop(),
+        isFalse,
+      );
+    });
+
+    testWidgets('il + di Attività apre il modulo di una nuova attività', (
+      tester,
+    ) async {
+      await mostra(tester);
+      await apriAttivita(tester);
+      await tester.tap(find.byTooltip('Aggiungi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nuova attività'), findsOneWidget);
+      expect(find.text('Nuova spesa'), findsNothing);
+    });
+
+    testWidgets('Wallet riapre l’ultima scheda visitata, anche dopo Attività', (
+      tester,
+    ) async {
+      await mostra(tester);
       await apriWallet(tester);
       expect(find.byType(DashboardPage), findsOneWidget);
-      await home();
-      await attivita();
-      expect(find.text('Riparare il rubinetto'), findsWidgets);
-      await home();
-      await apriWallet(tester);
-      expect(find.byType(DashboardPage), findsOneWidget);
-      // Se nel Wallet si era su Spese, dopo il ponte si ritrova Spese.
       await tester.tap(find.byKey(const ValueKey(SchedaCasa.spese)));
       await tester.pumpAndSettle();
       expect(find.byType(SpesePage), findsOneWidget);
-      await home();
-      await attivita();
+      await home(tester);
+
+      await apriAttivita(tester);
+      expect(find.byType(ModuloAttivitaPage), findsOneWidget);
       expect(find.byType(SpesePage), findsNothing);
-      await home();
+      await home(tester);
+
       await apriWallet(tester);
+      expect(indirizzo(), '/wallet');
       expect(find.byType(SpesePage), findsOneWidget);
+      expect(find.byType(ModuloAttivitaPage), findsNothing);
+      expect(spese.daPagareChiamate, 1);
       expect(tester.takeException(), isNull);
-    },
-  );
+    });
+
+    testWidgets('Wallet e Attività condividono le stesse attività', (
+      tester,
+    ) async {
+      await mostra(tester);
+      await apriAttivita(tester);
+      expect(attivita.aperteChiamate, 1);
+      await home(tester);
+      await apriWallet(tester);
+      // La Dashboard del Wallet mostra la stessa lista, senza rileggerla.
+      await tester.scrollUntilVisible(
+        find.text('Riparare il rubinetto'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(DashboardPage),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(find.text('Riparare il rubinetto'), findsOneWidget);
+      expect(attivita.aperteChiamate, 1);
+    });
+
+    testWidgets('"Vedi tutte" nel Wallet porta ad Attività tramite il router', (
+      tester,
+    ) async {
+      comeUnTelefono(tester);
+      await mostra(tester);
+      await apriWallet(tester);
+      final vediTutte = find.widgetWithText(TextButton, 'Vedi tutte');
+      await tester.scrollUntilVisible(
+        vediTutte,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(DashboardPage),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(vediTutte);
+      await tester.pumpAndSettle();
+      expect(indirizzo(), '/attivita');
+      expect(find.byType(ModuloAttivitaPage), findsOneWidget);
+      expect(find.byType(DashboardPage), findsNothing);
+
+      // Una sola voce di cronologia: Back torna alla Home.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(indirizzo(), '/home');
+      expect(find.text('Casa attiva:'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
 
   testWidgets('Wallet conserva spese, attività, storico e scheda al ritorno', (
     tester,
@@ -480,10 +555,8 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(BarraCasa), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey(SchedaCasa.attivita)));
-    await tester.pumpAndSettle();
-    expect(find.text('Riparare il rubinetto'), findsWidgets);
     await tester.tap(find.byKey(const ValueKey(SchedaCasa.storico)));
+
     await tester.pumpAndSettle();
     expect(find.text('Cerca nello storico'), findsOneWidget);
     await tester.tap(find.byTooltip('Torna alla Home personale'));

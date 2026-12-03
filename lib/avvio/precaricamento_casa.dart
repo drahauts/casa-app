@@ -16,7 +16,7 @@ part 'precaricamento_casa.g.dart';
 /// I controller della casa che l'avvio ha già caricato per la Home.
 /// L'ID evita di riusare queste liste se l'utente esce e accede a un'altra casa.
 class DatiCasaPrecaricati {
-  const DatiCasaPrecaricati({
+  DatiCasaPrecaricati({
     required this.homeId,
     required this.sessione,
     required this.spese,
@@ -28,9 +28,27 @@ class DatiCasaPrecaricati {
   final SpeseController spese;
   final AttivitaController attivita;
 
+  var _spesePrese = false;
+  var _attivitaPrese = false;
+
   /// Valgono solo per la stessa sessione e la stessa Casa attiva (P7).
   bool valgonoPer(Sessione attuale) =>
       attuale.numero == sessione && attuale.casaAttiva?.id == homeId;
+
+  /// Lo [SpeseController] precaricato per la Casa [casa], se vale ancora.
+  /// Si consegna una volta sola: chi lo prende lo chiude quando ha finito.
+  SpeseController? prendiSpese(String casa, Sessione attuale) {
+    if (_spesePrese || casa != homeId || !valgonoPer(attuale)) return null;
+    _spesePrese = true;
+    return spese;
+  }
+
+  /// Come [prendiSpese], per l'[AttivitaController].
+  AttivitaController? prendiAttivita(String casa, Sessione attuale) {
+    if (_attivitaPrese || casa != homeId || !valgonoPer(attuale)) return null;
+    _attivitaPrese = true;
+    return attivita;
+  }
 }
 
 /// I dati precaricati dall'avvio, finché non cambia la sessione: dopo
