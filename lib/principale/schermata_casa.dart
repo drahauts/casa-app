@@ -34,18 +34,26 @@ class _SchermataCasaState extends State<SchermataCasa> {
   RichiestaScheda? _richiesta;
   String _iconaIngresso = Immagini.portafoglio;
 
+  /// L'ultima apertura è passata dal ponte Attività.
+  var _dalPonte = false;
+
+  int get _prossimoNumero => (_richiesta?.numero ?? 0) + 1;
+
   void _apriWallet() {
     _iconaIngresso = Immagini.portafoglio;
+    // Dopo il ponte il Wallet torna alla scheda che aveva prima.
+    if (_dalPonte) {
+      _richiesta = RichiestaScheda.wallet(_prossimoNumero);
+      _dalPonte = false;
+    }
     _apri(1);
   }
 
   /// Ponte temporaneo: Attività vive ancora dentro il Wallet.
   void _apriAttivita() {
     _iconaIngresso = Immagini.calendario;
-    _richiesta = RichiestaScheda(
-      SchedaCasa.attivita,
-      (_richiesta?.numero ?? 0) + 1,
-    );
+    _richiesta = RichiestaScheda.attivita(_prossimoNumero);
+    _dalPonte = true;
     _apri(1);
   }
 

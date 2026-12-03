@@ -415,6 +415,44 @@ void main() {
     },
   );
 
+  testWidgets(
+    'dopo il ponte Attività, Wallet torna alla scheda che aveva prima',
+    (tester) async {
+      Future<void> home() async {
+        await tester.tap(find.byTooltip('Torna alla Home personale'));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> attivita() async {
+        await tester.ensureVisible(find.text('Attività'));
+        await tester.tap(find.text('Attività'));
+        await tester.pumpAndSettle();
+      }
+
+      await mostra(tester);
+      // Il caso segnalato: Wallet, poi Attività, poi di nuovo Wallet.
+      await apriWallet(tester);
+      expect(find.byType(DashboardPage), findsOneWidget);
+      await home();
+      await attivita();
+      expect(find.text('Riparare il rubinetto'), findsWidgets);
+      await home();
+      await apriWallet(tester);
+      expect(find.byType(DashboardPage), findsOneWidget);
+      // Se nel Wallet si era su Spese, dopo il ponte si ritrova Spese.
+      await tester.tap(find.byKey(const ValueKey(SchedaCasa.spese)));
+      await tester.pumpAndSettle();
+      expect(find.byType(SpesePage), findsOneWidget);
+      await home();
+      await attivita();
+      expect(find.byType(SpesePage), findsNothing);
+      await home();
+      await apriWallet(tester);
+      expect(find.byType(SpesePage), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Wallet conserva spese, attività, storico e scheda al ritorno', (
     tester,
   ) async {
