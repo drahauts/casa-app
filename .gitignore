@@ -56,3 +56,6 @@ env/*
 # Note di lavoro locali di Claude
 .superpowers/
 .claude/settings.local.json
+
+# Confronti dei golden falliti (generati da flutter test)
+test/**/failures/

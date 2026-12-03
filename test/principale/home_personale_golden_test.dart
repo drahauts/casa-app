@@ -40,7 +40,7 @@ void main() {
             child: SchermataCasa(
               nome: controller.profilo?.nome,
               nomeCasa: controller.casa?.nome,
-              walletBuilder: (_) => const SizedBox.shrink(),
+              walletBuilder: (_, _) => const SizedBox.shrink(),
               profiloBuilder: () =>
                   ImpostazioniPage.integrata(controller: controller),
             ),
@@ -98,7 +98,7 @@ void main() {
             child: SchermataCasa(
               nome: 'Danila',
               nomeCasa: 'Casa con la mia ragazza',
-              walletBuilder: (_) => const SizedBox.shrink(),
+              walletBuilder: (_, _) => const SizedBox.shrink(),
               profiloBuilder: () =>
                   ImpostazioniPage.integrata(controller: controller),
             ),

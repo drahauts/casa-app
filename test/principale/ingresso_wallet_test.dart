@@ -1,4 +1,4 @@
-import 'package:casa/principale/home_personale_page.dart';
+import 'package:casa/principale/schermate/home_personale_page.dart';
 import 'package:casa/principale/schermata_casa.dart';
 import 'package:casa/ui/kit.dart';
 import 'package:flutter/material.dart';
@@ -17,7 +17,7 @@ void main() {
         theme: luminosita == Brightness.dark ? temaScuro : temaChiaro,
         home: SchermataCasa(
           nome: 'Danila',
-          walletBuilder: (onHome) => Scaffold(
+          walletBuilder: (onHome, _) => Scaffold(
             body: Column(
               children: [
                 const Text('Dashboard Wallet'),
@@ -42,15 +42,18 @@ void main() {
 
   Finder getIcona() => find.byKey(const Key('icona-ingresso-modulo'));
 
+  Finder modulo(String titolo) => find.byKey(Key('modulo-$titolo'));
+
+  Finder scalaDi(String titolo) =>
+      find.ancestor(of: modulo(titolo), matching: find.byType(AnimatedScale));
+
   testWidgets(
-    'solo Wallet reagisce al tocco e apre senza attendere il feedback',
+    'solo Wallet e Attività reagiscono al tocco e aprono senza attendere',
     (tester) async {
       await mostra(tester);
-      final wallet = find.widgetWithText(CardFunzione, 'Wallet');
-      final scala = find.descendant(
-        of: wallet,
-        matching: find.byType(AnimatedScale),
-      );
+      final wallet = modulo('Wallet');
+      final scala = scalaDi('Wallet');
+      expect(scalaDi('Attività'), findsOneWidget);
       expect(scala, findsOneWidget);
       final gesto = await tester.startGesture(tester.getCenter(wallet));
       await tester.pump();
@@ -70,16 +73,45 @@ void main() {
       await tester.tap(find.text('Torna Home'));
       await tester.pumpAndSettle();
       for (final titolo in ['Archivio', 'Persone', 'Impostazioni']) {
-        expect(
-          find.descendant(
-            of: find.widgetWithText(CardFunzione, titolo),
-            matching: find.byType(AnimatedScale),
-          ),
-          findsNothing,
-        );
+        expect(modulo(titolo), findsOneWidget);
+        expect(scalaDi(titolo), findsNothing);
       }
     },
   );
+
+  testWidgets('Attività apre il Wallet con l’icona del calendario', (
+    tester,
+  ) async {
+    await mostra(tester);
+    await tester.tap(find.text('Attività'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 140));
+    expect(getIcona(), findsOneWidget);
+    final immagine = tester.widget<ImmagineIcona>(
+      find.descendant(of: getIcona(), matching: find.byType(ImmagineIcona)),
+    );
+    expect(immagine.percorso, Immagini.calendario);
+    await tester.pumpAndSettle();
+    expect(find.text('Dashboard Wallet').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('Torna Home'));
+    await tester.pumpAndSettle();
+    // Il Wallet torna a usare la sua icona.
+    await apri(tester);
+    await tester.pump(const Duration(milliseconds: 140));
+    expect(
+      tester
+          .widget<ImmagineIcona>(
+            find.descendant(
+              of: getIcona(),
+              matching: find.byType(ImmagineIcona),
+            ),
+          )
+          .percorso,
+      Immagini.portafoglio,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 
   for (final luminosita in Brightness.values) {
     testWidgets('ingresso fluido e ritorno breve in tema ${luminosita.name}', (
@@ -152,17 +184,10 @@ void main() {
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await mostra(tester);
-    final wallet = find.widgetWithText(CardFunzione, 'Wallet');
+    final wallet = modulo('Wallet');
     final gesto = await tester.startGesture(tester.getCenter(wallet));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(
-      tester
-          .widget<AnimatedScale>(
-            find.descendant(of: wallet, matching: find.byType(AnimatedScale)),
-          )
-          .scale,
-      1,
-    );
+    expect(tester.widget<AnimatedScale>(scalaDi('Wallet')).scale, 1);
     await gesto.up();
     await tester.pump();
     expect(getIcona(), findsNothing);

@@ -19,6 +19,30 @@ import '../storico/storico_page.dart';
 import '../storico/voce_storico.dart';
 import '../ui/kit.dart';
 
+/// Una richiesta della Home al Wallet. Il [numero] cambia a ogni richiesta:
+/// così la stessa richiesta si può ripetere.
+///
+/// - [RichiestaScheda.attivita]: il ponte temporaneo, apre la scheda Attività.
+/// - [RichiestaScheda.wallet]: si torna al Wallet dopo il ponte, sulla scheda
+///   che c'era prima.
+@immutable
+class RichiestaScheda {
+  const RichiestaScheda.attivita(this.numero) : attivita = true;
+  const RichiestaScheda.wallet(this.numero) : attivita = false;
+
+  final bool attivita;
+  final int numero;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RichiestaScheda &&
+      other.attivita == attivita &&
+      other.numero == numero;
+
+  @override
+  int get hashCode => Object.hash(attivita, numero);
+}
+
 /// Il Wallet: l'esperienza originale con le 4 schede e la barra in basso
 /// con il + (spec §7.5), raggiungibile dalla Home personale.
 ///
@@ -36,6 +60,7 @@ class SchermataPrincipale extends StatefulWidget {
     this.sceglitore,
     this.adesso = DateTime.now,
     this.onHome,
+    this.richiesta,
   });
 
   final OnboardingController onboarding;
@@ -51,6 +76,10 @@ class SchermataPrincipale extends StatefulWidget {
   /// L'orologio: nei test si usa una data fissa.
   final DateTime Function() adesso;
   final VoidCallback? onHome;
+
+  /// La scheda da mostrare all'apertura (o quando la richiesta cambia).
+  /// Null: resta la scheda dell'ultima visita.
+  final RichiestaScheda? richiesta;
 
   @override
   State<SchermataPrincipale> createState() => _SchermataPrincipaleState();
@@ -69,6 +98,12 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
   bool _prossime = false;
   int _ingressoSpese = 0;
   var _attivitaVisitata = false;
+
+  /// Ponte Attività: la scheda che c'era prima di entrare dal ponte, da
+  /// ritrovare quando si torna dal Wallet. [_nelPonte] si spegne appena si
+  /// cambia scheda a mano.
+  SchedaCasa _primaDelPonte = SchedaCasa.home;
+  var _nelPonte = false;
 
   @override
   void initState() {
@@ -94,6 +129,28 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
       attivita: widget.attivita,
       oggi: widget.adesso,
     );
+    final richiesta = widget.richiesta;
+    if (richiesta != null) _applica(richiesta);
+  }
+
+  @override
+  void didUpdateWidget(SchermataPrincipale vecchio) {
+    super.didUpdateWidget(vecchio);
+    final richiesta = widget.richiesta;
+    if (richiesta != null && richiesta != vecchio.richiesta) {
+      setState(() => _applica(richiesta));
+    }
+  }
+
+  void _applica(RichiestaScheda richiesta) {
+    if (richiesta.attivita) {
+      if (!_nelPonte) _primaDelPonte = _attiva;
+      _nelPonte = true;
+      _mostra(SchedaCasa.attivita);
+    } else if (_nelPonte) {
+      _nelPonte = false;
+      _mostra(_primaDelPonte);
+    }
   }
 
   @override
@@ -104,8 +161,14 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
     super.dispose();
   }
 
-  void _vai(SchedaCasa scheda) {
-    setState(() => _attiva = scheda);
+  /// Cambio di scheda a mano: da qui in poi vale l'ultima scheda visitata.
+  void _vai(SchedaCasa scheda) => setState(() {
+    _nelPonte = false;
+    _mostra(scheda);
+  });
+
+  void _mostra(SchedaCasa scheda) {
+    _attiva = scheda;
     // Aprendo la scheda si rilegge: l'altra persona può aver cambiato qualcosa.
     if (scheda == SchedaCasa.attivita && _attivitaVisitata) {
       _attivita.carica();

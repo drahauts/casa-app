@@ -4,7 +4,7 @@ import 'package:casa/app.dart';
 import 'package:casa/dashboard/dashboard_page.dart';
 import 'package:casa/impostazioni/impostazioni_page.dart';
 import 'package:casa/onboarding/onboarding_controller.dart';
-import 'package:casa/principale/home_personale_page.dart';
+import 'package:casa/principale/schermate/home_personale_page.dart';
 import 'package:casa/spese/spesa.dart';
 import 'package:casa/spese/spese_page.dart';
 import 'package:casa/ui/kit.dart';
@@ -273,7 +273,30 @@ void main() {
     await mostra(tester);
     expect(find.text('Danila 👋'), findsOneWidget);
     expect(find.text('Casa attiva:'), findsOneWidget);
-    expect(find.text(onboarding.casa!.nome), findsOneWidget);
+    // Il nome della casa sta nel selettore e sotto la Casa al centro.
+    expect(find.text(onboarding.casa!.nome), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('casa-centrale')),
+        matching: find.text(onboarding.casa!.nome),
+      ),
+      findsOneWidget,
+    );
+    for (final modulo in [
+      'Wallet',
+      'Attività',
+      'Persone',
+      'Impostazioni',
+      'Archivio',
+    ]) {
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('orbita-moduli')),
+          matching: find.text(modulo),
+        ),
+        findsOneWidget,
+      );
+    }
     expect(find.text('Wallet'), findsOneWidget);
     expect(find.byType(DashboardPage), findsNothing);
     expect(find.byType(BarraCasa), findsNothing);
@@ -319,8 +342,6 @@ void main() {
       }
       for (final voce in [
         find.byTooltip('Notifiche'),
-        find.byKey(const Key('casa-attiva')),
-        find.byKey(const Key('sezione-case')),
         find.text('Archivio'),
         find.text('Persone'),
         find.text('Impostazioni'),
@@ -335,6 +356,100 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Funzionalità in arrivo'), findsNothing);
       }
+    },
+  );
+
+  testWidgets('la Casa al centro e il selettore non fanno niente al tocco', (
+    tester,
+  ) async {
+    await mostra(tester);
+    for (final voce in [
+      find.byKey(const Key('casa-attiva')),
+      find.byKey(const Key('casa-centrale')),
+    ]) {
+      await tester.ensureVisible(voce);
+      await tester.tap(voce, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('Funzionalità in arrivo'), findsNothing);
+      expect(find.byType(DashboardPage), findsNothing);
+      expect(find.byType(HomePersonalePage), findsOneWidget);
+    }
+    // Nel selettore non c'è più la freccia di un menu.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('casa-attiva')),
+        matching: find.byIcon(Icons.keyboard_arrow_down_rounded),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets(
+    'Attività apre il Wallet sulla scheda Attività, Wallet sull’ultima visitata',
+    (tester) async {
+      await mostra(tester);
+      await tester.ensureVisible(find.text('Attività'));
+      await tester.tap(find.text('Attività'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BarraCasa), findsOneWidget);
+      expect(find.byType(DashboardPage), findsNothing);
+      expect(find.text('Riparare il rubinetto'), findsWidgets);
+      // Dal Wallet si va alla Dashboard, poi si torna Home.
+      await tester.tap(find.byKey(const ValueKey(SchedaCasa.home)));
+      await tester.pumpAndSettle();
+      expect(find.byType(DashboardPage), findsOneWidget);
+      await tester.tap(find.byTooltip('Torna alla Home personale'));
+      await tester.pumpAndSettle();
+      // Wallet riapre l'ultima scheda (Dashboard) …
+      await apriWallet(tester);
+      expect(find.byType(DashboardPage), findsOneWidget);
+      await tester.tap(find.byTooltip('Torna alla Home personale'));
+      await tester.pumpAndSettle();
+      // … e Attività riporta sempre alle attività, anche la seconda volta.
+      await tester.ensureVisible(find.text('Attività'));
+      await tester.tap(find.text('Attività'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DashboardPage), findsNothing);
+      expect(find.text('Riparare il rubinetto'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'dopo il ponte Attività, Wallet torna alla scheda che aveva prima',
+    (tester) async {
+      Future<void> home() async {
+        await tester.tap(find.byTooltip('Torna alla Home personale'));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> attivita() async {
+        await tester.ensureVisible(find.text('Attività'));
+        await tester.tap(find.text('Attività'));
+        await tester.pumpAndSettle();
+      }
+
+      await mostra(tester);
+      // Il caso segnalato: Wallet, poi Attività, poi di nuovo Wallet.
+      await apriWallet(tester);
+      expect(find.byType(DashboardPage), findsOneWidget);
+      await home();
+      await attivita();
+      expect(find.text('Riparare il rubinetto'), findsWidgets);
+      await home();
+      await apriWallet(tester);
+      expect(find.byType(DashboardPage), findsOneWidget);
+      // Se nel Wallet si era su Spese, dopo il ponte si ritrova Spese.
+      await tester.tap(find.byKey(const ValueKey(SchedaCasa.spese)));
+      await tester.pumpAndSettle();
+      expect(find.byType(SpesePage), findsOneWidget);
+      await home();
+      await attivita();
+      expect(find.byType(SpesePage), findsNothing);
+      await home();
+      await apriWallet(tester);
+      expect(find.byType(SpesePage), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 
@@ -478,9 +593,12 @@ void main() {
   testWidgets('senza contesto Casa la Home mostra uno stato neutro', (
     tester,
   ) async {
-    await mostraNelKit(tester, HomePersonalePage(onWallet: () {}));
+    await mostraNelKit(
+      tester,
+      HomePersonalePage(onWallet: () {}, onAttivita: () {}),
+    );
     await tester.pumpAndSettle();
-    expect(find.text('Nessuna casa selezionata'), findsOneWidget);
+    expect(find.text('Nessuna casa selezionata'), findsNWidgets(2));
     expect(find.text('Ciao 👋'), findsOneWidget);
     expect(find.text('Casa Rossi'), findsNothing);
   });
@@ -504,6 +622,7 @@ void main() {
           final immagini = <String>{};
           for (final titolo in [
             'Wallet',
+            'Attività',
             'Archivio',
             'Persone',
             'Impostazioni',
@@ -530,6 +649,7 @@ void main() {
             containsAll([
               Immagini.casa,
               Immagini.portafoglio,
+              'assets/icon/calenar.png',
               'assets/icon/archive.png',
               'assets/icon/person.png',
               'assets/icon/settings.png',

@@ -84,6 +84,12 @@ abstract final class Misure {
   static const illustrazioneFunzione = 72.0;
   static const illustrazioneDiario = 48.0;
 
+  /// Home personale, orbita: lato massimo dell'illustrazione di un modulo e
+  /// limiti della Casa al centro.
+  static const iconaOrbitaMassima = 96.0;
+  static const casaOrbitaMinima = 88.0;
+  static const casaOrbitaMassima = 150.0;
+
   /// Lo spazio nelle card resta invariato quando si riducono le immagini.
   static const altezzaIllustrazioneFunzione = 72.0;
 
@@ -127,6 +133,8 @@ abstract final class Misure {
 
 /// Durate e curva delle animazioni (spec §7.8).
 abstract final class Movimento {
+  /// La compressione rapida di un elemento appena toccato.
+  static const tocco = Duration(milliseconds: 90);
   static const breve = Duration(milliseconds: 150);
   static const media = Duration(milliseconds: 250);
   static const curva = Curves.easeOutCubic;
