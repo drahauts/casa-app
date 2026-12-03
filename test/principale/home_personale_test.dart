@@ -5,11 +5,13 @@ import 'package:casa/dashboard/dashboard_page.dart';
 import 'package:casa/impostazioni/impostazioni_page.dart';
 import 'package:casa/onboarding/onboarding_controller.dart';
 import 'package:casa/principale/schermate/home_personale_page.dart';
+import 'package:casa/sessione/sessione.dart';
 import 'package:casa/spese/spesa.dart';
 import 'package:casa/spese/spese_page.dart';
 import 'package:casa/ui/kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes.dart';
@@ -18,28 +20,27 @@ import '../ui/aiuto.dart';
 void main() {
   setUpAll(preparaFormati);
 
+  late ProviderContainer contenitore;
   late OnboardingController onboarding;
   late FakeSpeseRepository spese;
   late FakeAttivitaRepository attivita;
 
   setUp(() async {
-    onboarding = await onboardingCompletato();
     spese = FakeSpeseRepository();
     attivita = FakeAttivitaRepository([
       attivitaDiProva('a1', 'Riparare il rubinetto'),
     ]);
+    contenitore = await casaCompletata(
+      spese: spese,
+      attivita: attivita,
+      adesso: () => DateTime(2026, 11, 26, 10),
+    );
+    onboarding = contenitore.read(onboardingControllerProvider);
   });
 
   Future<void> mostra(WidgetTester tester) async {
     await tester.pumpWidget(
-      CasaApp(
-        supabaseConfigured: true,
-        controller: onboarding,
-        spese: spese,
-        attivita: attivita,
-        allegati: (_) => FakeAllegatiRepository(),
-        adesso: () => DateTime(2026, 11, 26, 10),
-      ),
+      conContenitore(contenitore, const CasaApp(supabaseConfigured: true)),
     );
     await tester.pumpAndSettle();
   }
@@ -160,9 +161,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ImpostazioniPage), findsOneWidget);
       expect(
-        tester
-            .widget<ImpostazioniPage>(find.byType(ImpostazioniPage))
-            .controller,
+        ProviderScope.containerOf(tester.element(find.byType(ImpostazioniPage)))
+            .read(onboardingControllerProvider),
         same(onboarding),
       );
       expect(find.text('Danila'), findsOneWidget);
@@ -274,12 +274,14 @@ void main() {
     expect(find.text('Danila 👋'), findsOneWidget);
     expect(find.text('Casa attiva:'), findsOneWidget);
     // Il nome della casa sta nel selettore e sotto la Casa al centro.
-    expect(find.text(onboarding.casa!.nome), findsNWidgets(2));
+    final casa = contenitore.read(sessioneCorrenteProvider).casaAttiva!;
+    expect(find.text(casa.nome), findsNWidgets(2));
     expect(
       find.descendant(
         of: find.byKey(const Key('casa-centrale')),
-        matching: find.text(onboarding.casa!.nome),
+        matching: find.text(casa.nome),
       ),
+
       findsOneWidget,
     );
     for (final modulo in [

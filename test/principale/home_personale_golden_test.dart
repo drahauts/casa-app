@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:casa/principale/schermata_casa.dart';
+import 'package:casa/sessione/sessione.dart';
 import 'package:casa/impostazioni/impostazioni_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -31,18 +32,20 @@ void main() {
         tester.view.devicePixelRatio = 1;
         tester.view.padding = const FakeViewPadding(top: 24, bottom: 34);
         addTearDown(tester.view.reset);
-        final controller = await onboardingCompletato();
-        addTearDown(controller.dispose);
+        final contenitore = await casaCompletata();
+        final sessione = contenitore.read(sessioneCorrenteProvider);
         await mostraNelKit(
           tester,
-          RepaintBoundary(
-            key: const Key('anteprima-profilo'),
-            child: SchermataCasa(
-              nome: controller.profilo?.nome,
-              nomeCasa: controller.casa?.nome,
-              walletBuilder: (_, _) => const SizedBox.shrink(),
-              profiloBuilder: () =>
-                  ImpostazioniPage.integrata(controller: controller),
+          conContenitore(
+            contenitore,
+            RepaintBoundary(
+              key: const Key('anteprima-profilo'),
+              child: SchermataCasa(
+                nome: sessione.profilo?.nome,
+                nomeCasa: sessione.casaAttiva?.nome,
+                walletBuilder: (_, _) => const SizedBox.shrink(),
+                profiloBuilder: () => const ImpostazioniPage.integrata(),
+              ),
             ),
           ),
           luminosita: luminosita,
@@ -89,18 +92,19 @@ void main() {
       final ombrePrima = debugDisableShadows;
       debugDisableShadows = false;
       try {
-        final controller = await onboardingCompletato();
-        addTearDown(controller.dispose);
+        final contenitore = await casaCompletata();
         await mostraNelKit(
           tester,
-          RepaintBoundary(
-            key: const Key('anteprima-home'),
-            child: SchermataCasa(
-              nome: 'Danila',
-              nomeCasa: 'Casa con la mia ragazza',
-              walletBuilder: (_, _) => const SizedBox.shrink(),
-              profiloBuilder: () =>
-                  ImpostazioniPage.integrata(controller: controller),
+          conContenitore(
+            contenitore,
+            RepaintBoundary(
+              key: const Key('anteprima-home'),
+              child: SchermataCasa(
+                nome: 'Danila',
+                nomeCasa: 'Casa con la mia ragazza',
+                walletBuilder: (_, _) => const SizedBox.shrink(),
+                profiloBuilder: () => const ImpostazioniPage.integrata(),
+              ),
             ),
           ),
           luminosita: luminosita,

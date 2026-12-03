@@ -1,8 +1,12 @@
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/app_exception.dart';
+import '../core/supabase_client.dart';
 import '../core/supabase_errors.dart';
 import 'attivita.dart';
+
+part 'attivita_repository.g.dart';
 
 abstract interface class AttivitaRepository {
   Future<List<Attivita>> aperte();
@@ -130,3 +134,7 @@ class SupabaseAttivitaRepository implements AttivitaRepository {
     if (row == null) throw AppException.attivitaNonAccessibile;
   });
 }
+
+@Riverpod(keepAlive: true)
+AttivitaRepository attivitaRepository(Ref ref) =>
+    SupabaseAttivitaRepository(ref.watch(supabaseClientProvider));

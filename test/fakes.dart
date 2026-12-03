@@ -8,15 +8,19 @@ import 'package:casa/allegati/sceglitore_file.dart';
 import 'package:casa/attivita/attivita.dart';
 import 'package:casa/attivita/attivita_repository.dart';
 import 'package:casa/core/app_exception.dart';
+import 'package:casa/core/orologio.dart';
 import 'package:casa/auth/auth_repository.dart';
 import 'package:casa/home/home.dart';
 import 'package:casa/home/home_repository.dart';
 import 'package:casa/onboarding/onboarding_controller.dart';
 import 'package:casa/profile/profile.dart';
 import 'package:casa/profile/profile_repository.dart';
+import 'package:casa/sessione/sessione.dart';
 import 'package:casa/spese/spesa.dart';
 import 'package:casa/spese/spese_repository.dart';
-import 'package:flutter/widgets.dart' show Size;
+import 'package:flutter/widgets.dart' show Size, Widget;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart' show WidgetTester, addTearDown;
 
 /// Fake dei repository per i test: niente rete, stato in memoria.
@@ -342,9 +346,80 @@ class FakeSpeseRepository implements SpeseRepository {
   }
 }
 
-/// Un controller dell'onboarding già "completato": Danila, Casa Rossi.
-Future<OnboardingController> onboardingCompletato() async {
-  final controller = OnboardingController(
+/// I provider dell'app con i finti al posto di Supabase. Quelli non passati
+/// partono vuoti; [altri] aggiunge override specifici del test.
+List<Override> overrideDiProva({
+  AuthRepository? auth,
+  ProfileRepository? profiles,
+  HomeRepository? homes,
+  SpeseRepository? spese,
+  AttivitaRepository? attivita,
+  AllegatiRepository? allegati,
+  SceglitoreFile? sceglitore,
+  DateTime Function()? adesso,
+  List<Override> altri = const [],
+}) => [
+  authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
+  profileRepositoryProvider.overrideWithValue(
+    profiles ?? FakeProfileRepository(),
+  ),
+  homeRepositoryProvider.overrideWithValue(homes ?? FakeHomeRepository()),
+  speseRepositoryProvider.overrideWithValue(spese ?? FakeSpeseRepository()),
+  attivitaRepositoryProvider.overrideWithValue(
+    attivita ?? FakeAttivitaRepository([]),
+  ),
+  allegatiRepositoryProvider.overrideWith(
+    (ref, homeId) => allegati ?? FakeAllegatiRepository(),
+  ),
+  sceglitoreFileProvider.overrideWithValue(sceglitore ?? FakeSceglitoreFile()),
+  if (adesso != null) adessoProvider.overrideWithValue(adesso),
+  ...altri,
+];
+
+/// Un contenitore Riverpod per i test, con [overrideDiProva]. Si chiude da
+/// solo alla fine del test.
+ProviderContainer contenitoreDiProva({
+  AuthRepository? auth,
+  ProfileRepository? profiles,
+  HomeRepository? homes,
+  SpeseRepository? spese,
+  AttivitaRepository? attivita,
+  AllegatiRepository? allegati,
+  SceglitoreFile? sceglitore,
+  DateTime Function()? adesso,
+  List<Override> altri = const [],
+}) => ProviderContainer.test(
+  overrides: overrideDiProva(
+    auth: auth,
+    profiles: profiles,
+    homes: homes,
+    spese: spese,
+    attivita: attivita,
+    allegati: allegati,
+    sceglitore: sceglitore,
+    adesso: adesso,
+    altri: altri,
+  ),
+);
+
+/// Monta [child] usando i provider di [contenitore].
+Widget conContenitore(ProviderContainer contenitore, Widget child) =>
+    UncontrolledProviderScope(container: contenitore, child: child);
+
+/// Una sessione vuota per costruire a mano un [OnboardingController].
+SessioneCorrente sessioneDiProva([ProfileRepository? profiles]) =>
+    contenitoreDiProva(profiles: profiles)
+        .read(sessioneCorrenteProvider.notifier);
+
+/// I provider con l'onboarding già "completato": Danila, Casa Rossi.
+Future<ProviderContainer> casaCompletata({
+  SpeseRepository? spese,
+  AttivitaRepository? attivita,
+  AllegatiRepository? allegati,
+  SceglitoreFile? sceglitore,
+  DateTime Function()? adesso,
+}) async {
+  final contenitore = contenitoreDiProva(
     auth: FakeAuthRepository(userId: 'u1'),
     profiles: FakeProfileRepository(
       profilo: const Profile(id: 'u1', nome: 'Danila'),
@@ -352,9 +427,14 @@ Future<OnboardingController> onboardingCompletato() async {
     homes: FakeHomeRepository(
       casa: const Home(id: 'h1', nome: 'Casa Rossi', codiceInvito: 'ABCD2345'),
     ),
+    spese: spese,
+    attivita: attivita,
+    allegati: allegati,
+    sceglitore: sceglitore,
+    adesso: adesso,
   );
-  await controller.avvia();
-  return controller;
+  await contenitore.read(onboardingControllerProvider).avvia();
+  return contenitore;
 }
 
 /// Uno schermo da telefono (390×844), per i test di overflow: quello di

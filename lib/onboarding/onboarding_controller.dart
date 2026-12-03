@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../auth/auth_repository.dart';
 import '../core/app_exception.dart';
 import '../home/home.dart';
 import '../home/home_repository.dart';
-import '../profile/profile.dart';
 import '../profile/profile_repository.dart';
+import '../sessione/sessione.dart';
+
+part 'onboarding_controller.g.dart';
 
 /// I passi dell'onboarding, nell'ordine in cui si incontrano.
 enum OnboardingStep {
@@ -27,11 +30,15 @@ enum OnboardingStep {
 ///
 /// Il passo si calcola dallo stato (utente, profilo, casa), così chi chiude
 /// l'app a metà riparte dal primo passo non completato.
+///
+/// Profilo, Casa attiva e numero di sessione non stanno qui: l'onboarding li
+/// scrive nella [SessioneCorrente] (A6) e si occupa solo dei suoi passi.
 class OnboardingController extends ChangeNotifier {
   OnboardingController({
     required this._auth,
     required this._profiles,
     required this._homes,
+    required this._sessione,
     this.timeoutLettura = const Duration(seconds: 10),
   }) {
     _eventiAuth = _auth.eventi.listen(_riceviEvento, onError: _erroreCallback);
@@ -40,12 +47,12 @@ class OnboardingController extends ChangeNotifier {
   final AuthRepository _auth;
   final ProfileRepository _profiles;
   final HomeRepository _homes;
+  final SessioneCorrente _sessione;
   final Duration timeoutLettura;
   late final StreamSubscription<EventoAuth> _eventiAuth;
 
   OnboardingStep _step = OnboardingStep.caricamento;
   bool _occupato = false;
-  var _sessione = 0;
   String? _errore;
   String? _avviso;
   String? _utenteLetto;
@@ -53,54 +60,15 @@ class OnboardingController extends ChangeNotifier {
   ProviderSocial? _socialInCorso;
   bool _eventoDaApplicare = false;
   bool _disposto = false;
-  Profile? _profilo;
-  Home? _casa;
   String? _nomeInBozza;
-  final Map<String, ({String url, DateTime scadeIl})> _fotoUrlCache = {};
-  final Map<String, Future<String?>> _fotoUrlInCorso = {};
 
   OnboardingStep get step => _step;
   bool get occupato => _occupato;
-  int get sessione => _sessione;
   String? get errore => _errore;
   String? get avviso => _avviso;
   String get emailRecupero => _emailRecupero;
   ProviderSocial? get socialInCorso => _socialInCorso;
-  Profile? get profilo => _profilo;
-  Home? get casa => _casa;
   String? get nomeInBozza => _nomeInBozza;
-
-  /// Serve alla Home per mostrare la foto del profilo.
-  Future<String?> fotoUrl(String fotoPath) {
-    final urlInCache = _fotoUrlCache[fotoPath];
-    if (urlInCache != null && DateTime.now().isBefore(urlInCache.scadeIl)) {
-      return Future.value(urlInCache.url);
-    }
-    if (urlInCache != null) _fotoUrlCache.remove(fotoPath);
-    return _fotoUrlInCorso.putIfAbsent(fotoPath, () async {
-      try {
-        final url = await _profiles
-            .fotoUrl(fotoPath)
-            .timeout(const Duration(seconds: 4));
-        if (url != null) {
-          _fotoUrlCache[fotoPath] = (
-            url: url,
-            scadeIl: DateTime.now().add(const Duration(minutes: 55)),
-          );
-        }
-        return url;
-      } catch (_) {
-        return null;
-      } finally {
-        _fotoUrlInCorso.remove(fotoPath);
-      }
-    });
-  }
-
-  Future<void> precaricaFotoProfilo() async {
-    final percorso = _profilo?.fotoPath;
-    if (percorso != null) await fotoUrl(percorso);
-  }
 
   Future<void> avvia() => _esegui(_ricalcola);
 
@@ -124,23 +92,21 @@ class OnboardingController extends ChangeNotifier {
 
   Future<void> registrati(String email, String password) => _esegui(() async {
     await _auth.signUp(email: email, password: password);
-    _sessione++;
+    // Un account nuovo non ha ancora profilo né casa: niente da rileggere.
+    // Così, se la rete cade subito dopo, non si resta bloccati qui.
+    _sessione.nuova();
     if (_auth.currentUserId == null) {
       _step = OnboardingStep.account;
       _avviso = 'Se la registrazione va a buon fine, riceverai un link per confermare l’email.';
       return;
     }
-    // Un account nuovo non ha ancora profilo né casa: niente da rileggere.
-    // Così, se la rete cade subito dopo, non si resta bloccati qui.
-    _profilo = null;
-    _casa = null;
     _utenteLetto = _auth.currentUserId;
     _step = OnboardingStep.nome;
   });
 
   Future<void> accedi(String email, String password) => _esegui(() async {
     await _auth.signIn(email: email, password: password);
-    _sessione++;
+    _sessione.nuova();
     _step = OnboardingStep.caricamento;
     await _ricalcola();
   });
@@ -152,7 +118,7 @@ class OnboardingController extends ChangeNotifier {
       final esito = await _auth.signInSocial(provider);
       if (esito != EsitoSocial.autenticato) return;
       if (_auth.currentUserId == null) throw AppException.generico;
-      _sessione++;
+      _sessione.nuova();
       _step = OnboardingStep.caricamento;
       await _ricalcola();
     } finally {
@@ -171,7 +137,7 @@ class OnboardingController extends ChangeNotifier {
       throw const AppException('Apri un nuovo link di recupero.');
     }
     await _auth.aggiornaPassword(password);
-    _sessione++;
+    _sessione.nuova();
     _step = OnboardingStep.caricamento;
     await _ricalcola();
   });
@@ -192,12 +158,8 @@ class OnboardingController extends ChangeNotifier {
       return;
     }
     await _esegui(() async {
-      _sessione++;
+      _sessione.nuova();
       _nomeInBozza = null;
-      _profilo = null;
-      _casa = null;
-      _fotoUrlCache.clear();
-      _fotoUrlInCorso.clear();
       _step = OnboardingStep.caricamento;
       await _ricalcola();
     });
@@ -248,25 +210,21 @@ class OnboardingController extends ChangeNotifier {
   /// di un tentativo precedente si è persa), si ricarica lo stato.
   Future<void> _entraInCasa(Future<Home> Function() azione) async {
     try {
-      _casa = await azione();
+      _sessione.impostaCasaAttiva(await azione());
       _step = OnboardingStep.completato;
     } on AppException catch (e) {
       if (e.messaggio != AppException.giaInUnaCasa.messaggio) rethrow;
       await _ricalcola();
-      if (_casa == null) rethrow;
+      if (_sessione.attuale.casaAttiva == null) rethrow;
     }
   }
 
   Future<void> esci() => _esegui(() async {
     await _auth.signOut();
-    _sessione++;
+    _sessione.nuova();
     _utenteLetto = null;
-    _profilo = null;
-    _casa = null;
     _nomeInBozza = null;
     _emailRecupero = '';
-    _fotoUrlCache.clear();
-    _fotoUrlInCorso.clear();
     _step = OnboardingStep.benvenuto;
   });
 
@@ -275,10 +233,7 @@ class OnboardingController extends ChangeNotifier {
     final uid = _auth.currentUserId;
     if (uid == null) {
       _utenteLetto = null;
-      _profilo = null;
-      _casa = null;
-      _fotoUrlCache.clear();
-      _fotoUrlInCorso.clear();
+      _sessione.svuota();
       _step = OnboardingStep.benvenuto;
       return;
     }
@@ -291,18 +246,16 @@ class OnboardingController extends ChangeNotifier {
     final profilo = await _profiles.getMine().timeout(timeoutLettura);
     if (uid != _auth.currentUserId || _auth.recuperoInCorso) return;
     if (profilo == null) {
-      _profilo = null;
-      _casa = null;
-      _fotoUrlCache.clear();
-      _fotoUrlInCorso.clear();
+      _sessione.svuota();
       _step = OnboardingStep.nome;
       return;
     }
+    // Oggi il database restituisce una sola Casa: diventa la Casa attiva.
     final casa = await _homes.getMine().timeout(timeoutLettura);
     if (uid != _auth.currentUserId || _auth.recuperoInCorso) return;
-    if (_profilo?.fotoPath != profilo.fotoPath) _fotoUrlCache.clear();
-    _profilo = profilo;
-    _casa = casa;
+    _sessione
+      ..impostaProfilo(profilo)
+      ..impostaCasaAttiva(casa);
     _step = casa == null ? OnboardingStep.casa : OnboardingStep.completato;
   }
 
@@ -338,4 +291,17 @@ class OnboardingController extends ChangeNotifier {
     unawaited(_eventiAuth.cancel());
     super.dispose();
   }
+}
+
+/// L'onboarding dell'app, con i repository e la sessione dai provider.
+@Riverpod(keepAlive: true)
+OnboardingController onboardingController(Ref ref) {
+  final controller = OnboardingController(
+    auth: ref.watch(authRepositoryProvider),
+    profiles: ref.watch(profileRepositoryProvider),
+    homes: ref.watch(homeRepositoryProvider),
+    sessione: ref.watch(sessioneCorrenteProvider.notifier),
+  );
+  ref.onDispose(controller.dispose);
+  return controller;
 }

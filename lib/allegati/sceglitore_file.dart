@@ -1,7 +1,10 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'file_scelto.dart';
+
+part 'sceglitore_file.g.dart';
 
 enum FonteAllegato { fotocamera, galleria, pdf }
 
@@ -38,3 +41,7 @@ class SceglitoreFileReale implements SceglitoreFile {
     return FileScelto.daFile(byte: await xfile.readAsBytes(), nome: xfile.name);
   }
 }
+
+/// Fotocamera, galleria e PDF; nei test un finto.
+@Riverpod(keepAlive: true)
+SceglitoreFile sceglitoreFile(Ref ref) => SceglitoreFileReale();

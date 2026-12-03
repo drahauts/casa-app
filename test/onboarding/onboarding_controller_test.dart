@@ -6,6 +6,8 @@ import 'package:casa/core/app_exception.dart';
 import 'package:casa/home/home.dart';
 import 'package:casa/onboarding/onboarding_controller.dart';
 import 'package:casa/profile/profile.dart';
+import 'package:casa/sessione/sessione.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes.dart';
@@ -14,6 +16,7 @@ void main() {
   late FakeAuthRepository auth;
   late FakeProfileRepository profiles;
   late FakeHomeRepository homes;
+  late ProviderContainer contenitore;
 
   const danila = Profile(id: 'u1', nome: 'Danila');
   const casaRossi = Home(
@@ -22,13 +25,23 @@ void main() {
     codiceInvito: 'ABCD2345',
   );
 
-  OnboardingController crea() =>
-      OnboardingController(auth: auth, profiles: profiles, homes: homes);
+  /// Profilo, Casa attiva e numero di sessione stanno nella sessione.
+  SessioneCorrente sessioneCorrente() =>
+      contenitore.read(sessioneCorrenteProvider.notifier);
+  Sessione sessione() => contenitore.read(sessioneCorrenteProvider);
+
+  OnboardingController crea() => OnboardingController(
+    auth: auth,
+    profiles: profiles,
+    homes: homes,
+    sessione: sessioneCorrente(),
+  );
 
   setUp(() {
     auth = FakeAuthRepository();
     profiles = FakeProfileRepository();
     homes = FakeHomeRepository();
+    contenitore = contenitoreDiProva(profiles: profiles);
   });
 
   test('prima di avvia il passo è caricamento', () {
@@ -54,7 +67,7 @@ void main() {
     final c = crea();
     await c.avvia();
     expect(c.step, OnboardingStep.casa);
-    expect(c.profilo?.nome, 'Danila');
+    expect(sessione().profilo?.nome, 'Danila');
   });
 
   test('avvia con profilo e casa → completato', () async {
@@ -64,7 +77,7 @@ void main() {
     final c = crea();
     await c.avvia();
     expect(c.step, OnboardingStep.completato);
-    expect(c.casa?.codiceInvito, 'ABCD2345');
+    expect(sessione().casaAttiva?.codiceInvito, 'ABCD2345');
   });
 
   test('precarica e riusa l’URL firmato dell’avatar', () async {
@@ -78,8 +91,8 @@ void main() {
     final c = crea();
     await c.avvia();
 
-    await c.precaricaFotoProfilo();
-    final url = await c.fotoUrl('u1/avatar.jpg');
+    await sessioneCorrente().precaricaFotoProfilo();
+    final url = await sessioneCorrente().fotoUrl('u1/avatar.jpg');
 
     expect(url, 'https://foto.test/u1/avatar.jpg');
     expect(profiles.fotoUrlChiamate, 1);
@@ -91,11 +104,11 @@ void main() {
     homes.casa = casaRossi;
     final c = crea();
     await c.avvia();
-    final sessionePrecedente = c.sessione;
+    final sessionePrecedente = sessione().numero;
 
     await c.esci();
 
-    expect(c.sessione, greaterThan(sessionePrecedente));
+    expect(sessione().numero, greaterThan(sessionePrecedente));
   });
 
   test(
@@ -119,6 +132,8 @@ void main() {
         auth: auth,
         profiles: profiles,
         homes: homes,
+        sessione: sessioneCorrente(),
+
         timeoutLettura: const Duration(milliseconds: 1),
       );
 
@@ -147,8 +162,8 @@ void main() {
       c.vaiAdAccount();
       await c.accediCon(ProviderSocial.google);
       expect(c.step, OnboardingStep.completato);
-      expect(c.casa, casaRossi);
-      expect(c.sessione, 1);
+      expect(sessione().casaAttiva, casaRossi);
+      expect(sessione().numero, 1);
     },
   );
 
@@ -209,7 +224,7 @@ void main() {
     await c.registrati('a@b.it', 'password1');
     expect(c.step, OnboardingStep.account);
     expect(c.avviso, contains('confermare'));
-    expect(c.profilo, isNull);
+    expect(sessione().profilo, isNull);
   });
 
   test('richiedere il link non crea una sessione', () async {
@@ -335,7 +350,7 @@ void main() {
       expect(profiles.ultimaFoto, foto);
       expect(profiles.ultimaEstensione, 'jpg');
       expect(c.step, OnboardingStep.casa);
-      expect(c.profilo?.nome, 'Danila');
+      expect(sessione().profilo?.nome, 'Danila');
     },
   );
 
@@ -347,7 +362,7 @@ void main() {
     await c.creaCasa('Casa Rossi');
     expect(homes.ultimoNome, 'Casa Rossi');
     expect(c.step, OnboardingStep.completato);
-    expect(c.casa?.nome, 'Casa Rossi');
+    expect(sessione().casaAttiva?.nome, 'Casa Rossi');
   });
 
   test(
@@ -410,7 +425,7 @@ void main() {
 
         expect(c.errore, isNull);
         expect(c.step, OnboardingStep.completato);
-        expect(c.casa?.nome, 'Casa Rossi');
+        expect(sessione().casaAttiva?.nome, 'Casa Rossi');
       },
     );
 
@@ -425,7 +440,7 @@ void main() {
 
       expect(c.errore, isNull);
       expect(c.step, OnboardingStep.completato);
-      expect(c.casa?.codiceInvito, 'ABCD2345');
+      expect(sessione().casaAttiva?.codiceInvito, 'ABCD2345');
     });
 
     test('registrati ok, rete persa subito dopo → nome', () async {
@@ -456,7 +471,7 @@ void main() {
 
         expect(c.errore, isNull);
         expect(c.step, OnboardingStep.completato);
-        expect(c.casa?.nome, 'Casa Rossi');
+        expect(sessione().casaAttiva?.nome, 'Casa Rossi');
       },
     );
   });
@@ -470,8 +485,8 @@ void main() {
     await c.esci();
     expect(auth.signOutChiamate, 1);
     expect(c.step, OnboardingStep.benvenuto);
-    expect(c.profilo, isNull);
-    expect(c.casa, isNull);
+    expect(sessione().profilo, isNull);
+    expect(sessione().casaAttiva, isNull);
   });
 
   test('il controller avvisa chi lo ascolta quando cambia', () async {

@@ -24,6 +24,7 @@ void main() {
       auth: auth,
       profiles: FakeProfileRepository(),
       homes: FakeHomeRepository(),
+      sessione: sessioneDiProva(),
     );
     await controller.avvia();
     controller.vaiAdAccount();

@@ -1,8 +1,12 @@
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/app_exception.dart';
+import '../core/supabase_client.dart';
 import '../core/supabase_errors.dart';
 import 'spesa.dart';
+
+part 'spese_repository.g.dart';
 
 /// Le spese della casa. La RLS fa vedere solo quelle della casa dell'utente.
 abstract interface class SpeseRepository {
@@ -134,3 +138,7 @@ class SupabaseSpeseRepository implements SpeseRepository {
     });
   }
 }
+
+@Riverpod(keepAlive: true)
+SpeseRepository speseRepository(Ref ref) =>
+    SupabaseSpeseRepository(ref.watch(supabaseClientProvider));

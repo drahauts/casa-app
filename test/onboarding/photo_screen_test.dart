@@ -19,6 +19,7 @@ void main() {
       auth: FakeAuthRepository(userId: 'u1'),
       profiles: profiles,
       homes: FakeHomeRepository(),
+      sessione: sessioneDiProva(),
     );
     await controller.avvia();
     controller.impostaNome('Danila');

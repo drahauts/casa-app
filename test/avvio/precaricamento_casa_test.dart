@@ -5,6 +5,7 @@ import 'package:casa/avvio/precaricamento_casa.dart';
 import 'package:casa/core/app_exception.dart';
 import 'package:casa/home/home.dart';
 import 'package:casa/onboarding/onboarding_controller.dart';
+import 'package:casa/sessione/sessione.dart';
 import 'package:casa/profile/profile.dart';
 import 'package:casa/ui/navigazione/barra_casa.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,14 +28,16 @@ void main() {
       final attivitaRepository = FakeAttivitaRepository([
         attivitaDiProva('a1', 'Annaffiare'),
       ]);
-      final onboarding = OnboardingController(
+      final contenitore = contenitoreDiProva(
         auth: auth,
         profiles: profiles,
         homes: homes,
       );
+      final onboarding = contenitore.read(onboardingControllerProvider);
 
       final dati = (await PrecaricamentoCasa(
         onboarding: onboarding,
+        sessione: contenitore.read(sessioneCorrenteProvider.notifier),
         spese: speseRepository,
         attivita: attivitaRepository,
         allegati: (_) => FakeAllegatiRepository(),
@@ -51,7 +54,7 @@ void main() {
   test(
     'un errore nei dati della Home non impedisce di completare l’avvio',
     () async {
-      final onboarding = OnboardingController(
+      final contenitore = contenitoreDiProva(
         auth: FakeAuthRepository(userId: 'u1'),
         profiles: FakeProfileRepository(
           profilo: const Profile(id: 'u1', nome: 'Ada'),
@@ -60,6 +63,7 @@ void main() {
           casa: const Home(id: 'h1', nome: 'Casa', codiceInvito: 'ABCD2345'),
         ),
       );
+      final onboarding = contenitore.read(onboardingControllerProvider);
       final speseRepository = FakeSpeseRepository()
         ..erroreLettura = AppException.nessunaConnessione;
       final attivitaRepository = FakeAttivitaRepository([])
@@ -67,6 +71,7 @@ void main() {
 
       final dati = (await PrecaricamentoCasa(
         onboarding: onboarding,
+        sessione: contenitore.read(sessioneCorrenteProvider.notifier),
         spese: speseRepository,
         attivita: attivitaRepository,
         allegati: (_) => FakeAllegatiRepository(),
@@ -82,16 +87,18 @@ void main() {
     final profiles = FakeProfileRepository(
       profilo: const Profile(id: 'u1', nome: 'Ada', fotoPath: 'u1/avatar.jpg'),
     )..attesaFoto = Completer<void>();
-    final onboarding = OnboardingController(
+    final contenitore = contenitoreDiProva(
       auth: FakeAuthRepository(userId: 'u1'),
       profiles: profiles,
       homes: FakeHomeRepository(
         casa: const Home(id: 'h1', nome: 'Casa', codiceInvito: 'ABCD2345'),
       ),
     );
+    final onboarding = contenitore.read(onboardingControllerProvider);
 
     final dati = await PrecaricamentoCasa(
       onboarding: onboarding,
+      sessione: contenitore.read(sessioneCorrenteProvider.notifier),
       spese: FakeSpeseRepository(),
       attivita: FakeAttivitaRepository([]),
       allegati: (_) => FakeAllegatiRepository(),
@@ -101,23 +108,27 @@ void main() {
     expect(profiles.fotoUrlChiamate, 1);
     profiles.attesaFoto!.complete();
     expect(
-      await onboarding.fotoUrl('u1/avatar.jpg'),
+      await contenitore
+          .read(sessioneCorrenteProvider.notifier)
+          .fotoUrl('u1/avatar.jpg'),
       'https://foto.test/u1/avatar.jpg',
     );
     expect(profiles.fotoUrlChiamate, 1);
   });
 
   test('senza casa non richiede spese né attività', () async {
-    final onboarding = OnboardingController(
+    final contenitore = contenitoreDiProva(
       auth: FakeAuthRepository(),
       profiles: FakeProfileRepository(),
       homes: FakeHomeRepository(),
     );
+    final onboarding = contenitore.read(onboardingControllerProvider);
     final speseRepository = FakeSpeseRepository();
     final attivitaRepository = FakeAttivitaRepository([]);
 
     final dati = await PrecaricamentoCasa(
       onboarding: onboarding,
+      sessione: contenitore.read(sessioneCorrenteProvider.notifier),
       spese: speseRepository,
       attivita: attivitaRepository,
       allegati: (_) => FakeAllegatiRepository(),
@@ -131,7 +142,9 @@ void main() {
   testWidgets('usa un solo controller per dati caricati prima della Home', (
     tester,
   ) async {
-    final onboarding = OnboardingController(
+    final speseRepository = FakeSpeseRepository();
+    final attivitaRepository = FakeAttivitaRepository([]);
+    final contenitore = contenitoreDiProva(
       auth: FakeAuthRepository(userId: 'u1'),
       profiles: FakeProfileRepository(
         profilo: const Profile(id: 'u1', nome: 'Ada'),
@@ -139,36 +152,25 @@ void main() {
       homes: FakeHomeRepository(
         casa: const Home(id: 'h1', nome: 'Casa', codiceInvito: 'ABCD2345'),
       ),
+      spese: speseRepository,
+      attivita: attivitaRepository,
     );
-    final speseRepository = FakeSpeseRepository();
-    final attivitaRepository = FakeAttivitaRepository([]);
+    final onboarding = contenitore.read(onboardingControllerProvider);
 
     final dati = (await PrecaricamentoCasa(
       onboarding: onboarding,
+      sessione: contenitore.read(sessioneCorrenteProvider.notifier),
       spese: speseRepository,
       attivita: attivitaRepository,
       allegati: (_) => FakeAllegatiRepository(),
     ).carica())!;
 
-    final dataAvvio = CasaStartupData(
-      supabaseConfigured: true,
-      controller: onboarding,
-      spese: speseRepository,
-      attivita: attivitaRepository,
-      allegati: (_) => FakeAllegatiRepository(),
-      datiCasaPrecaricati: dati,
-    );
+    contenitore.read(precaricatiProvider.notifier).imposta(dati);
 
     await tester.pumpWidget(
-      CasaApp(
-        supabaseConfigured: dataAvvio.supabaseConfigured,
-        controller: dataAvvio.controller,
-        spese: dataAvvio.spese,
-        attivita: dataAvvio.attivita,
-        allegati: dataAvvio.allegati,
-        datiCasaPrecaricati: dataAvvio.datiCasaPrecaricati,
-      ),
+      conContenitore(contenitore, const CasaApp(supabaseConfigured: true)),
     );
+
     await tester.pumpAndSettle();
 
     expect(speseRepository.daPagareChiamate, 1);

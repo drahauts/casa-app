@@ -1,22 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../onboarding/onboarding_controller.dart';
 import '../onboarding/widgets.dart';
+import '../sessione/sessione.dart';
 import '../ui/kit.dart';
 
 /// Profilo e impostazioni dell'account (spec §7.5, punto 7).
 /// Per ora: profilo, casa con il codice di invito ed "Esci". Face ID,
 /// membri e "Rigenera" arriveranno nelle loro fasi.
-class ImpostazioniPage extends StatelessWidget {
-  const ImpostazioniPage({super.key, required this.controller})
-    : _integrata = false;
+///
+/// Profilo e Casa attiva arrivano dalla sessione; "Esci" dall'onboarding.
+class ImpostazioniPage extends ConsumerWidget {
+  const ImpostazioniPage({super.key}) : _integrata = false;
 
   /// Lo stesso Profilo originale, nel contenitore della navigazione personale.
-  const ImpostazioniPage.integrata({super.key, required this.controller})
-    : _integrata = true;
+  const ImpostazioniPage.integrata({super.key}) : _integrata = true;
 
-  final OnboardingController controller;
   final bool _integrata;
 
   Future<void> _copia(BuildContext context, String codice) async {
@@ -26,7 +27,10 @@ class ImpostazioniPage extends StatelessWidget {
         .showSnackBar(const SnackBar(content: Text('Codice copiato')));
   }
 
-  Future<void> _esci(BuildContext context) async {
+  Future<void> _esci(
+    BuildContext context,
+    OnboardingController controller,
+  ) async {
     if (controller.occupato) return;
     final conferma = await mostraDialogoConferma(
       context,
@@ -48,10 +52,14 @@ class ImpostazioniPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final controller = ref.watch(onboardingControllerProvider);
+    final sessione = ref.watch(sessioneCorrenteProvider);
+    final fotoUrl = ref.read(sessioneCorrenteProvider.notifier).fotoUrl;
     final contenuto = ListenableBuilder(
       listenable: controller,
-      builder: (context, _) => _contenuto(context),
+      builder: (context, _) =>
+          _contenuto(context, controller, sessione, fotoUrl),
     );
     if (_integrata) {
       // Lo Scaffold condiviso include l'altezza della barra in padding.bottom:
@@ -68,7 +76,7 @@ class ImpostazioniPage extends StatelessWidget {
             padding: const EdgeInsets.all(Spazi.l),
             child: ListenableBuilder(
               listenable: controller,
-              builder: (context, _) => _pulsanteEsci(context),
+              builder: (context, _) => _pulsanteEsci(context, controller),
             ),
           ),
         ),
@@ -77,16 +85,24 @@ class ImpostazioniPage extends StatelessWidget {
     );
   }
 
-  Widget _pulsanteEsci(BuildContext context) => OutlinedButton.icon(
-    onPressed: controller.occupato ? null : () => _esci(context),
-    icon: const Icon(Icons.logout_rounded),
-    label: const Text('Esci'),
-  );
+  Widget _pulsanteEsci(BuildContext context, OnboardingController controller) =>
+      OutlinedButton.icon(
+        onPressed: controller.occupato
+            ? null
+            : () => _esci(context, controller),
+        icon: const Icon(Icons.logout_rounded),
+        label: const Text('Esci'),
+      );
 
-  Widget _contenuto(BuildContext context) {
+  Widget _contenuto(
+    BuildContext context,
+    OnboardingController controller,
+    Sessione sessione,
+    Future<String?> Function(String) fotoUrl,
+  ) {
     final testi = Theme.of(context).textTheme;
-    final profilo = controller.profilo;
-    final casa = controller.casa;
+    final profilo = sessione.profilo;
+    final casa = sessione.casaAttiva;
     return ListView(
       padding: const EdgeInsets.all(Spazi.l),
       children: [
@@ -99,7 +115,7 @@ class ImpostazioniPage extends StatelessWidget {
           child: _Avatar(
             nome: profilo?.nome ?? '',
             fotoPath: profilo?.fotoPath,
-            fotoUrl: controller.fotoUrl,
+            fotoUrl: fotoUrl,
           ),
         ),
         const SizedBox(height: Spazi.s),
@@ -126,7 +142,7 @@ class ImpostazioniPage extends StatelessWidget {
         ],
         const SizedBox(height: Spazi.xl),
         MessaggioErrore(controller.errore),
-        if (_integrata) _pulsanteEsci(context),
+        if (_integrata) _pulsanteEsci(context, controller),
       ],
     );
   }
