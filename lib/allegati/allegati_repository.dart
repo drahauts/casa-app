@@ -1,9 +1,13 @@
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../core/supabase_client.dart';
 import '../core/supabase_errors.dart';
 import 'allegato.dart';
 import 'file_scelto.dart';
+
+part 'allegati_repository.g.dart';
 
 abstract interface class AllegatiRepository {
   Future<List<Allegato>> di(TipoProprietario tipo, String proprietarioId);
@@ -121,3 +125,12 @@ class SupabaseAllegatiRepository implements AllegatiRepository {
         return {for (var i = 0; i < paths.length; i++) paths[i]: urls[i]};
       });
 }
+
+/// Gli allegati di una Casa: i percorsi del bucket iniziano con il suo id.
+/// Chi lo usa passa l'id della Casa attiva (vedi `sessioneCorrenteProvider`).
+@Riverpod(keepAlive: true)
+AllegatiRepository allegatiRepository(Ref ref, String homeId) =>
+    SupabaseAllegatiRepository(
+      ref.watch(supabaseClientProvider),
+      homeId: homeId,
+    );

@@ -4,6 +4,7 @@ import 'package:casa/onboarding/onboarding_controller.dart';
 import 'package:casa/profile/profile.dart';
 import 'package:casa/ui/kit.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes.dart';
@@ -13,17 +14,19 @@ void main() {
   late FakeAuthRepository auth;
   late FakeProfileRepository profiles;
   late FakeHomeRepository homes;
+  late ProviderContainer contenitore;
   late OnboardingController controller;
 
   setUp(() {
     auth = FakeAuthRepository();
     profiles = FakeProfileRepository();
     homes = FakeHomeRepository();
-    controller = OnboardingController(
+    contenitore = contenitoreDiProva(
       auth: auth,
       profiles: profiles,
       homes: homes,
     );
+    controller = contenitore.read(onboardingControllerProvider);
   });
 
   /// Porta il controller al passo voluto, con i fake.
@@ -82,14 +85,9 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      CasaApp(
-        supabaseConfigured: true,
-        controller: controller,
-        spese: FakeSpeseRepository(),
-        attivita: FakeAttivitaRepository([]),
-        allegati: (_) => FakeAllegatiRepository(),
-      ),
+      conContenitore(contenitore, const CasaApp(supabaseConfigured: true)),
     );
+
     await tester.pumpAndSettle();
   }
 

@@ -1,7 +1,11 @@
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/supabase_client.dart';
 import '../core/supabase_errors.dart';
 import 'home.dart';
+
+part 'home_repository.g.dart';
 
 /// La casa dell'utente: si crea o ci si entra solo tramite le RPC.
 abstract interface class HomeRepository {
@@ -44,3 +48,7 @@ class SupabaseHomeRepository implements HomeRepository {
     });
   }
 }
+
+@Riverpod(keepAlive: true)
+HomeRepository homeRepository(Ref ref) =>
+    SupabaseHomeRepository(ref.watch(supabaseClientProvider));

@@ -2,16 +2,19 @@ import 'package:casa/impostazioni/impostazioni_page.dart';
 import 'package:casa/onboarding/onboarding_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes.dart';
 import '../ui/aiuto.dart';
 
 void main() {
+  late ProviderContainer contenitore;
   late OnboardingController controller;
 
   setUp(() async {
-    controller = await onboardingCompletato();
+    contenitore = await casaCompletata();
+    controller = contenitore.read(onboardingControllerProvider);
   });
 
   Future<void> mostra(
@@ -27,15 +30,19 @@ void main() {
     );
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     await tester.pumpWidget(
-      MaterialApp(
-        theme: app.theme,
-        locale: app.locale,
-        supportedLocales: app.supportedLocales,
-        localizationsDelegates: app.localizationsDelegates,
-        builder: app.builder,
-        home: ImpostazioniPage(controller: controller),
+      conContenitore(
+        contenitore,
+        MaterialApp(
+          theme: app.theme,
+          locale: app.locale,
+          supportedLocales: app.supportedLocales,
+          localizationsDelegates: app.localizationsDelegates,
+          builder: app.builder,
+          home: const ImpostazioniPage(),
+        ),
       ),
     );
+
     await tester.pumpAndSettle();
   }
 

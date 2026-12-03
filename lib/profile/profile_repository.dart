@@ -1,10 +1,14 @@
 import 'dart:typed_data';
 
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/app_exception.dart';
+import '../core/supabase_client.dart';
 import '../core/supabase_errors.dart';
 import 'profile.dart';
+
+part 'profile_repository.g.dart';
 
 /// Il profilo dell'utente che ha fatto l'accesso, con la sua foto.
 abstract interface class ProfileRepository {
@@ -93,3 +97,7 @@ class SupabaseProfileRepository implements ProfileRepository {
     );
   }
 }
+
+@Riverpod(keepAlive: true)
+ProfileRepository profileRepository(Ref ref) =>
+    SupabaseProfileRepository(ref.watch(supabaseClientProvider));

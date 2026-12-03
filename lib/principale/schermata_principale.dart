@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../allegati/allegati_repository.dart';
 import '../allegati/sceglitore_file.dart';
@@ -7,8 +8,10 @@ import '../attivita/attivita_controller.dart';
 import '../attivita/attivita_form_page.dart';
 import '../attivita/attivita_page.dart';
 import '../attivita/attivita_repository.dart';
+import '../avvio/precaricamento_casa.dart';
+import '../core/orologio.dart';
 import '../dashboard/dashboard_page.dart';
-import '../onboarding/onboarding_controller.dart';
+import '../sessione/sessione.dart';
 import '../spese/modifica_spesa_page.dart';
 import '../spese/spesa.dart';
 import '../spese/spese_controller.dart';
@@ -46,35 +49,20 @@ class RichiestaScheda {
 /// Il Wallet: l'esperienza originale con le 4 schede e la barra in basso
 /// con il + (spec §7.5), raggiungibile dalla Home personale.
 ///
-/// Crea lo [SpeseController] e l'[AttivitaController] della casa, condivisi
-/// da tutte le schede.
-class SchermataPrincipale extends StatefulWidget {
+/// Crea lo [SpeseController] e l'[AttivitaController] della Casa [homeId],
+/// condivisi da tutte le schede. Repository, orologio e sessione arrivano
+/// dai provider; i controller già caricati dall'avvio si riusano solo se sono
+/// della stessa sessione e della stessa Casa.
+class SchermataPrincipale extends ConsumerStatefulWidget {
   const SchermataPrincipale({
     super.key,
-    required this.onboarding,
-    required this.repository,
-    required this.attivita,
-    required this.allegati,
-    this.spesePrecaricate,
-    this.attivitaPrecaricate,
-    this.sceglitore,
-    this.adesso = DateTime.now,
+    required this.homeId,
     this.onHome,
     this.richiesta,
   });
 
-  final OnboardingController onboarding;
-  final SpeseRepository repository;
-  final AttivitaRepository attivita;
-  final AllegatiRepository allegati;
-  final SpeseController? spesePrecaricate;
-  final AttivitaController? attivitaPrecaricate;
-
-  /// Fotocamera, galleria e PDF; nei test un finto.
-  final SceglitoreFile? sceglitore;
-
-  /// L'orologio: nei test si usa una data fissa.
-  final DateTime Function() adesso;
+  /// La Casa attiva.
+  final String homeId;
   final VoidCallback? onHome;
 
   /// La scheda da mostrare all'apertura (o quando la richiesta cambia).
@@ -82,15 +70,18 @@ class SchermataPrincipale extends StatefulWidget {
   final RichiestaScheda? richiesta;
 
   @override
-  State<SchermataPrincipale> createState() => _SchermataPrincipaleState();
+  ConsumerState<SchermataPrincipale> createState() =>
+      _SchermataPrincipaleState();
 }
 
-class _SchermataPrincipaleState extends State<SchermataPrincipale> {
+class _SchermataPrincipaleState extends ConsumerState<SchermataPrincipale> {
+  late final SpeseRepository _repository;
+  late final AttivitaRepository _repositoryAttivita;
+  late final AllegatiRepository _allegati;
+  late final SceglitoreFile _sceglitore;
   late final SpeseController _spese;
   late final AttivitaController _attivita;
   late final StoricoController _storico;
-  late final SceglitoreFile _sceglitore =
-      widget.sceglitore ?? SceglitoreFileReale();
   SchedaCasa _attiva = SchedaCasa.home;
 
   /// La categoria scelta toccando un riquadro della Dashboard.
@@ -108,26 +99,37 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
   @override
   void initState() {
     super.initState();
-    _spese =
-        widget.spesePrecaricate ??
-        SpeseController(
-          repository: widget.repository,
-          homeId: widget.onboarding.casa!.id,
-          adesso: widget.adesso,
-        );
-    if (widget.spesePrecaricate == null) _spese.carica();
-    _attivita =
-        widget.attivitaPrecaricate ??
-        AttivitaController(
-          repository: widget.attivita,
-          allegati: widget.allegati,
-        );
-    if (widget.attivitaPrecaricate == null) _attivita.carica();
+    final adesso = ref.read(adessoProvider);
+    _repository = ref.read(speseRepositoryProvider);
+    _repositoryAttivita = ref.read(attivitaRepositoryProvider);
+    _allegati = ref.read(allegatiRepositoryProvider(widget.homeId));
+    _sceglitore = ref.read(sceglitoreFileProvider);
+    final precaricati = ref.read(precaricatiProvider);
+    final validi =
+        precaricati != null &&
+        precaricati.homeId == widget.homeId &&
+        precaricati.valgonoPer(ref.read(sessioneCorrenteProvider));
+    if (validi) {
+      _spese = precaricati.spese;
+      _attivita = precaricati.attivita;
+    } else {
+      _spese = SpeseController(
+        repository: _repository,
+        homeId: widget.homeId,
+        adesso: adesso,
+      );
+      _spese.carica();
+      _attivita = AttivitaController(
+        repository: _repositoryAttivita,
+        allegati: _allegati,
+      );
+      _attivita.carica();
+    }
     // Lo Storico si legge quando si apre la sua scheda.
     _storico = StoricoController(
-      spese: widget.repository,
-      attivita: widget.attivita,
-      oggi: widget.adesso,
+      spese: _repository,
+      attivita: _repositoryAttivita,
+      oggi: adesso,
     );
     final richiesta = widget.richiesta;
     if (richiesta != null) _applica(richiesta);
@@ -206,12 +208,12 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
       MaterialPageRoute<void>(
         builder: (_) => AttivitaFormPage(
           controller: _attivita,
-          allegati: widget.allegati,
+          allegati: _allegati,
           sceglitore: _sceglitore,
           attivita: attivita,
-          utenteId: widget.onboarding.profilo?.id,
+          utenteId: ref.read(sessioneCorrenteProvider).profilo?.id,
           nomiMembri: _nomiMembri,
-          spese: widget.repository,
+          spese: _repository,
           apriSpesa: _apriSpesa,
         ),
       ),
@@ -221,7 +223,7 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
   /// Per "Fatta da …": per ora si conosce solo il nome di chi usa l'app
   /// (la lista dei membri arriva con la casa condivisa, Fase 7).
   Map<String, String> get _nomiMembri {
-    final profilo = widget.onboarding.profilo;
+    final profilo = ref.read(sessioneCorrenteProvider).profilo;
     return profilo == null ? const {} : {profilo.id: profilo.nome};
   }
 
@@ -234,8 +236,8 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
           controller: _spese,
           spesa: spesa,
           attivitaIniziale: attivitaIniziale,
-          attivita: widget.attivita,
-          allegati: widget.allegati,
+          attivita: _repositoryAttivita,
+          allegati: _allegati,
           sceglitore: _sceglitore,
           apriAttivita: _apriAttivita,
         ),
@@ -277,7 +279,10 @@ class _SchermataPrincipaleState extends State<SchermataPrincipale> {
                   index: _attiva.index,
                   children: [
                     DashboardPage(
-                      nome: widget.onboarding.profilo?.nome ?? '',
+                      nome:
+                          ref.watch(sessioneCorrenteProvider).profilo?.nome ??
+                          '',
+
                       controller: _spese,
                       onCategoria: (categoria) => setState(() {
                         _ingressoSpese++;

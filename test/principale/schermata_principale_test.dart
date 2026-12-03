@@ -1,8 +1,8 @@
-import 'package:casa/onboarding/onboarding_controller.dart';
 import 'package:casa/principale/schermata_principale.dart';
 import 'package:casa/spese/spesa.dart';
 import 'package:casa/ui/kit.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes.dart';
@@ -16,31 +16,29 @@ final _listaVerticale = find
 void main() {
   setUpAll(preparaFormati);
 
-  late OnboardingController onboarding;
+  late ProviderContainer contenitore;
   late FakeSpeseRepository repo;
   late FakeAttivitaRepository attivita;
 
   setUp(() async {
-    onboarding = await onboardingCompletato();
     repo = FakeSpeseRepository();
     attivita = FakeAttivitaRepository([
       attivitaDiProva('a', 'Riparare il rubinetto'),
     ]);
+    contenitore = await casaCompletata(
+      spese: repo,
+      attivita: attivita,
+      adesso: () => DateTime(2026, 11, 26, 10),
+    );
   });
 
   Future<void> mostra(WidgetTester tester, {double scala = 1.0}) async {
     await mostraNelKit(
       tester,
-      SchermataPrincipale(
-        onboarding: onboarding,
-        repository: repo,
-        attivita: attivita,
-        allegati: FakeAllegatiRepository(),
-        sceglitore: FakeSceglitoreFile(),
-        adesso: () => DateTime(2026, 11, 26, 10),
-      ),
+      conContenitore(contenitore, const SchermataPrincipale(homeId: 'h1')),
       scala: scala,
     );
+
     await tester.pumpAndSettle();
   }
 

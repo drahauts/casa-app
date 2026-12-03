@@ -4,12 +4,17 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/app_exception.dart';
+import '../core/preferenze.dart';
+import '../core/supabase_client.dart';
 import '../core/supabase_errors.dart';
+
+part 'auth_repository.g.dart';
 
 enum ProviderSocial { apple, google }
 
@@ -242,3 +247,10 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() => traduciErrori(() => _client.auth.signOut());
 }
+
+/// Le preferenze devono essere già pronte: l'avvio le aspetta prima.
+@Riverpod(keepAlive: true)
+AuthRepository authRepository(Ref ref) => SupabaseAuthRepository(
+  ref.watch(supabaseClientProvider),
+  ref.watch(preferenzeProvider).requireValue,
+);

@@ -8,6 +8,7 @@ import 'package:casa/onboarding/onboarding_controller.dart';
 import 'package:casa/profile/profile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
@@ -50,17 +51,12 @@ void main() {
     expect(find.text('Supabase non configurato'), findsOneWidget);
   });
 
-  testWidgets('con configurazione mostra Supabase configurato', (tester) async {
-    await tester.pumpWidget(const CasaApp(supabaseConfigured: true));
-
-    expect(find.text('Supabase configurato ✅'), findsOneWidget);
-  });
-
   group('con il controller dell\'onboarding', () {
     late FakeAuthRepository auth;
     late FakeProfileRepository profiles;
     late FakeHomeRepository homes;
     late FakeSpeseRepository spese;
+    late ProviderContainer contenitore;
     late OnboardingController controller;
 
     setUp(() {
@@ -68,30 +64,26 @@ void main() {
       profiles = FakeProfileRepository();
       homes = FakeHomeRepository();
       spese = FakeSpeseRepository();
-      controller = OnboardingController(
+      contenitore = contenitoreDiProva(
         auth: auth,
         profiles: profiles,
         homes: homes,
+        spese: spese,
+        adesso: () => DateTime(2026, 11, 26, 10),
       );
+      controller = contenitore.read(onboardingControllerProvider);
     });
 
     Future<void> mostra(WidgetTester tester) async {
       await tester.pumpWidget(
-        CasaApp(
-          supabaseConfigured: true,
-          controller: controller,
-          spese: spese,
-          attivita: FakeAttivitaRepository([]),
-          allegati: (_) => FakeAllegatiRepository(),
-          adesso: () => DateTime(2026, 11, 26, 10),
-        ),
+        conContenitore(contenitore, const CasaApp(supabaseConfigured: true)),
       );
       await tester.pumpAndSettle();
     }
 
     testWidgets('prima di avvia mostra il caricamento', (tester) async {
       await tester.pumpWidget(
-        CasaApp(supabaseConfigured: true, controller: controller),
+        conContenitore(contenitore, const CasaApp(supabaseConfigured: true)),
       );
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -253,53 +245,39 @@ void main() {
   });
 
   group('avvio animato', () {
-    Future<CasaStartupData> datiBenvenuto() async {
-      final controller = OnboardingController(
-        auth: FakeAuthRepository(),
-        profiles: FakeProfileRepository(),
-        homes: FakeHomeRepository(),
-      );
-      await controller.avvia();
-      return CasaStartupData(
-        supabaseConfigured: true,
-        controller: controller,
-        spese: FakeSpeseRepository(),
-        attivita: FakeAttivitaRepository([]),
-        allegati: (_) => FakeAllegatiRepository(),
-      );
+    const dati = CasaStartupData(supabaseConfigured: true);
+
+    /// L'avvio prepara i provider: qui l'onboarding è già stato avviato.
+    Future<ProviderContainer> avviato(ProviderContainer contenitore) async {
+      await contenitore.read(onboardingControllerProvider).avvia();
+      return contenitore;
     }
 
-    Future<CasaStartupData> datiDashboard() async {
-      final auth = FakeAuthRepository()..userId = 'u1';
-      final profiles = FakeProfileRepository()
-        ..profilo = const Profile(id: 'u1', nome: 'Danila');
-      final homes = FakeHomeRepository()
-        ..casa = const Home(
-          id: 'h1',
-          nome: 'Casa Rossi',
-          codiceInvito: 'ABCD2345',
-        );
-      final controller = OnboardingController(
-        auth: auth,
-        profiles: profiles,
-        homes: homes,
-      );
-      await controller.avvia();
-      return CasaStartupData(
-        supabaseConfigured: true,
-        controller: controller,
-        spese: FakeSpeseRepository(),
-        attivita: FakeAttivitaRepository([]),
-        allegati: (_) => FakeAllegatiRepository(),
-      );
-    }
+    Future<ProviderContainer> benvenuto() => avviato(contenitoreDiProva());
+
+    Future<ProviderContainer> dashboard() => avviato(
+      contenitoreDiProva(
+        auth: FakeAuthRepository()..userId = 'u1',
+        profiles: FakeProfileRepository()
+          ..profilo = const Profile(id: 'u1', nome: 'Danila'),
+        homes: FakeHomeRepository()
+          ..casa = const Home(
+            id: 'h1',
+            nome: 'Casa Rossi',
+            codiceInvito: 'ABCD2345',
+          ),
+      ),
+    );
 
     testWidgets('se l’app è pronta, aspetta la fine dell’animazione', (
       tester,
     ) async {
-      final dati = await datiBenvenuto();
-
-      await tester.pumpWidget(CasaApp.avvio(carica: () async => dati));
+      await tester.pumpWidget(
+        conContenitore(
+          await benvenuto(),
+          CasaApp.avvio(carica: (_) async => dati),
+        ),
+      );
       await aspettaAnimazionePronta(tester);
 
       expect(find.text('Benvenuto a Casa'), findsNothing);
@@ -318,8 +296,14 @@ void main() {
       tester,
     ) async {
       final caricamento = Completer<CasaStartupData>();
+      final contenitore = contenitoreDiProva();
 
-      await tester.pumpWidget(CasaApp.avvio(carica: () => caricamento.future));
+      await tester.pumpWidget(
+        conContenitore(
+          contenitore,
+          CasaApp.avvio(carica: (_) => caricamento.future),
+        ),
+      );
       await aspettaAnimazionePronta(tester);
 
       for (var i = 0; i < 10; i++) {
@@ -331,7 +315,8 @@ void main() {
       expect(semanticaSplash('Costruzione della casa'), findsNothing);
       expect(find.text('Benvenuto a Casa'), findsNothing);
 
-      caricamento.complete(await datiBenvenuto());
+      await avviato(contenitore);
+      caricamento.complete(dati);
       await tester.pump();
       await tester.pump();
 
@@ -346,9 +331,13 @@ void main() {
       addTearDown(
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
-      final dati = await datiBenvenuto();
 
-      await tester.pumpWidget(CasaApp.avvio(carica: () async => dati));
+      await tester.pumpWidget(
+        conContenitore(
+          await benvenuto(),
+          CasaApp.avvio(carica: (_) async => dati),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Benvenuto a Casa'), findsOneWidget);
@@ -357,9 +346,13 @@ void main() {
     testWidgets('dopo la splash riapre la dashboard della casa salvata', (
       tester,
     ) async {
-      final dati = await datiDashboard();
+      await tester.pumpWidget(
+        conContenitore(
+          await dashboard(),
+          CasaApp.avvio(carica: (_) async => dati),
+        ),
+      );
 
-      await tester.pumpWidget(CasaApp.avvio(carica: () async => dati));
       await aspettaAnimazionePronta(tester);
 
       expect(find.text('Danila 👋'), findsNothing);

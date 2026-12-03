@@ -21,6 +21,7 @@ void main() {
         profilo: const Profile(id: 'u1', nome: 'Danila'),
       ),
       homes: homes,
+      sessione: sessioneDiProva(),
     );
     await controller.avvia();
   });

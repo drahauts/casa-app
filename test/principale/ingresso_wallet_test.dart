@@ -1,8 +1,10 @@
 import 'package:casa/principale/schermate/home_personale_page.dart';
 import 'package:casa/principale/schermata_casa.dart';
+import 'package:casa/router/rotte.dart';
 import 'package:casa/ui/kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 void main() {
   Future<void> mostra(
@@ -12,11 +14,15 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: luminosita == Brightness.dark ? temaScuro : temaChiaro,
-        home: SchermataCasa(
+    // Le rotte reali di Home, Wallet e Profilo, con un Wallet finto.
+    final router = GoRouter(
+      initialLocation: DestinazioneCasa.home.percorso,
+      routes: rotteCasa(
+        chiave: () => const ValueKey('casa'),
+        costruisci: (context, destinazione, vai) => SchermataCasa(
           nome: 'Danila',
+          destinazione: destinazione,
+          onDestinazione: vai,
           walletBuilder: (onHome, _) => Scaffold(
             body: Column(
               children: [
@@ -30,6 +36,14 @@ void main() {
         ),
       ),
     );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(
+        theme: luminosita == Brightness.dark ? temaScuro : temaChiaro,
+        routerConfig: router,
+      ),
+    );
+
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Wallet'));
     await tester.pumpAndSettle();
