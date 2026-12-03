@@ -43,7 +43,8 @@ void main() {
               child: SchermataCasa(
                 nome: sessione.profilo?.nome,
                 nomeCasa: sessione.casaAttiva?.nome,
-                walletBuilder: (_, _) => const SizedBox.shrink(),
+                walletBuilder: (_) => const SizedBox.shrink(),
+                attivitaBuilder: (_, _) => const SizedBox.shrink(),
                 profiloBuilder: () => const ImpostazioniPage.integrata(),
               ),
             ),
@@ -102,7 +103,8 @@ void main() {
               child: SchermataCasa(
                 nome: 'Danila',
                 nomeCasa: 'Casa con la mia ragazza',
-                walletBuilder: (_, _) => const SizedBox.shrink(),
+                walletBuilder: (_) => const SizedBox.shrink(),
+                attivitaBuilder: (_, _) => const SizedBox.shrink(),
                 profiloBuilder: () => const ImpostazioniPage.integrata(),
               ),
             ),

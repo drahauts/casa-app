@@ -19,8 +19,10 @@ void main() {
   late ProviderContainer contenitore;
   late FakeSpeseRepository repo;
   late FakeAttivitaRepository attivita;
+  late int aperturaAttivita;
 
   setUp(() async {
+    aperturaAttivita = 0;
     repo = FakeSpeseRepository();
     attivita = FakeAttivitaRepository([
       attivitaDiProva('a', 'Riparare il rubinetto'),
@@ -35,7 +37,10 @@ void main() {
   Future<void> mostra(WidgetTester tester, {double scala = 1.0}) async {
     await mostraNelKit(
       tester,
-      conContenitore(contenitore, const SchermataPrincipale(homeId: 'h1')),
+      conContenitore(
+        contenitore,
+        SchermataPrincipale(homeId: 'h1', onAttivita: () => aperturaAttivita++),
+      ),
       scala: scala,
     );
 
@@ -47,23 +52,34 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final (scheda, etichetta) in [
-    (SchedaCasa.spese, 'Nuova spesa'),
-    (SchedaCasa.attivita, 'Nuova attività'),
-  ]) {
-    testWidgets('stato vuoto $scheda: il pulsante apre il modulo esistente', (
-      tester,
-    ) async {
-      attivita.lista.clear();
-      await mostra(tester);
-      await tocca(tester, scheda);
-      expect(find.byType(TextFormField), findsNothing);
-      await tester.tap(find.text(etichetta));
-      await tester.pumpAndSettle();
-      expect(find.text(etichetta), findsOneWidget);
-      expect(find.byType(TextFormField), findsWidgets);
-    });
-  }
+  testWidgets('stato vuoto Spese: il pulsante apre il modulo esistente', (
+    tester,
+  ) async {
+    await mostra(tester);
+    await tocca(tester, SchedaCasa.spese);
+    expect(find.byType(TextFormField), findsNothing);
+    await tester.tap(find.text('Nuova spesa'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nuova spesa'), findsOneWidget);
+    expect(find.byType(TextFormField), findsWidgets);
+  });
+
+  testWidgets('la barra ha Home, Spese e Storico: Attività non c’è più', (
+    tester,
+  ) async {
+    await mostra(tester);
+    final barra = find.byType(BarraCasa);
+    for (final etichetta in ['Home', 'Spese', 'Storico']) {
+      expect(
+        find.descendant(of: barra, matching: find.text(etichetta)),
+        findsOneWidget,
+      );
+    }
+    expect(
+      find.descendant(of: barra, matching: find.text('Attività')),
+      findsNothing,
+    );
+  });
 
   testWidgets('si parte dalla Home con il saluto e si caricano le spese', (
     tester,
@@ -75,16 +91,11 @@ void main() {
     expect(repo.daPagareChiamate, 1);
   });
 
-  testWidgets('le schede Attività e Storico mostrano i loro dati', (
-    tester,
-  ) async {
+  testWidgets('la scheda Storico mostra i suoi dati', (tester) async {
     await mostra(tester);
 
-    await tocca(tester, SchedaCasa.attivita);
-    expect(find.text('Riparare il rubinetto'), findsWidgets);
-    expect(find.text('Bentornato,'), findsNothing);
-
     await tocca(tester, SchedaCasa.storico);
+    expect(find.text('Bentornato,'), findsNothing);
     expect(find.text('Cerca nello storico'), findsOneWidget);
     expect(find.textContaining('Lo storico è vuoto'), findsOneWidget);
 
@@ -187,23 +198,9 @@ void main() {
     expect(find.text('Entro 7 giorni e scadute'), findsNothing);
   });
 
-  testWidgets('+ → "Attività" apre il modulo della nuova attività', (
+  testWidgets('"Vedi tutte" chiede di aprire il modulo Attività', (
     tester,
   ) async {
-    await mostra(tester);
-
-    await tester.tap(find.byTooltip('Aggiungi'));
-    await tester.pumpAndSettle();
-    expect(find.text('Cosa vuoi aggiungere?'), findsOneWidget);
-
-    await tester.tap(find.text('Attività').last);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Cosa vuoi aggiungere?'), findsNothing);
-    expect(find.text('Nuova attività'), findsOneWidget);
-  });
-
-  testWidgets('"Vedi tutte" apre Attività con il carousel', (tester) async {
     attivita.lista
       ..clear()
       ..addAll([for (var i = 0; i < 5; i++) attivitaDiProva('a$i', 'Cosa $i')]);
@@ -221,24 +218,20 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Vedi tutte'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Cosa 0'), findsOneWidget);
-    await tester.drag(
-      find.byKey(const Key('carosello-attivita')),
-      const Offset(-800, 0),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Cosa 4'), findsOneWidget);
-    expect(find.text('Bentornato,'), findsNothing);
+    // Il Wallet non mostra le attività: chiede al router di aprire il modulo.
+    expect(aperturaAttivita, 1);
+    expect(find.byKey(const Key('carosello-attivita')), findsNothing);
   });
 
-  testWidgets('+ → "Spesa" apre il modulo della nuova spesa', (tester) async {
+  testWidgets('il + apre direttamente il modulo della nuova spesa', (
+    tester,
+  ) async {
     await mostra(tester);
 
     await tester.tap(find.byTooltip('Aggiungi'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Spesa'));
-    await tester.pumpAndSettle();
 
+    expect(find.text('Cosa vuoi aggiungere?'), findsNothing);
     expect(find.text('Nuova spesa'), findsOneWidget);
   });
 
@@ -259,8 +252,13 @@ void main() {
 
   testWidgets("un'attività fatta compare nello Storico", (tester) async {
     await mostra(tester);
-    await tocca(tester, SchedaCasa.attivita);
-    final casella = find.byKey(const Key('casella-attivita')).last;
+    // L'attività si segna fatta dalla Dashboard.
+    final casella = find.byKey(const Key('casella-attivita'));
+    await tester.scrollUntilVisible(casella, 200, scrollable: _listaVerticale);
+    // La casella resta sopra la barra, che galleggia sul contenuto.
+    await tester.drag(_listaVerticale, const Offset(0, -200));
+    await tester.pumpAndSettle();
+
     await tester.tap(casella);
     await tester.pumpAndSettle();
     // Nel test c'è un secondo Scaffold intorno (mostraNelKit): la SnackBar

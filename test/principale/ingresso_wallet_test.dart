@@ -14,7 +14,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    // Le rotte reali di Home, Wallet e Profilo, con un Wallet finto.
+    // Le rotte reali di Home, Wallet, Attività e Profilo, con moduli finti.
     final router = GoRouter(
       initialLocation: DestinazioneCasa.home.percorso,
       routes: rotteCasa(
@@ -23,11 +23,19 @@ void main() {
           nome: 'Danila',
           destinazione: destinazione,
           onDestinazione: vai,
-          walletBuilder: (onHome, _) => Scaffold(
+          walletBuilder: (onHome) => Scaffold(
             body: Column(
               children: [
                 const Text('Dashboard Wallet'),
                 const TextField(),
+                TextButton(onPressed: onHome, child: const Text('Torna Home')),
+              ],
+            ),
+          ),
+          attivitaBuilder: (onHome, _) => Scaffold(
+            body: Column(
+              children: [
+                const Text('Pagina Attività'),
                 TextButton(onPressed: onHome, child: const Text('Torna Home')),
               ],
             ),
@@ -93,7 +101,7 @@ void main() {
     },
   );
 
-  testWidgets('Attività apre il Wallet con l’icona del calendario', (
+  testWidgets('Attività apre la sua pagina con l’icona del calendario', (
     tester,
   ) async {
     await mostra(tester);
@@ -106,9 +114,12 @@ void main() {
     );
     expect(immagine.percorso, Immagini.calendario);
     await tester.pumpAndSettle();
-    expect(find.text('Dashboard Wallet').hitTestable(), findsOneWidget);
-    await tester.tap(find.text('Torna Home'));
+    expect(find.text('Pagina Attività').hitTestable(), findsOneWidget);
+    expect(find.text('Dashboard Wallet').hitTestable(), findsNothing);
+    await tester.tap(find.text('Torna Home').hitTestable());
     await tester.pumpAndSettle();
+    expect(find.text('Pagina Attività').hitTestable(), findsNothing);
+
     // Il Wallet torna a usare la sua icona.
     await apri(tester);
     await tester.pump(const Duration(milliseconds: 140));

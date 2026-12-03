@@ -7,9 +7,11 @@ import 'package:casa/home/home.dart';
 import 'package:casa/onboarding/onboarding_controller.dart';
 import 'package:casa/sessione/sessione.dart';
 import 'package:casa/profile/profile.dart';
-import 'package:casa/ui/navigazione/barra_casa.dart';
+import 'package:casa/attivita/attivita_controller.dart';
+import 'package:casa/attivita/schermate/modulo_attivita_page.dart';
+
+import 'package:casa/spese/spese_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/widgets.dart';
 
 import '../fakes.dart';
 
@@ -176,17 +178,75 @@ void main() {
     expect(speseRepository.daPagareChiamate, 1);
     expect(attivitaRepository.aperteChiamate, 1);
 
-    await tester.ensureVisible(find.text('Wallet'));
-    await tester.tap(find.text('Wallet'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey(SchedaCasa.attivita)));
-    await tester.pumpAndSettle();
+    Future<void> apriAttivita() async {
+      await tester.ensureVisible(find.text('Attività'));
+      await tester.tap(find.text('Attività'));
+      await tester.pumpAndSettle();
+    }
+
+    // La prima apertura di Attività usa le attività già caricate…
+    await apriAttivita();
+    expect(find.byType(ModuloAttivitaPage), findsOneWidget);
     expect(attivitaRepository.aperteChiamate, 1);
 
-    await tester.tap(find.byKey(const ValueKey(SchedaCasa.home)));
+    // … le successive le rileggono.
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey(SchedaCasa.attivita)));
-    await tester.pumpAndSettle();
+    await apriAttivita();
     expect(attivitaRepository.aperteChiamate, 2);
+    expect(speseRepository.daPagareChiamate, 1);
+  });
+
+  test('i controller precaricati si consegnano una volta sola', () {
+    final contenitore = contenitoreDiProva();
+    final sessione = contenitore.read(sessioneCorrenteProvider.notifier)
+      ..impostaCasaAttiva(
+        const Home(id: 'h1', nome: 'Casa', codiceInvito: 'ABCD2345'),
+      );
+    final dati = DatiCasaPrecaricati(
+      homeId: 'h1',
+      sessione: 0,
+      spese: SpeseController(repository: FakeSpeseRepository(), homeId: 'h1'),
+      attivita: AttivitaController(
+        repository: FakeAttivitaRepository([]),
+        allegati: FakeAllegatiRepository(),
+      ),
+    );
+    addTearDown(dati.spese.dispose);
+    addTearDown(dati.attivita.dispose);
+
+    // Un'altra Casa: niente.
+    expect(dati.prendiSpese('h2', sessione.attuale), isNull);
+    expect(dati.prendiSpese('h1', sessione.attuale), same(dati.spese));
+    expect(dati.prendiSpese('h1', sessione.attuale), isNull);
+    expect(dati.prendiAttivita('h1', sessione.attuale), same(dati.attivita));
+    expect(dati.prendiAttivita('h1', sessione.attuale), isNull);
+  });
+
+  test('dopo una nuova sessione i precaricati non si consegnano', () {
+    final contenitore = contenitoreDiProva();
+    final sessione = contenitore.read(sessioneCorrenteProvider.notifier)
+      ..impostaCasaAttiva(
+        const Home(id: 'h1', nome: 'Casa', codiceInvito: 'ABCD2345'),
+      );
+    final dati = DatiCasaPrecaricati(
+      homeId: 'h1',
+      sessione: 0,
+      spese: SpeseController(repository: FakeSpeseRepository(), homeId: 'h1'),
+      attivita: AttivitaController(
+        repository: FakeAttivitaRepository([]),
+        allegati: FakeAllegatiRepository(),
+      ),
+    );
+    addTearDown(dati.spese.dispose);
+    addTearDown(dati.attivita.dispose);
+
+    sessione
+      ..nuova()
+      ..impostaCasaAttiva(
+        const Home(id: 'h1', nome: 'Casa', codiceInvito: 'ABCD2345'),
+      );
+    expect(dati.prendiSpese('h1', sessione.attuale), isNull);
+    expect(dati.prendiAttivita('h1', sessione.attuale), isNull);
   });
 }

@@ -19,8 +19,7 @@ class HomePersonalePage extends StatelessWidget {
   final String? nomeCasa;
   final VoidCallback onWallet;
 
-  /// Ponte temporaneo: apre il Wallet sulla scheda Attività, finché Attività
-  /// non diventa un modulo a sé (spec 2026-12-03-home-orbita).
+  /// Apre il modulo Attività (spec 2026-12-03-attivita-modulo).
   final VoidCallback onAttivita;
 
   void _inArrivo(BuildContext context) {
